@@ -77,9 +77,10 @@ target_compile_definitions(Deadbug PUBLIC
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
 
+# No juce_recommended_lto_flags here: with whole program optimisation, Microsoft's compiler makes the solver four times slower
 target_link_libraries(Deadbug
     PRIVATE DeadbugDecks juce::juce_audio_utils juce::juce_opengl
-    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
+    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 # Offline check of the solver against sums done another way, and of the engine: tuning, false tones, bends, wild settings and speed
 add_executable(RenderTest Tools/RenderTest.cpp ${ENGINE})
@@ -94,6 +95,13 @@ target_compile_definitions(ShotTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 J
 target_link_libraries(ShotTest
     PRIVATE DeadbugDecks juce::juce_audio_utils juce::juce_opengl
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+# The finished plugin file, loaded the way a music program does it: is it as fast as the engine by itself?
+juce_add_console_app(HostTest PRODUCT_NAME "HostTest")
+target_sources(HostTest PRIVATE Tools/HostTest.cpp ${ENGINE})
+rosin_fast(HostTest)
+target_compile_definitions(HostTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1)
+target_link_libraries(HostTest PRIVATE DeadbugDecks juce::juce_audio_processors PUBLIC juce::juce_recommended_config_flags)
 
 # The solver against ngspice, and against itself done with care. Only on Windows so far: it counts the processor's own ticks
 if(MSVC)

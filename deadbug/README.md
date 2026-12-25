@@ -137,4 +137,4 @@ cmake -S plugin -B plugin/build && cmake --build plugin/build --parallel
 ```
 
 `RenderTest` checks the solver and the engine (`sums tuning clean bends rest hiss wild speed`), `SpiceCheck` lays every circuit next to ngspice (`SpiceCheck ngspice <ngspice_con.exe> <work folder>`, or `bin` for every part in the bin), and `ShotTest` the plugin and its window
-(`playing storm jumps saving bench drawing hands text window shapes round pictures sheets boards`). Both are built with `cmake --build plugin\build --config Release --target RenderTest` (or `ShotTest`).
+(`playing storm jumps saving bench drawing hands text window shapes round pictures sheets boards`). `HostTest <Deadbug.vst3>` loads the finished file and checks that it is as fast as the engine by itself. All are built with `cmake --build plugin\build --config Release --target RenderTest` (or `ShotTest`, `HostTest`).

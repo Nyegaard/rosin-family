@@ -29,7 +29,7 @@ public:
     void look (float yaw, float pitch, float closer);                     // at once. closer: 1 is all of it
     void settle();                                                        // everything where it is going to be
     const solid::Frame& compose();                                        // the picture as it would be now
-    std::function<void (int wide, int high)> onDrawn;                     // on the drawing thread, after every picture
+    std::function<void (int wide, int high, const std::vector<std::uint8_t>&)> onDrawn;      // on the drawing thread, after every picture, with a copy of it
 
 private:
     struct Eye { float yaw = 0, pitch = 0.95f, away = 100; solid::V3 to; };

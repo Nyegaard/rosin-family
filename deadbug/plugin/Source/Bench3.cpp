@@ -31,7 +31,7 @@ void Bench3::openGLContextClosing() { drawing = false; renderer.stop(); }
 void Bench3::renderOpenGL()
 {
     bool isNew = false; { const std::lock_guard<std::mutex> l (handover); if (fresh) { std::swap (drawn, ready); fresh = false; isNew = haveDrawn = true; } } GLint port[4] {}; juce::gl::glGetIntegerv (juce::gl::GL_VIEWPORT, port); const int w = port[2], h = port[3]; const bool sized = std::exchange (drawnWide, w) == w && std::exchange (drawnHigh, h) == h; juce::OpenGLHelpers::clear (col::desk);
-    if (haveDrawn && drawing.load()) { if (isNew || ! sized) renderer.draw (drawn, w, h); else renderer.again (w, h); if (*renderer.trouble() != 0) { const std::lock_guard<std::mutex> l (wordsLock); problem = renderer.trouble(); } if (onDrawn) onDrawn (w, h); }
+    if (haveDrawn && drawing.load()) { if (isNew || ! sized) renderer.draw (drawn, w, h); else renderer.again (w, h); if (*renderer.trouble() != 0) { const std::lock_guard<std::mutex> l (wordsLock); problem = renderer.trouble(); } if (onDrawn) onDrawn (w, h, renderer.copy (w, h)); }
 }
 juce::String Bench3::trouble() const { const std::lock_guard<std::mutex> l (wordsLock); return problem.isNotEmpty() ? problem : waiting > 4 && ! drawing.load() ? juce::String ("The graphics card doesn't answer") : juce::String(); }
 
@@ -56,7 +56,7 @@ Bench3::Eye Bench3::home (float pitch) const      // so that the whole board fit
 }
 void Bench3::glance (const Eye& e) { goal = e; goal.pitch = juce::jlimit (0.10f, 1.5f, goal.pitch); goal.away = juce::jlimit (14.f, 2.2f * home (kPitch).away, goal.away); goal.to = { juce::jlimit (-kWide, kWide, goal.to.x), juce::jlimit (0.f, 8.f, goal.to.y), juce::jlimit (-kDeep, kDeep, goal.to.z) }; dirty = true; }
 void Bench3::look (float yaw, float pitch, float closer) { auto e = home (pitch); e.yaw = yaw; e.away /= closer; glance (e); now = goal; first = false; used = true; dirty = true; }
-void Bench3::settle() { warm = 1; now = goal; first = false; dirty = true; }
+void Bench3::settle() { warm = 1; now = goal; first = false; dirty = true; last = 0; }      // last: the next sync makes a picture at once
 
 void Bench3::frame()
 {

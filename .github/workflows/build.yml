@@ -50,7 +50,12 @@ jobs:
       - name: Check the engine, on Apple's processor
         run: deadbug/plugin/Tools/check.sh build/RenderTest sums tuning clean bends rest wild
       - name: Check the plugin
+        env: { KEEP: checked }
         run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest saving bench text window drawing hands shapes round jumps playing
+      - name: Keep what the 3D bench looked like here
+        if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: 3D-bench-on-a-Mac, path: checked/pictures, retention-days: 5, if-no-files-found: ignore }
       - name: Sign for this machine only, and pack
         run: |
           O="out/Deadbug for Mac"; A=build/Deadbug_artefacts/Release; mkdir -p "$O"

@@ -246,5 +246,10 @@ Renderer::~Renderer() = default;
 bool Renderer::start() { in = std::make_unique<Inside>(); problem.clear(); const bool ok = in->start (problem); if (! ok) { in->stop(); in.reset(); } return ok; }
 void Renderer::draw (const Frame& f, int wide, int high) { if (in != nullptr && wide > 8 && high > 8) in->draw (f, wide, high, problem); }
 void Renderer::again (int wide, int high) { if (in != nullptr) in->again (wide, high); }
+std::vector<std::uint8_t> Renderer::copy (int wide, int high)
+{
+    std::vector<std::uint8_t> out ((size_t) std::max (0, wide * high * 4)); if (in == nullptr || out.empty()) return out; GLint target = 0; glGetIntegerv (GL_DRAW_FRAMEBUFFER_BINDING, &target); GLuint sheet = 0, f = 0; glGenRenderbuffers (1, &sheet); glBindRenderbuffer (GL_RENDERBUFFER, sheet); glRenderbufferStorage (GL_RENDERBUFFER, GL_RGBA8, wide, high); glGenFramebuffers (1, &f); glBindFramebuffer (GL_FRAMEBUFFER, f); glFramebufferRenderbuffer (GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, sheet);
+    if (glCheckFramebufferStatus (GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) { in->again (wide, high); glPixelStorei (GL_PACK_ALIGNMENT, 1); glReadPixels (0, 0, wide, high, GL_RGBA, GL_UNSIGNED_BYTE, out.data()); } glBindFramebuffer (GL_FRAMEBUFFER, (GLuint) target); glDeleteFramebuffers (1, &f); glDeleteRenderbuffers (1, &sheet); return out;
+}
 void Renderer::stop() { if (in != nullptr) { in->stop(); in.reset(); } }
 } // namespace solid

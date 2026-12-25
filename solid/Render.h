@@ -34,6 +34,7 @@ public:
     bool start();                                              // with the context at hand. false: this graphics card can't do it, see trouble()
     void draw (const Frame&, int wide, int high);               // onto whatever is bound now
     void again (int wide, int high);                           // the last one once more, for next to nothing
+    std::vector<std::uint8_t> copy (int wide, int high);       // the last one as red, green, blue and one more byte, bottom row first. Read from a sheet of its own: a window that nobody sees may have nothing in it
     void stop();
     const char* trouble() const { return problem.c_str(); }
 private:

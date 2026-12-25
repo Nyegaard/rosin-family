@@ -1,0 +1,31 @@
+Four Phases
+* Four stages, each turning the wave a little further at another pitch, and a slow hand on four field-effect transistors.
+* What comes round out of step is taken away. The orange box, 1974.
+Vsup vcc 0 SUPPLY 9
+Vneg vee 0 SUPPLY -9
+Vin in 0 IN 0.125
+* ---- the slow hand, on all four gates
+Vlfo l 0 LFO 1
+Vb bias 0 SUPPLY 1
+Eg g 0 l bias {0.55}
+.param rb=22k
+* ---- four of these
+.subckt stage in out g vcc vee
+R1 in n 10k
+R2 n out 10k
+C1 in p 47n
+J1 p g 0 2N5952
+Rj p 0 22k
+XU p n vcc vee out TL072
+.ends
+X1 in o1 g vcc vee stage
+X2 o1 o2 g vcc vee stage
+X3 o2 o3 g vcc vee stage
+X4 o3 o4 g vcc vee stage
+Rback o4 x1.p {24k/(amount+0.05)}
+* ---- half of each
+Rd in out 47k
+Rw o4 out {47k/(tone+0.02)}
+Ro out 0 220k
+.out out 0 9.6
+.end

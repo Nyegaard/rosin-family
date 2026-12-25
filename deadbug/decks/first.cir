@@ -1,0 +1,46 @@
+Your First Circuit
+* Two oscillators through a resistor into two diodes, then a coil and a capacitor. Change a number, press "Power on".
+* One part per line: its name, the joints it sits between, its value. 0 is the copper underneath. {cut} follows the cutoff.
+.knob "Diodes" How far the diodes are from the sound: right up against it, or behind a big resistor
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca a 10k
+Rb oscb a 10k
+Rs sub a 10k
+Rn noise a 10k
+Rd a k {100+20k*(1-shape)}
+D1 k 0 1N4148
+D2 0 k RED
+* ---- the filter: a coil and a capacitor, which ring at the pitch the cutoff asks for
+Ebuf b 0 a 0 {0.5+4*drive} RO=10 LIM=11
+L1 b f 100m
+C1 f 0 {1/(39.48*0.1*(20*2^(9.97*cut))^2)}
+Rq f 0 {628*0.02*2^(9.97*cut)*(0.7+14*res)}
+* ---- the amplifier: a pair whose current is the envelope
+Gout 0 tap f 0 0.6m
+Rtap tap 0 1k
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+.sense A cva
+.sense B cvb
+.tap Gout
+.out p1 p2 0.25
+*~ Vosca 4 20 0, Ra 10 20 0, Voscb 4 26 0, Rb 10 26 0, Vsub 4 32 0, Rs 10 32 0, Vnoise 4 38 0, Rn 10 38 0
+*~ Cin 77 31 0, Rin 85 31 0, Rva 90 35 1, Q11 97 31 0, Q12 115 31 4, Iamp 106 40 1, Rp1 98 20 1, Rp2 114 20 1
+*~ .out 122 25 0, Rtap 72 36 1, .sense A 84 54 4, Rcva 89 54 0, .sense B 84 60 4, Rcvb 89 60 0, Vsup 106 54 0
+*~ Rbat 111 54 0, Vneg 106 60 0, Ebuf 28 30 0, L1 38 30 0, C1 46 35 1, Rq 54 35 1, Gout 63 31 0, Rd 24 44 0
+*~ D1 32 49 1, D2 40 49 3
+.end

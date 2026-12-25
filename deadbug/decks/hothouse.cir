@@ -1,0 +1,76 @@
+Hothouse
+* The transistor ladder, but with radio valves, on twelve hundred volts. Nobody has built this, and please don't: it would
+* need a cage, a fan and a will. Ten valves at once give in slowly and unevenly, so it is round where silicon is square.
+.knob "Slope" From four rungs (24 dB) down to two (12 dB): where the lead is clipped on
+.tune 0.02u 3m
+.options vntol=5m
+* ---- power
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+Vht ht 0 SUPPLY 1200
+Vg1 g1 0 SUPPLY 240
+Vg2 g2 0 SUPPLY 480
+Vg3 g3 0 SUPPLY 720
+Vg4 g4 0 SUPPLY 960
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 {1k+60k*drive^2}
+* ---- the pair the sound goes into, and the current that opens it
+X1 a1 mix e 12AX7
+X2 a2 fb e 12AX7
+Icut e vee CUT
+* ---- the rungs
+C1 a1 a2 2.2n
+X3 b1 g1 a1 12AX7
+X4 b2 g1 a2 12AX7
+C2 b1 b2 2.2n
+X5 c1 g2 b1 12AX7
+X6 c2 g2 b2 12AX7
+C3 c1 c2 2.2n
+X7 d1 g3 c1 12AX7
+X8 d2 g3 c2 12AX7
+C4 d1 d2 2.2n
+X9 ht g4 d1 12AX7
+X10 ht g4 d2 12AX7
+* ---- resonance: the output goes back into the other side
+Eout out 0 d2 d1 10 LIM=60
+Rres out fb {10k*(10/(6*res+0.004)-1)}
+Rfb fb 0 10k
+* ---- the lead to the amplifier
+Gfour 0 tap d2 d1 {3m*(1-shape)}
+Gtwo 0 tap b2 b1 {3m*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gfour
+.out p1 p2 0.25
+*~ Vosca 4 72 0, Ra 10 72 0, Voscb 4 78 0, Rb 10 78 0, Vsub 4 84 0, Rs 10 84 0, Vnoise 4 90 0, Rn 10 90 0
+*~ Cin 81 30 0, Rin 89 30 0, Rva 94 34 1, Q11 101 30 0, Q12 119 30 4, Iamp 110 39 1, Rp1 102 19 1, Rp2 118 19 1
+*~ .out 126 24 0, Rtap 76 35 1, .sense A 96 62 4, Rcva 101 62 0, .sense B 96 68 4, Rcvb 101 68 0, Vsup 118 62 0
+*~ Rbat 123 62 0, Vneg 118 68 0, .sense CUT 96 74 4, Rcvf 101 74 0, Vht 118 74 0, Rmix 19 89 1, X1 27 84 0
+*~ X2 49 84 4, Icut 38 95 1, X3 27 68 4, X4 49 68 0, X5 27 52 4, X6 49 52 0, X7 27 36 4, X8 49 36 0, X9 27 20 4
+*~ X10 49 20 0, C1 38 76 0, C2 38 60 0, C3 38 44 0, C4 38 28 0, Vg1 38 67 1, Vg2 38 51 1, Vg3 38 35 1, Vg4 38 19 1
+*~ Gfour 68 30 0, Gtwo 68 42 0, Eout 68 56 0, Rres 74 64 1, Rfb 62 89 1
+.end

@@ -1,0 +1,46 @@
+# Rosin
+
+Instruments made of circuits. Not models of how a circuit sounds: the circuit itself, part by part, solved many thousand times a second
+while you play. Take a resistor out and you hear what happens when that resistor is out.
+
+| | |
+|---|---|
+| [Deadbug](deadbug/README.md) | An eight-voice synth soldered together in the air over a sheet of copper. Five boards, four pedals, and one you write yourself |
+| [spice](spice) | The solver they share, and a bin of 70 real parts. Plain C++, no JUCE |
+| [drawing](drawing) | Lays out and wires a circuit the way an engineer draws it, and edits it with your hands. Built on [Kelvin](https://github.com/hridaya423/kelvin). Plain C++, no JUCE |
+
+## Get it
+
+**[Releases](https://github.com/Nyegaard/rosin-family/releases)** has ready-made files for Windows (VST3) and Mac (AU and VST3), with a short text on where to put them.
+The very newest is under [Actions](https://github.com/Nyegaard/rosin-family/actions/workflows/build.yml): open the top run with a green mark and scroll down to Artifacts. That needs a GitHub login.
+Everything there is built and tested by GitHub from the code you see here. To build it yourself, see [Deadbug](deadbug/README.md#build-and-check).
+
+## Where the method comes from
+
+SPICE was written at Berkeley around 1970 to check circuits before anyone soldered them. The solver here is new code, not Berkeley's,
+but it works the same way and reads the same kind of text:
+
+- every joint is an unknown voltage, and what flows in must flow out (nodal analysis)
+- a capacitor or a coil becomes, for one short step, a resistor and a source (companion models, trapezoidal)
+- transistors, diodes and valves are bent, so it guesses, straightens them at the guess, solves, and guesses again until nothing moves (Newton)
+- the filter screen is what SPICE calls `.AC`
+
+What is different: it only ever plays in time. It takes four voices at once (AVX2 on a PC, NEON on a newer Mac), and works out the parts that never change beforehand.
+Circuits have been solved in real time in effects before (LiveSPICE for one). An instrument you can solder in while you play is the fun part here.
+
+It has been checked against arithmetic (dividers, filters and resonances with a known answer) and against ngspice 47, the free modern SPICE, with the
+same parts and the same model numbers. With the steps the synth plays with, the tone colour of all ten steady circuits is within 1.5 dB of ngspice, and
+mostly within 0.3. With steps sixteen times finer the two waves lie 57 to 105 dB apart, except where a filter sings by itself at full resonance. The chaotic
+board follows ngspice for the first moments and then goes its own way, as chaos does. Its tone colour over a longer stretch is as close to ngspice as ngspice
+is to itself after a nudge of a thousandth when Cutoff is high; at low Cutoff it differs more (2.8 dB on average against 0.9).
+
+Every part in the bin has been laid next to ngspice too, in a circuit of its own.
+
+Left out on purpose: the transistors' own capacitance below 20 pF. Never done: laying it next to a real circuit on a real bench.
+
+## Licence and thanks
+
+Free software: the [GNU AGPL, version 3 or later](LICENSE), as is the open-source edition of [JUCE](https://juce.com), which it is built on.
+The files in [drawing](drawing) are under the [GNU GPL, version 3 or later](LICENSES/GPL-3.0-or-later.txt), because they stand on
+[Kelvin](https://github.com/hridaya423/kelvin) by hridaya423, which in turn grew out of [KiCad](https://www.kicad.org). [NOTICE.md](NOTICE.md) says exactly
+what comes from where. The music you make with it is yours.

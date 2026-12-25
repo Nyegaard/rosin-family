@@ -1,0 +1,73 @@
+Rubber
+* A ladder of diodes, as in the small silver bass machine of 1982. Nothing sits between its rungs, so they all pull at each
+* other: it closes softer than a transistor ladder, sings lower, and bounces.
+.knob "Bounce" How little of the deep end goes round again: more makes it bark
+.tune 0.05u 4m
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 {200+9k*drive^2}
+* ---- the pair the sound goes into, and the current that opens it
+Q1 a1 mix e 2N3904
+Q2 a2 fb e 2N3904
+Icut e vee CUT
+* ---- the rungs
+C1 a1 a2 33n
+D1 b1 a1 1N4148
+D2 b2 a2 1N4148
+C2 b1 b2 33n
+D3 c1 b1 1N4148
+D4 c2 b2 1N4148
+C3 c1 c2 33n
+D5 d1 c1 1N4148
+D6 d2 c2 1N4148
+C4 d1 d2 18n
+Q9 vcc top d1 2N3904
+Q10 vcc top d2 2N3904
+Rt1 vcc top 4.7k
+Rt2 top 0 5.6k
+* ---- resonance: out, through a capacitor, and back into the other side
+Eout out 0 d2 d1 240 LIM=9
+Ck out ck {(1-shape)*2u+30n}
+Rres ck fb {1k*(240/(20*res+0.05)-1)}
+Rfb fb 0 1k
+* ---- the lead to the amplifier
+Gout 0 tap d2 d1 150m
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+*~ Vosca 4 58 0, Ra 10 58 0, Voscb 4 64 0, Rb 10 64 0, Vsub 4 70 0, Rs 10 70 0, Vnoise 4 76 0, Rn 10 76 0
+*~ Cin 81 30 0, Rin 89 30 0, Rva 94 34 1, Q11 101 30 0, Q12 119 30 4, Iamp 110 39 1, Rp1 102 19 1, Rp2 118 19 1
+*~ .out 126 24 0, Rtap 76 35 1, .sense A 96 58 4, Rcva 101 58 0, .sense B 96 64 4, Rcvb 101 64 0, Vsup 118 58 0
+*~ Rbat 123 58 0, Vneg 118 64 0, .sense CUT 96 70 4, Rcvf 101 70 0, Rmix 19 75 1, Q1 26 70 0, Q2 50 70 4
+*~ Icut 38 79 1, C1 38 64 0, D1 27 58 1, D2 49 58 1, C2 38 53 0, D3 27 48 1, D4 49 48 1, C3 38 43 0, D5 27 38 1
+*~ D6 49 38 1, C4 38 33 0, Q9 28 19 4, Q10 48 19 0, Rt1 38 12 1, Rt2 38 23 1, Gout 68 30 0, Eout 68 42 0
+*~ Ck 74 49 1, Rres 74 59 1, Rfb 62 75 1
+.end

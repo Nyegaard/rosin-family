@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+// A circuit as text, the way SPICE has read it since the seventies: one part per line, its kind given by the first letter
+// of its name, then the nodes it sits between, then its value.
+//
+//   R1 in out 10k          resistor            Q1 c b e 2N3904      transistor
+//   C1 out 0 22n           capacitor           D1 a k 1N4148        diode
+//   L1 a b 18m             coil                J1 d g s J201        JFET          M1 d g s b 2N7000   MOSFET
+//   V1 n 0 9               voltage source      I1 a b 1m            current source
+//   E1 p m a b 20 LIM=9    amplifier (volts)   G1 p m a b 1m        amplifier (current)
+//   X1 plate grid cathode 12AX7                X2 + - vcc vee out TL072           X3 a b NAME: a .subckt
+//
+// Suffixes are SPICE's own: t g meg k m u n p f. So 1M is a thousandth; a million is 1MEG.
+// What isn't SPICE: V and I can carry a signal of the synth (OSCA, OSCB, SUB, NOISE, CUT, AMP, IN, KEY, LFO, HUM, SUPPLY),
+// values in {braces} can use the knobs, and a few dot-lines say where the sound comes out (.out), which node bends the
+// pitch (.sense), how much current CUT may carry (.tune) and what the extra knob is called (.knob).
+#include "Simd.h"
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace spice
+{
+enum Sig { sOne, sSupply, sOscA, sOscB, sSub, sNoise, sCut, sAmp, sIn, sKey, sLfo, sHum, kSigs };
+enum Var { vRes, vDrive, vShape, vCut, vAmount, vTone, vBend1, vBend2, vBend3, vBend4, vWheel, kVars };
+
+struct Expr                                 // a value with knobs in it, as a small program for a stack
+{
+    enum Op : std::uint8_t { Num, Knob, Add, Sub, Mul, Div, Pow, Neg, Min, Max, Exp, Ln, Sqrt, Abs };
+    struct Step { Op op; double x = 0; int var = 0; };
+    std::vector<Step> code;
+    unsigned uses = 0;                      // which knobs, one bit each
+    Expr() = default;
+    explicit Expr (double x) { code.push_back ({ Num, x }); }
+    bool plain() const { return code.size() == 1 && code[0].op == Num; }
+    V eval (const V* vars) const;           // in Board.cpp, with everything else that needs the vectors
+    double at (const V* vars) const;
+    double fixed() const;                   // the same with all knobs at nothing, on any computer
+};
+
+struct Model
+{
+    std::string name, type;                 // type in capitals: D, NPN, PNP, NJF, PJF, NMOS, PMOS, TRIODE, OPAMP
+    std::map<std::string, double> p;
+    double get (const char* key, double otherwise) const { const auto i = p.find (key); return i == p.end() ? otherwise : i->second; }
+};
+
+struct Part
+{
+    char kind = 'R';                        // R C L V I E G D Q J M, T (valve), U (op-amp)
+    std::string name;
+    std::vector<int> n;                     // nodes, by number in Deck::nodes
+    Expr value { 0.0 };
+    double lim = 0, ro = 0;                 // for E: where it stops, and its own resistance
+    std::string model;
+    int sig = sOne;
+    double scale = 1;                       // turned up or down by hand
+    int bend = 0;                           // 1 to 4: soldered in by hand, its strength is a knob
+    float x = -1, y = -1; int turn = 0;     // where it is on the bench
+    int line = 0;
+};
+
+struct Joint { int node; float x, y; };
+struct Complaint { int line; std::string text; };
+
+struct Deck
+{
+    std::string title;
+    std::vector<std::string> nodes { "0" };
+    std::vector<Part> parts;
+    std::map<std::string, Model> models;
+    std::map<std::string, Expr> params;
+    std::vector<Joint> joints;
+    std::vector<Complaint> errors, notes;   // errors: it won't run. notes: it runs, but something was read differently
+
+    int outP = -1, outN = 0; double outGain = 1;
+    int senseA = -1, senseB = -1, senseCut = -1;    // nodes that bend the oscillators and the cutoff, one volt per octave
+    int tapFrom = -1;                               // the part (an E or G) whose input is what you hear, so the lead can be moved
+    std::string knobName, knobTip;                  // what the shape knob does here
+    double clock = 0;                               // above 0: the whole circuit runs slower or faster with the key. This many Hz is one round
+    double vntol = 3e-4;                            // .options vntol: how near the voltages have to come before a step counts as solved
+    double tuneLo = 0, tuneHi = 0;                  // the range of the CUT current, in amps; 0 = the deck doesn't use it
+
+    int node (const std::string& name);             // makes it if it isn't there
+    int find (const std::string& name) const;
+    int part (const std::string& name) const;
+    const Model* model (const std::string& name) const;     // the deck's own, else one from the parts bin
+};
+
+Deck read (const std::string& text);
+bool number (const std::string& word, double& out);          // 22nF is 22e-9, and 4k7 is 4700 (SPICE itself would drop the 7)
+std::string write (double value);                            // 22000 is 22k
+const std::vector<Model>& bin();                             // the parts bin
+std::string lower (std::string);
+std::string upper (std::string);
+
+// What was done to a board by hand, one line each. Kept as text, so it can be saved and read:
+//   set R1 22k | swap Q3 AC127 | cut C2 | bend 1 R out cva 10k | tap b1 b2
+struct Edits
+{
+    std::vector<std::string> lines;
+    static Edits from (const std::string& text);
+    std::string text() const;
+    void put (const std::string& verb, const std::string& subject, const std::string& rest);    // replaces one like it
+    bool drop (const std::string& verb, const std::string& subject);
+    std::string get (const std::string& verb, const std::string& subject) const;
+    void apply (Deck&) const;
+};
+} // namespace spice

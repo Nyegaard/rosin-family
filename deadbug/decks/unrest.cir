@@ -1,0 +1,65 @@
+Unrest
+* Chua's circuit, 1983: a coil, two capacitors and a resistor that gives instead of takes. It was built to prove that a
+* handful of parts can be unpredictable. Here the whole circuit runs faster or slower with the key, so it can be played.
+* Open the cutoff and it goes from one clear tone to an octave below, to a growl, to weather.
+.knob "Pull" How hard oscillator A takes it by the hand
+.clock 2960
+* ---- power
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+* ---- the swing
+L1 y l 18m
+Rl l 0 {2+16*(1-res)}
+C2 y 0 100n
+R1 y x {1.945k-140*(1-res)-0.48k*cut^1.5}
+C1 x 0 10n
+* ---- the resistor that gives: two op-amps, six resistors
+XU1 x n1 vcc vee o1 TL072
+R2 o1 x 220
+R3 o1 n1 220
+R4 n1 0 2.2k
+XU2 x n2 vcc vee o2 TL072
+R5 o2 x 22k
+R6 o2 n2 22k
+R7 n2 0 3.3k
+* ---- the oscillators, pulling at it
+Ra osca pull 1k
+Rb oscb pull 1k
+Rs sub pull 1k
+Rn noise pull 1k
+Rpull pull x {4k/(shape^2+0.002)}
+* ---- a push when a key goes down, or it would take its time
+Ikick 0 x KEY 0.3m
+* ---- the lead to the amplifier
+Gout 0 tap x 0 {0.15m+1.1m*drive}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+*~ Vosca 4 40 0, Ra 10 40 0, Voscb 4 46 0, Rb 10 46 0, Vsub 4 52 0, Rs 10 52 0, Vnoise 4 58 0, Rn 10 58 0
+*~ Cin 87 30 0, Rin 95 30 0, Rva 100 34 1, Q11 107 30 0, Q12 125 30 4, Iamp 116 39 1, Rp1 108 19 1, Rp2 124 19 1
+*~ .out 132 24 0, Rtap 82 35 1, .sense A 102 60 4, Rcva 107 60 0, .sense B 102 66 4, Rcvb 107 66 0, Vsup 124 60 0
+*~ Rbat 129 60 0, Vneg 124 66 0, .sense CUT 102 72 4, Rcvf 107 72 0, Rpull 21 49 0, L1 16 19 1, Rl 16 27 1
+*~ C2 23 19 1, R1 30 14 0, C1 37 19 1, Ikick 45 19 3, XU1 60 30 0, R2 60 19 2, R3 60 41 2, R4 53 46 1, XU2 60 66 0
+*~ R5 60 55 2, R6 60 77 2, R7 53 82 1, Gout 74 30 0
+.end

@@ -1,0 +1,13 @@
+# shared JUCE checkout (build.ps1 uses it if present, else CMake downloads JUCE 8.0.4)
+/JUCE/
+
+# build output
+build/
+fl-vst3/
+*.vst3
+
+# test renders (rebuilt from the sources)
+*.wav
+*.mp3
+*.zip
+/ngspice/

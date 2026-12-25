@@ -1,0 +1,39 @@
+# Whose work is in here
+
+Rosin is Copyright (C) 2026 Nyegaard, and free software. Unless a file says otherwise at its top it is under the
+[GNU Affero General Public License, version 3 or later](LICENSE).
+
+## Kelvin, and KiCad behind it
+
+The files in [drawing](drawing) are under the [GNU General Public License, version 3 or later](LICENSES/GPL-3.0-or-later.txt), because
+they stand on [Kelvin](https://github.com/hridaya423/kelvin), Copyright (C) 2026 the Kelvin authors:
+
+| Here | Comes from Kelvin, at commit 8db0db8d386928904eb5a286b69a5334e600c4b8 |
+|---|---|
+| `drawing/Tidy.h`, `drawing/Tidy.cpp` | `crates/engine/src/core/sch_tidy/world.rs`, `layout.rs`, `layout/flank.rs`: how parts are placed and wires are led |
+| `labelMarks` and `powerMarks` in `drawing/Schema.cpp` | `crates/engine/src/core/sch_tidy/shapes.rs`: how a name or a power symbol may stand on its wire |
+| The look of Deadbug's Drawing view | Its "Cold" colours, the small arcs where wires cross, and the "Connects" sign at the end of a wire |
+
+They were translated from Rust to C++ on 25 December 2026 and changed since; the top of each file says what is new. Anything wrong with them
+is ours, not theirs.
+
+Kelvin is itself a derivative work of [KiCad](https://www.kicad.org) 10.0.8, Copyright (C) The KiCad Developers. None of the files used here is
+one that Kelvin marks as translated from KiCad, but Kelvin would not exist without it, and neither would this.
+
+KiCad is a registered trademark of LF Projects, LLC. Rosin and Deadbug are not affiliated with or endorsed by Kelvin, the KiCad project or LF Projects.
+
+## What it is built with
+
+- [JUCE](https://juce.com) 8.0.4, used under the GNU AGPL, version 3. It is downloaded when you build, and brings Steinberg's VST3 SDK, used under the GNU GPL, version 3.
+  VST is a trademark of Steinberg Media Technologies GmbH.
+
+## Where numbers and methods come from
+
+- The method is that of SPICE, from the University of California, Berkeley. The solver in [spice](spice) is new code, not theirs.
+- The valves follow Norman Koren's formula ("Improved vacuum tube models for SPICE simulations", 1996), and so do his numbers for the 12AX7, 12AU7 and 6DJ8.
+- The OC44 is as measured by Holmes, Holters and van Walstijn ("Comparison of germanium bipolar junction transistor models for real-time circuit simulation", DAFx 2017).
+- The other transistors, diodes, valves and op-amps have typical data-sheet numbers. Only some were looked up one by one, so corrections are welcome. A part from a drawer will differ anyway, and Tolerance is there for that.
+- The chaotic board is Leon Chua's circuit.
+- Results are checked against [ngspice](https://ngspice.sourceforge.io). It isn't part of this repository.
+
+Names of parts and makers are only there to say what a circuit resembles.

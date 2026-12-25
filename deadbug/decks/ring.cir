@@ -1,0 +1,55 @@
+Ring of Diodes
+* Four diodes in a ring and two transformers, as radio engineers used to shift voices and as the BBC made its robots talk.
+* What comes out is neither A nor B but their sum and their difference. Tune B away from A to hear them part.
+.knob "Carrier" How hard oscillator B switches the diodes
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca a 10k
+Rs sub a 10k
+Rn noise a 10k
+Rd a 0 {500+6k*drive}
+* ---- transformer in: the two ends move against each other around the carrier
+Rc oscb car 1k
+Rk car 0 {60+2k*shape^2}
+E1 i1 car a 0 0.5 RO=100
+E2 i2 car 0 a 0.5 RO=100
+* ---- the ring
+D1 i1 o1 1N34A
+D2 i2 o2 1N34A
+D3 o1 i2 1N34A
+D4 o2 i1 1N34A
+Ro1 o1 0 2.2k
+Ro2 o2 0 2.2k
+* ---- transformer out, then a coil and a capacitor to take the edge off
+Eo f0 0 o1 o2 3 RO=100
+L1 f0 f 47m
+C1 f 0 {1/(39.48*0.047*(20*2^(9.97*cut))^2)}
+Rq f 0 {628*0.0094*2^(9.97*cut)*(0.7+8*res)}
+* ---- the amplifier: a pair whose current is the envelope
+Gout 0 tap f 0 1m
+Rtap tap 0 1k
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+.sense A cva
+.sense B cvb
+.tap Gout
+.out p1 p2 0.25
+*~ Vosca 4 20 0, Ra 10 20 0, Vsub 4 26 0, Rs 10 26 0, Vnoise 4 32 0, Rn 10 32 0, Cin 89 52 0, Rin 97 52 0
+*~ Rva 102 56 1, Q11 109 52 0, Q12 127 52 4, Iamp 118 61 1, Rp1 110 41 1, Rp2 126 41 1, .out 134 46 0
+*~ Rtap 84 57 1, .sense A 112 8 4, Rcva 117 8 0, .sense B 112 14 4, Rcvb 117 14 0, Vsup 134 8 0, Rbat 139 8 0
+*~ Vneg 134 14 0, Rd 19 37 1, E1 30 22 0, E2 30 36 0, Voscb 4 50 0, Rc 12 50 0, Rk 20 55 1, D1 48 21 0, D3 54 29 1
+*~ D2 48 37 2, D4 42 29 3, Ro1 60 26 1, Ro2 60 51 1, Eo 72 30 0, L1 81 30 0, C1 88 35 1, Rq 95 35 1, Gout 75 52 0
+.end

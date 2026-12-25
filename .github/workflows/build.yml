@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Builds Deadbug for Windows and Mac at every change, checks it, and keeps the finished files with the run (Actions, the run, Artifacts).
+# A tag like v0.1.0 also puts them in a draft release, which a person looks at and publishes.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up
+        run: cmake -S deadbug/plugin -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel --target Deadbug_VST3 Deadbug_Standalone RenderTest ShotTest
+      - name: Check the engine
+        run: deadbug/plugin/Tools/check.sh build/Release/RenderTest.exe sums tuning clean bends wild
+      - name: Check the plugin
+        run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest.exe saving bench text window drawing hands jumps playing
+      - name: Pack
+        run: |
+          mkdir -p "out/Deadbug for Windows"
+          cp -r build/Deadbug_artefacts/Release/VST3/Deadbug.vst3 build/Deadbug_artefacts/Release/Standalone/Deadbug.exe LICENSE LICENSES NOTICE.md "out/Deadbug for Windows/"
+          cp deadbug/INSTALL.txt "out/Deadbug for Windows/READ ME FIRST.txt"
+          cd out && 7z a -tzip Deadbug-Windows.zip "Deadbug for Windows"
+      - uses: actions/upload-artifact@v7
+        with: { name: Deadbug-Windows, path: out/Deadbug-Windows.zip, if-no-files-found: error }
+
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up
+        run: cmake -S deadbug/plugin -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel 4 --target Deadbug_VST3 Deadbug_AU Deadbug_Standalone RenderTest ShotTest
+      - name: Check the engine, on Apple's processor
+        run: deadbug/plugin/Tools/check.sh build/RenderTest sums tuning clean bends wild
+      - name: Check the engine again, as an Intel Mac would run it
+        run: |
+          if arch -x86_64 /usr/bin/true && [ "$(arch -x86_64 /usr/sbin/sysctl -n hw.optional.avx2_0)" = 1 ]; then arch -x86_64 bash deadbug/plugin/Tools/check.sh build/RenderTest sums tuning; else echo "::notice::No Intel mode with AVX2 on this machine, so the Intel half is built but not checked"; fi
+      - name: Check the plugin
+        run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest saving bench text window drawing hands jumps playing
+      - name: Sign for this machine only, and pack
+        run: |
+          O="out/Deadbug for Mac"; A=build/Deadbug_artefacts/Release; mkdir -p "$O"
+          ditto "$A/VST3/Deadbug.vst3" "$O/Deadbug.vst3"; ditto "$A/AU/Deadbug.component" "$O/Deadbug.component"; ditto "$A/Standalone/Deadbug.app" "$O/Deadbug.app"
+          for x in vst3 component app; do codesign --force --deep --sign - "$O/Deadbug.$x"; codesign --verify --strict --verbose "$O/Deadbug.$x"; lipo -archs "$O/Deadbug.$x/Contents/MacOS/Deadbug"; done
+          cp -r LICENSE LICENSES NOTICE.md "$O/"; cp deadbug/INSTALL.txt "$O/READ ME FIRST.txt"
+          ditto -c -k --keepParent "$O" out/Deadbug-Mac.zip
+      - name: Ask Apple's own checker about the Audio Unit
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components; ditto "out/Deadbug for Mac/Deadbug.component" ~/Library/Audio/Plug-Ins/Components/Deadbug.component
+          killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 2; auval -v aumu Dbug Rosn
+      - uses: actions/upload-artifact@v7
+        with: { name: Deadbug-Mac, path: out/Deadbug-Mac.zip, if-no-files-found: error }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: files, merge-multiple: true }
+      - name: Draft
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ github.ref_name }}' }
+        run: gh release create "$TAG" files/*.zip --draft --verify-tag --title "Deadbug $TAG" --generate-notes

@@ -1,0 +1,76 @@
+Scream
+* Two bridges of four diodes. A diode with a current through it is a resistor you can turn from afar, until the sound is
+* louder than a tenth of a volt: then the bridge can't follow, and it screams. The diodes at the end keep the howl in hand.
+.knob "Low to high" Where the sound goes in: below, in the middle or above. Low pass, band pass, high pass
+.tune 0.01u 60u
+.options vntol=2m
+* ---- power
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+* ---- where it goes in
+Glow 0 in mix 0 {drive^2*0.03*max(0,1-2*shape)}
+Rlow in 0 100
+Gmid 0 k mix 0 {drive^2*0.03*(1-abs(2*shape-1))}
+Ghigh 0 hp mix 0 {drive^2*0.03*max(0,2*shape-1)}
+Rhigh hp 0 100
+* ---- the first bridge
+I1 u1 t1 CUT
+D1 t1 in 1N4148
+D2 in u1 1N4148
+D3 t1 x 1N4148
+D4 x u1 1N4148
+C1 x k 4.7n
+* ---- the second
+I2 u2 t2 CUT
+D5 t2 x 1N4148
+D6 x u2 1N4148
+D7 t2 y 1N4148
+D8 y u2 1N4148
+C2 y hp 4.7n
+* ---- the howl, and what holds it
+Ebuf b 0 y 0 20 RO=100
+Rclip b q 2.2k
+D9 q 0 RED
+D10 0 q RED
+Gfb 0 k q 0 {0.5m*(0.5+2.75*res)}
+Rk k 0 100
+* ---- the lead to the amplifier
+Gout 0 tap y 0 15m
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+*~ Vosca 4 64 0, Ra 10 64 0, Voscb 4 70 0, Rb 10 70 0, Vsub 4 76 0, Rs 10 76 0, Vnoise 4 82 0, Rn 10 82 0
+*~ Cin 81 32 0, Rin 89 32 0, Rva 94 36 1, Q11 101 32 0, Q12 119 32 4, Iamp 110 41 1, Rp1 102 21 1, Rp2 118 21 1
+*~ .out 126 26 0, Rtap 76 37 1, .sense A 96 58 4, Rcva 101 58 0, .sense B 96 64 4, Rcvb 101 64 0, Vsup 118 58 0
+*~ Rbat 123 58 0, Vneg 118 64 0, .sense CUT 96 70 4, Rcvf 101 70 0, Rmix 20 69 1, Ghigh 10 20 0, Glow 10 36 0
+*~ Gmid 10 52 0, Rhigh 19 18 1, Rlow 19 41 1, D1 24 26 1, D2 24 36 1, D3 36 26 1, D4 36 36 1, I1 30 31 3
+*~ D5 46 26 1, D6 46 36 1, D7 58 26 1, D8 58 36 1, I2 52 31 3, C1 41 46 1, C2 64 22 3, Rk 32 57 1, Gfb 50 55 4
+*~ D10 58 59 3, D9 63 59 1, Rclip 69 54 2, Ebuf 78 54 4, Gout 68 32 0
+.end

@@ -1,0 +1,23 @@
+Green Drive
+* An op-amp with two diodes across it: it turns the top of the wave over instead of cutting it off. Japan, 1979.
+Vsup sup 0 SUPPLY 9
+Rbat sup vcc 47
+Vneg vee 0 SUPPLY -9
+Vin in 0 IN 0.125
+C1 in p 47n
+R1 p 0 220k
+XU1 p n vcc vee o TL072
+R2 n g 4.7k
+C2 g 0 47n
+R3 n o1 {51k+500k*amount^2}
+Rshort o1 o 1
+C3 n o 51p
+D1 n o 1N4148
+D2 o n 1N4148
+* ---- tone
+R4 o t 1k
+C4 t 0 {30n+220n*(1-tone)}
+R5 t out 1k
+R6 out 0 100k
+.out out 0 1
+.end

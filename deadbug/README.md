@@ -1,0 +1,118 @@
+# Deadbug
+
+A synth where the filter, the mixer and the amplifier are real circuits: each voice is a board of its own with its own slightly wrong parts,
+and you can put your hands in it. "Dead bug" is what people call a circuit soldered together in the air with the chips on their backs.
+
+![The bench, with three wires soldered in](bench.png)
+
+## Try this first
+
+- Press **Play**. Then **drag a part up or down** on the bench. An orange capacitor is a good one.
+- **Drag from one joint to another** and choose what to solder in. It gets a knob under **Your wires**, so the song can automate it.
+- **Hold a joint** to put a finger on it. There is some hum in a finger.
+- **Click a transistor, diode, valve or op-amp** for others from the bin. Germanium in the ladder, for instance.
+- **Right-click a part** to cut it out. **Right-click a joint** to put the probe there, or to listen there instead of at the output.
+- **As drawn** takes everything off again. **Undo** works for all of it.
+- **Drawing** shows the same circuit as a schematic you can rebuild.
+
+The glow at every joint is its voltage: red above the copper, blue below, wider when it moves more.
+
+## The drawing
+
+![The Scream board as a drawing](drawing.png)
+
+Press **Drawing** and the board becomes a schematic, still playing. It lays itself out and leads its own wires.
+
+- **Drag a part** and its wires follow. **R** turns it, **X** flips it, **Delete** takes it out.
+- **Drag from the end of a wire or a leg** to another one to connect them. Let go in the open for a new part on the end.
+- **Drag a part out of the tray** on the left. Dropped on a wire it goes into the wire; dropped anywhere else it waits with loose legs.
+- **Drag a number** up or down, or double-click it and type. **Click a type** (2N3904, say) for the others in the bin.
+- **Right-click** a wire to cut it. The yellow probe and the loudspeaker can be dragged to any wire.
+- The wheel zooms, dragging the paper moves it, **Fit** shows all of it, **Tidy** lays it out afresh, **Volts** writes the voltages on, **Bigger** takes the whole window.
+
+A change to one of the built-in boards becomes your own board, so the built-in ones stay as they are. The layout is kept with the circuit, as comments that start with `*~`.
+
+## The bin
+
+70 parts: 22 bipolar transistors (silicon and germanium), 15 field-effect transistors, 10 diodes, 6 LEDs, 8 valves and 9 op-amps. Their numbers are typical ones; [NOTICE](../NOTICE.md) says where they are from.
+
+## The boards
+
+| Board | What it is |
+|---|---|
+| Ladder | Ten transistors, four capacitors: the big modular sound of the late sixties |
+| Rubber | The same idea with diodes: the small silver bass machine of 1982. Its resonance squelches and hardly ever sings by itself, as it should |
+| Scream | Two bridges of diodes that can't keep up |
+| Hothouse | The ladder built from radio valves on twelve hundred volts. As far as I know nobody has made one, and nobody should at home |
+| Unrest | Chua's circuit, made in 1983 to be unpredictable. Cutoff takes it from a clear tone through octaves below it into chaos. Look at the scope as a **loop** |
+| Your own | Text. Press **Circuit text**, change a number, **Power on**. Or drop in a `.cir` file |
+
+Behind them is one of four pedals, solved the same way: a germanium fuzz, a green overdrive, a valve stage and a four-stage phaser.
+
+## Power and weather
+
+**Supply** is the voltage they all run on: less of it and everything has less room. **Battery** makes it give in when much is played.
+**Celsius** goes from the freezer to the oven. **Tolerance** is how far each part may be off what is printed on it, and **Serial no.** is which
+parts you got: the same number is always the same instrument.
+
+## What is solved and what isn't
+
+Mixer, filter, resonance, amplifier and pedals are solved part by part. The oscillators, the noise, the envelopes, the chorus, the echo and the room are
+ordinary sound code. The blue epoxy bricks on the bench are ideal amplifiers: they do one thing perfectly, which no real part does.
+
+If a circuit blows up it is replaced with a fresh one, and the window counts them.
+
+It needs a processor with AVX2 (made since about 2014). On an i7-9700K eight notes cost about 12 to 22% of one core, depending on the board. From the fifth voice on, a second core takes half of the work.
+**Steps: Fine** is cleaner at the very top and costs nearly twice that.
+
+## Writing a circuit
+
+Start from **Your own** and change it. One part per line: name, joints, value. The first letter says what it is, and joint `0` is the copper.
+
+```
+Ra   osca a   10k                 a resistor from joint osca to joint a
+C1   a    0   22n                 a capacitor     (p n u m k meg)
+L1   a    b   100m                a coil
+D1   a    0   1N4148              a diode
+Q1   c b e    2N3904              a transistor: collector, base, emitter
+J1   d g s    J201                a field-effect transistor (M1 the same)
+X1   p g k    12AX7               a valve: plate, grid, cathode
+X2   in+ in- v+ v- out  TL072     an op-amp
+E1   out 0  a b  10               ten times the voltage from a to b   (LIM= RO=)
+G1   0 out  a b  1m               the same, but a current comes out
+V1   vcc 0  12                    a voltage; I1 is a current
+```
+
+- **What the synth plugs in**: a V or an I whose value starts with `OSCA OSCB SUB NOISE` (sound), `AMP` (loudness envelope),
+  `CUT` (cutoff, as a current), `KEY` (a push when a key goes down), `SUPPLY`, `LFO` (from -1 to 1, as fast as **LFO speed** says) or `HUM`
+  (50 Hz from the mains). For example `Vosca osca 0 OSCA 5`.
+- **Knobs** go in curly brackets: `{100+20k*(1-shape)}`. There are `cut res drive shape wheel`, and `amount tone` for pedals.
+- **`.out p n 0.25`** is where the sound comes out: between those two joints, a quarter as strong.
+- **`.sense A joint`** makes that joint pitch: one volt is an octave. Also `B` and `CUT`. **`.tap Gout`** is the part whose lead **Listen here** moves.
+- **`.tune 0.05u 1.2m`** says which currents `CUT` may carry. Deadbug tries them out and finds the one for each cutoff. Without it: 0.05u to 2m.
+- **`.knob "Name" what it does`** names the Shape knob. `.model`, `.param` and `.subckt` work as in SPICE. `.tran` and the like are left out.
+- **`;@ 40 20 1`** after a part puts it at that place on the bench (113 wide, 56 high), turned a quarter.
+
+A mistake is answered with the line it is in and what is wrong with it. The boards themselves are in [decks](decks), written the same way.
+
+## Sounds
+
+33 of them, each about as loud as the others. Yours are saved in Documents/Rosin family/Deadbug presets.
+Everything was tuned by measuring, not by listening. Ears outrank the numbers.
+
+## Build and check
+
+Windows, with Visual Studio 2022 or its build tools:
+
+```powershell
+.\plugin\build.ps1
+```
+
+Mac, with Xcode's free command line tools and CMake (VST3, AU and a program of its own, for Apple's processors and Intel in one):
+
+```bash
+cmake -S plugin -B plugin/build && cmake --build plugin/build --parallel
+```
+
+`RenderTest` checks the solver and the engine (`sums tuning clean bends wild speed`), `SpiceCheck` lays every circuit next to ngspice (`SpiceCheck ngspice <ngspice_con.exe> <work folder>`, or `bin` for every part in the bin), and `ShotTest` the plugin and its window
+(`playing storm jumps saving bench drawing hands text window pictures sheets`). Both are built with `cmake --build plugin\build --config Release --target RenderTest` (or `ShotTest`).

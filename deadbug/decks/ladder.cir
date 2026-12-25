@@ -1,0 +1,77 @@
+Ladder
+* Four rungs of transistors with a capacitor across each: the filter of the big modular systems of the late sixties.
+* The more current runs through it, the less the transistors resist, and the higher it opens.
+.knob "Slope" From four rungs (24 dB) down to two (12 dB): where the lead is clipped on
+.tune 0.05u 1.2m
+.options vntol=2m
+* ---- power
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 {200+9k*drive^2}
+* ---- the pair the sound goes into, and the current that opens it
+Q1 a1 mix e 2N3904
+Q2 a2 fb e 2N3904
+Icut e vee CUT
+* ---- the rungs
+C1 a1 a2 22n
+Q3 b1 r1 a1 2N3904
+Q4 b2 r1 a2 2N3904
+C2 b1 b2 22n
+Q5 c1 r2 b1 2N3904
+Q6 c2 r2 b2 2N3904
+C3 c1 c2 22n
+Q7 d1 r3 c1 2N3904
+Q8 d2 r3 c2 2N3904
+C4 d1 d2 22n
+Q9 vcc r4 d1 2N3904
+Q10 vcc r4 d2 2N3904
+* ---- what holds the bases up
+R1 r1 0 2k
+R2 r2 r1 1.4k
+R3 r3 r2 1.4k
+R4 r4 r3 1.4k
+R5 vcc r4 5.6k
+* ---- resonance: the output goes back into the other side
+Eout out 0 d2 d1 30 LIM=9
+Rres out fb {1k*(30/(4.6*res+0.02)-1)}
+Rfb fb 0 1k
+* ---- the lead to the amplifier
+Gfour 0 tap d2 d1 {30m*(1-shape)}
+Gtwo 0 tap b2 b1 {30m*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gfour
+.out p1 p2 0.25
+*~ Vosca 4 58 0, Ra 10 58 0, Voscb 4 64 0, Rb 10 64 0, Vsub 4 70 0, Rs 10 70 0, Vnoise 4 76 0, Rn 10 76 0
+*~ Cin 81 20 0, Rin 89 20 0, Rva 94 24 1, Q11 101 20 0, Q12 119 20 4, Iamp 110 29 1, Rp1 102 9 1, Rp2 118 9 1
+*~ .out 126 14 0, Rtap 76 25 1, .sense A 96 58 4, Rcva 101 58 0, .sense B 96 64 4, Rcvb 101 64 0, Vsup 118 58 0
+*~ Rbat 123 58 0, Vneg 118 64 0, .sense CUT 96 70 4, Rcvf 101 70 0, Rmix 19 75 1, Q1 26 70 0, Q2 53 70 4
+*~ Icut 38 79 1, Q3 28 56 4, Q4 51 56 0, Q5 28 42 4, Q6 51 42 0, Q7 28 28 4, Q8 51 28 0, Q9 28 14 4, Q10 51 14 0
+*~ C1 35 66 0, C2 35 47 0, C3 35 33 0, C4 35 19 0, R1 41 60 1, R2 41 52 1, R3 41 38 1, R4 41 24 1, R5 41 8 1
+*~ Gfour 68 20 0, Gtwo 68 32 0, Eout 68 46 0, Rres 74 53 1, Rfb 62 75 1
+.end

@@ -1,0 +1,24 @@
+Fuzz
+* Two germanium transistors that bias each other, eleven parts in all. London, 1966. It likes the cold.
+Vsup sup 0 SUPPLY 9
+Rbat sup vcc 47
+Vin in 0 IN 0.09
+Rs in s 4.7k
+C1 s b1 2.2u
+Q1 c1 b1 0 AC127
+R1 vcc c1 33k
+Q2 c2 c1 e2 AC127
+R2 vcc x 470
+R3 x c2 8.2k
+Rf e2 b1 100k
+Rk1 e2 w {1k*(1-amount)+1}
+Rk2 w 0 {1k*amount+1}
+C2 e2 g 20u
+Rg g 0 {1+3k*(1-amount)^2}
+C3 x o 10n
+Rvol o 0 500k
+* ---- tone
+Rt o out {1k+90k*(1-tone)^2}
+Ct out 0 1n
+.out out 0 0.75
+.end

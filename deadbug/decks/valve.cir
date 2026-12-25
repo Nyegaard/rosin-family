@@ -1,0 +1,25 @@
+Valve Stage
+* One and a half radio valves on 250 volts, as at the front of a guitar amplifier: they lean to one side when pushed.
+Vsup ht 0 SUPPLY 250
+Vin in 0 IN {0.1+2.3*amount^2}
+C1 in g1 22n
+R1 g1 0 1meg
+X1 p1 g1 k1 12AX7
+R2 ht p1 100k
+R3 k1 0 1.5k
+C2 k1 0 1u
+C3 p1 a 22n
+R4 a g2 470k
+R5 g2 0 {47k+150k*amount}
+Cm g2 0 100p
+X2 p2 g2 k2 12AX7
+R6 ht p2 100k
+R7 k2 0 1.8k
+C4 k2 0 10u
+* ---- tone
+C5 p2 b 47n
+R8 b out {10k+150k*(1-tone)^2}
+C6 out 0 470p
+R9 out 0 470k
+.out out 0 0.004
+.end

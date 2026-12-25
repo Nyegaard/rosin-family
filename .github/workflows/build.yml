@@ -90,7 +90,8 @@ jobs:
       - run: tar -xf checks.tar && sysctl -n machdep.cpu.brand_string hw.optional.avx2_0
       - name: Check the engine
         run: deadbug/plugin/Tools/check.sh ./RenderTest sums tuning clean bends rest hiss wild
-      - name: Check the plugin
+      - name: Check the plugin       # no graphics card here: SLOW draws two of the boards in 3D instead of all, which took half an hour
+        env: { SLOW: 1 }
         run: deadbug/plugin/Tools/check.sh ./ShotTest_artefacts/Release/ShotTest saving bench text window knobs drawing hands shapes round jumps playing
 
   release:

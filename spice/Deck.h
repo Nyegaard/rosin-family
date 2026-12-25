@@ -9,6 +9,8 @@
 //   V1 n 0 9               voltage source      I1 a b 1m            current source
 //   E1 p m a b 20 LIM=9    amplifier (volts)   G1 p m a b 1m        amplifier (current)
 //   X1 plate grid cathode 12AX7                X2 + - vcc vee out TL072           X3 a b NAME: a .subckt
+//   X4 + - bias vcc vee out LM13700            an amplifier whose strength is the current into its bias pin (an OTA)
+//   X5 + - vcc vee out LM3900                  an amplifier that compares two currents, not two voltages (a Norton amplifier)
 //
 // Suffixes are SPICE's own: t g meg k m u n p f. So 1M is a thousandth; a million is 1MEG.
 // What isn't SPICE: V and I can carry a signal of the synth (OSCA, OSCB, SUB, NOISE, CUT, AMP, IN, KEY, LFO, HUM, SUPPLY),
@@ -41,14 +43,14 @@ struct Expr                                 // a value with knobs in it, as a sm
 
 struct Model
 {
-    std::string name, type;                 // type in capitals: D, NPN, PNP, NJF, PJF, NMOS, PMOS, TRIODE, OPAMP
+    std::string name, type;                 // type in capitals: D, NPN, PNP, NJF, PJF, NMOS, PMOS, TRIODE, OPAMP, OTA, NORTON
     std::map<std::string, double> p;
     double get (const char* key, double otherwise) const { const auto i = p.find (key); return i == p.end() ? otherwise : i->second; }
 };
 
 struct Part
 {
-    char kind = 'R';                        // R C L V I E G D Q J M, T (valve), U (op-amp)
+    char kind = 'R';                        // R C L V I E G D Q J M, T (valve), U (op-amp), O (OTA), N (Norton amplifier)
     std::string name;
     std::vector<int> n;                     // nodes, by number in Deck::nodes
     Expr value { 0.0 };
@@ -79,6 +81,7 @@ struct Deck
     int tapFrom = -1;                               // the part (an E or G) whose input is what you hear, so the lead can be moved
     std::string knobName, knobTip;                  // what the shape knob does here
     double clock = 0;                               // above 0: the whole circuit runs slower or faster with the key. This many Hz is one round
+    double longest = 2.5e-6;                        // and the longest step it may take then, in its own seconds: .clock 2960 2.5u
     double vntol = 3e-4;                            // .options vntol: how near the voltages have to come before a step counts as solved
     double tuneLo = 0, tuneHi = 0;                  // the range of the CUT current, in amps; 0 = the deck doesn't use it
 

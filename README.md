@@ -5,8 +5,8 @@ while you play. Take a resistor out and you hear what happens when that resistor
 
 | | |
 |---|---|
-| [Deadbug](deadbug/README.md) | An eight-voice synth soldered together in the air over a sheet of copper. Five boards, four pedals, and one you write yourself |
-| [spice](spice) | The solver they share, and a bin of 70 real parts. Plain C++, no JUCE |
+| [Deadbug](deadbug/README.md) | An eight-voice synth soldered together in the air over a sheet of copper. Five boards of its own, eight after the filters of real synths, four pedals, and one you write yourself |
+| [spice](spice) | The solver they share, and a bin of 74 real parts. Plain C++, no JUCE |
 | [drawing](drawing) | Lays out and wires a circuit the way an engineer draws it, and edits it with your hands. Built on [Kelvin](https://github.com/hridaya423/kelvin). Plain C++, no JUCE |
 
 ## Get it
@@ -29,8 +29,10 @@ What is different: it only ever plays in time. It takes four voices at once (AVX
 Circuits have been solved in real time in effects before (LiveSPICE for one). An instrument you can solder in while you play is the fun part here.
 
 It has been checked against arithmetic (dividers, filters and resonances with a known answer) and against ngspice 47, the free modern SPICE, with the
-same parts and the same model numbers. With the steps the synth plays with, the tone colour of all ten steady circuits is within 1.5 dB of ngspice, and
-mostly within 0.3. With steps sixteen times finer the two waves lie 57 to 105 dB apart, except where a filter sings by itself at full resonance. The chaotic
+same parts and the same model numbers. With the steps the synth plays with, the tone colour of all eighteen steady circuits is within 0.4 dB of ngspice, and
+with steps sixteen times finer the two waves lie 57 to 112 dB apart. Close to the point where a filter sings by itself, the last decimals decide: there
+the colour is up to 3.4 dB off, and in one such place the ladder has a faint tone an octave below, 38 dB down, that ngspice and the finer steps show and the normal ones
+don't. The chaotic
 board follows ngspice for the first moments and then goes its own way, as chaos does. Its tone colour over a longer stretch is as close to ngspice as ngspice
 is to itself after a nudge of a thousandth when Cutoff is high; at low Cutoff it differs more (2.8 dB on average against 0.9).
 

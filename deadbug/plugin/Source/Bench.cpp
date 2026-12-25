@@ -29,10 +29,13 @@ Bench::~Bench() { lift(); }
 void Bench::lift() { if (auto* e = proc.engine()) { e->finger = 0; e->fingerSlot = -1; } holding = false; held = 0; }
 
 // ------------------------------------------------------------------ where everything goes
+static bool isChip (const Part& p) { return p.kind == 'U' || p.kind == 'O' || p.kind == 'N' || p.n.size() == 4; }
 static std::vector<std::pair<P, P>> pinsOf (const Part& p)          // offset and direction of each, before turning
 {
     const auto n = p.n.size(); if (p.kind == 'Q' || p.kind == 'T' || p.kind == 'J' || p.kind == 'M') { std::vector<std::pair<P, P>> v { { { 0, -3 }, { 0, -1 } }, { { -3, 0 }, { -1, 0 } }, { { 0, 3 }, { 0, 1 } } }; while (v.size() < n) v.push_back ({ { 2, 2.4f }, { 0, 1 } }); return v; }
     if (p.kind == 'U') return { { { 5, 0 }, { 1, 0 } }, { { -5, -1.5f }, { -1, 0 } }, { { -5, 1.5f }, { -1, 0 } }, { { 0, -3.6f }, { 0, -1 } }, { { 0, 3.6f }, { 0, 1 } } };
+    if (p.kind == 'O') return { { { 5, 0 }, { 1, 0 } }, { { -5, -1.5f }, { -1, 0 } }, { { -5, 1.5f }, { -1, 0 } }, { { 1.5f, 3.6f }, { 0, 1 } }, { { -1.5f, 3.6f }, { 0, 1 } }, { { 0, -3.6f }, { 0, -1 } } };
+    if (p.kind == 'N') return { { { 5, 0 }, { 1, 0 } }, { { -5, -1.5f }, { -1, 0 } }, { { -5, 1.5f }, { -1, 0 } }, { { 0, 3.6f }, { 0, 1 } }, { { 0, -3.6f }, { 0, -1 } } };
     if (n >= 4) return { { { 5, -1.5f }, { 1, 0 } }, { { 5, 1.5f }, { 1, 0 } }, { { -5, -1.5f }, { -1, 0 } }, { { -5, 1.5f }, { -1, 0 } } };
     if (p.kind == 'V' && p.n[1] == 0) return { { { 2.4f, 0 }, { 1, 0 } }, { { 0, 0 }, { 0, 0 } } };
     return { { { -4, 0 }, { -1, 0 } }, { { 4, 0 }, { 1, 0 } } };
@@ -45,11 +48,11 @@ void Bench::lay()
     for (const auto& p : base.parts) if (p.kind == 'V' && p.n.size() > 1 && p.n[1] == 0 && p.sig == sSupply) { rail[(size_t) p.n[0]] = 1; railVolts[(size_t) p.n[0]] = p.value.at (k); }
     for (const auto& p : base.parts) if (p.kind == 'R' && lower (p.name) == "rbat") for (int i = 0; i < 2; ++i) if (rail[(size_t) p.n[(size_t) i]] && ! rail[(size_t) p.n[(size_t) (1 - i)]]) { rail[(size_t) p.n[(size_t) (1 - i)]] = 1; railVolts[(size_t) p.n[(size_t) (1 - i)]] = railVolts[(size_t) p.n[(size_t) i]]; }
     // the plan that knows most of these parts
-    const Plan* plan = nullptr; int most = 0; for (const auto& [name, pl] : plans()) if (name != "all") { int n = 0; for (const auto& p : base.parts) n += pl.parts.count (lower (p.name)) != 0; static const char* const own[] { "ladder", "rubber", "scream", "hothouse", "unrest" }; if (proc.board() < kOwn && name == own[proc.board()]) n += 1000; if (n > most) { most = n; plan = &pl; } }
+    const Plan* plan = nullptr; int most = 0; for (const auto& [name, pl] : plans()) if (name != "all") { int n = 0; for (const auto& p : base.parts) n += pl.parts.count (lower (p.name)) != 0; if (proc.board() != kOwn && name == aboutBoard (proc.board()).file) n += 1000; if (n > most) { most = n; plan = &pl; } }
     std::vector<R> taken; const auto finish = [&] (Item& it)
     {
         const auto& p = base.parts[(size_t) it.part]; it.pins.clear(); const auto off = pinsOf (p); for (size_t i = 0; i < p.n.size() && i < off.size(); ++i) if (! (p.kind == 'V' && i == 1 && p.n[1] == 0)) it.pins.push_back ({ p.n[i], P (it.x, it.y) * U + turned (off[i].first, it.turn) * U, turned (off[i].second, it.turn) });
-        const bool two = p.n.size() == 2, chip = p.kind == 'U' || p.n.size() == 4; const float w = two ? 5.4f : chip ? 7.f : 4.8f, h = two ? 2.8f : chip ? 5.4f : 4.8f; const bool up = (it.turn & 1) != 0; it.body = R (w * U, h * U); if (up) it.body = R (h * U, w * U); it.body = it.body.withCentre (P (it.x, it.y) * U); taken.push_back (it.body.expanded (two ? 9.f : 14.f, 8.f));
+        const bool two = p.n.size() == 2, chip = isChip (p); const float w = two ? 5.4f : chip ? 7.f : 4.8f, h = two ? 2.8f : chip ? 5.4f : 4.8f; const bool up = (it.turn & 1) != 0; it.body = R (w * U, h * U); if (up) it.body = R (h * U, w * U); it.body = it.body.withCentre (P (it.x, it.y) * U); taken.push_back (it.body.expanded (two ? 9.f : 14.f, 8.f));
     };
     std::vector<int> later;
     for (int i = 0; i < (int) base.parts.size(); ++i)
@@ -73,7 +76,7 @@ void Bench::route()
 {
     wires.clear(); joints.assign (base.nodes.size(), {}); std::vector<std::vector<Pin>> of (base.nodes.size()); const int tap = base.tapFrom; const bool moved = tapMoved (proc.solder());
     for (const auto& it : items) for (size_t i = 0; i < it.pins.size(); ++i) { if (moved && it.part == tap && i >= 2) continue; of[(size_t) it.pins[i].node].push_back (it.pins[i]); }
-    std::map<int, std::vector<P>> extra; for (const auto& [name, pl] : plans()) { static const char* const own[] { "ladder", "rubber", "scream", "hothouse", "unrest" }; if (proc.board() < kOwn ? name == own[proc.board()] : (name == "ring" && base.part ("Eo") >= 0)) for (const auto& [node, x, y] : pl.joints) if (const int n = base.find (node); n > 0) extra[n].push_back (P (x, y) * U); } for (const auto& j : base.joints) extra[j.node].push_back (P (j.x, j.y) * U);
+    std::map<int, std::vector<P>> extra; for (const auto& [name, pl] : plans()) { if (proc.board() != kOwn ? name == aboutBoard (proc.board()).file : (name == "ring" && base.part ("Eo") >= 0)) for (const auto& [node, x, y] : pl.joints) if (const int n = base.find (node); n > 0) extra[n].push_back (P (x, y) * U); } for (const auto& j : base.joints) extra[j.node].push_back (P (j.x, j.y) * U);
     for (int n = 1; n < (int) of.size(); ++n)
     {
         auto pins = of[(size_t) n]; if (pins.empty()) continue; for (const auto& p : pins) joints[(size_t) n].push_back (p.at); if (rail[(size_t) n]) continue; for (const auto& e : extra[n]) { pins.push_back ({ n, e, { 0, 0 } }); joints[(size_t) n].push_back (e); }
@@ -102,7 +105,7 @@ void Bench::drawPart (juce::Graphics& g, const Item& it) const
     const auto shadow = [&] (R r, float corner) { g.setColour (juce::Colours::black.withAlpha (0.4f)); g.fillRoundedRectangle (r.translated (3, 6), corner); };
     const auto print = [&] (const juce::String& t, R r, juce::Colour col, float size) { g.setColour (col); g.setFont (font (size, true)); g.drawText (t, r, juce::Justification::centred, false); };
     const auto lying = [&] (float w, float h) { return up ? R (h * U, w * U).withCentre (c) : R (w * U, h * U).withCentre (c); };
-    if (it.pins.size() == 2) { leg (it.pins[0].at, c); leg (it.pins[1].at, c); } else if (p.kind != 'V') for (const auto& q : it.pins) if (q.node != 0 || p.kind == 'Q' || p.kind == 'T' || p.kind == 'J') leg (q.at, p.kind == 'U' || p.n.size() == 4 ? P (q.at.x - q.dir.x * 2 * U, q.at.y - q.dir.y * 2 * U) : c);
+    if (it.pins.size() == 2) { leg (it.pins[0].at, c); leg (it.pins[1].at, c); } else if (p.kind != 'V') for (const auto& q : it.pins) if (q.node != 0 || p.kind == 'Q' || p.kind == 'T' || p.kind == 'J') leg (q.at, isChip (p) ? P (q.at.x - q.dir.x * 2 * U, q.at.y - q.dir.y * 2 * U) : c);
     switch (p.kind)
     {
         case 'R':
@@ -133,7 +136,7 @@ void Bench::drawPart (juce::Graphics& g, const Item& it) const
             juce::Path d; d.addCentredArc (0, 0, 13.f, 13.f, 0, -2.25f, 2.25f, true); d.closeSubPath(); const P f = turned ({ 1, 0 }, it.turn); d.applyTransform (juce::AffineTransform::rotation (std::atan2 (f.y, f.x) + juce::MathConstants<float>::halfPi).translated (c.x, c.y)); g.setColour (juce::Colours::black.withAlpha (0.4f)); g.fillPath (d, juce::AffineTransform::translation (3, 6)); g.setGradientFill (juce::ColourGradient (juce::Colour (0xff565b5e), c.x - 9, c.y - 11, juce::Colour (0xff121416), c.x + 9, c.y + 12, false)); g.fillPath (d); g.setColour (juce::Colours::white.withAlpha (0.16f)); g.strokePath (d, juce::PathStrokeType (1.f)); print (juce::String (p.model).replace ("2N", ""), R (26, 12).withCentre (c), juce::Colour (0xffd4d8d5), 9.f); break;
         }
         case 'T': { const float r = 16.f; const auto b = R (2 * r, 2 * r).withCentre (c); shadow (b, r); g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4b4a45), c.x, c.y, juce::Colour (0xff20201f), c.x, c.y + r, true)); g.fillEllipse (b); g.setColour (juce::Colour (0xff878c88)); g.drawRoundedRectangle (R (19, 14).withCentre (c), 4.f, 2.4f); for (int i = 0; i < 9; ++i) { const float a = (float) i * 0.698f; g.setColour (juce::Colour (0xffc9cfcc)); g.fillEllipse (c.x + 12.6f * std::cos (a) - 1.1f, c.y + 12.6f * std::sin (a) - 1.1f, 2.2f, 2.2f); } break; }
-        case 'U': { const auto b = R (6.4f * U, 4.6f * U).withCentre (c); shadow (b, 3); for (int i = 0; i < 4; ++i) for (int s : { -1, 1 }) { const float x = c.x + ((float) i - 1.5f) * 11.f, y = c.y + (float) s * 2.3f * U; g.setColour (juce::Colour (0xffc7cdcc)); g.drawLine (x, y, x + (float) s * 1.5f, y + (float) s * 6.f, 2.6f); } g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a4f52), b.getX(), b.getY(), juce::Colour (0xff17191b), b.getX(), b.getBottom(), false)); g.fillRoundedRectangle (b, 2.5f); g.setColour (juce::Colours::black.withAlpha (0.5f)); g.fillEllipse (b.getX() + 4, c.y - 3, 6, 6); print (p.model, b, juce::Colour (0xffcfd4d0), 10.5f); break; }
+        case 'U': case 'O': case 'N': { const auto b = R (6.4f * U, 4.6f * U).withCentre (c); shadow (b, 3); for (int i = 0; i < 4; ++i) for (int s : { -1, 1 }) { const float x = c.x + ((float) i - 1.5f) * 11.f, y = c.y + (float) s * 2.3f * U; g.setColour (juce::Colour (0xffc7cdcc)); g.drawLine (x, y, x + (float) s * 1.5f, y + (float) s * 6.f, 2.6f); } g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a4f52), b.getX(), b.getY(), juce::Colour (0xff17191b), b.getX(), b.getBottom(), false)); g.fillRoundedRectangle (b, 2.5f); g.setColour (juce::Colours::black.withAlpha (0.5f)); g.fillEllipse (b.getX() + 4, c.y - 3, 6, 6); print (p.model, b, juce::Colour (0xffcfd4d0), 10.5f); break; }
         case 'E': case 'G':
             if (p.n.size() == 4) { const auto b = R (6.4f * U, 4.4f * U).withCentre (c); shadow (b, 4); g.setGradientFill (juce::ColourGradient (juce::Colour (0xff35597a), b.getX(), b.getY(), juce::Colour (0xff15293b), b.getX(), b.getBottom(), false)); g.fillRoundedRectangle (b, 4.f); juce::Path t; const bool left = (it.turn & 3) == 2; const float s = left ? -1.f : 1.f; t.addTriangle (c.x - 9 * s, c.y - 9, c.x - 9 * s, c.y + 3, c.x + 7 * s, c.y - 3); g.setColour (juce::Colour (0xffd7e4ec)); g.strokePath (t, juce::PathStrokeType (1.3f)); const double v = valueOf (p); print (std::abs (v) < 1e-9 ? juce::String ("off") : p.kind == 'E' ? "x" + (v < 10 ? juce::String (v, 1) : juce::String (juce::roundToInt (v))) : juce::String (write (std::round (v * 1e6) * 1e-6)) + "S", b.withTrimmedTop (b.getHeight() * 0.62f), juce::Colour (0xffd7e4ec), 9.f); break; }
             [[fallthrough]];
@@ -243,7 +246,7 @@ juce::String aboutPart (const Deck& d, int i, double value)
     {
         case 'R': t = x + ", a resistor"; break; case 'C': t = x + ", a capacitor"; break; case 'L': t = x + ", a coil"; break;
         case 'D': t = juce::String (p.model) + ", " + (d.model (p.model)->get ("LED", 0) > 0 ? "an LED" : "a diode") + ""; break; case 'Q': t = juce::String (p.model) + ", a transistor"; break; case 'J': case 'M': t = juce::String (p.model) + ", a field-effect transistor"; break;
-        case 'T': t = juce::String (p.model) + ", a radio valve"; break; case 'U': t = juce::String (p.model) + ", an op-amp on its back"; break;
+        case 'T': t = juce::String (p.model) + ", a radio valve"; break; case 'U': t = juce::String (p.model) + ", an op-amp on its back"; break; case 'O': t = juce::String (p.model) + ", an amplifier with a throttle: the current into its control leg says how strongly it pushes"; break; case 'N': t = juce::String (p.model) + ", an amplifier that compares currents"; break;
         case 'E': t = "Amplifies its input " + juce::String (value, 1) + " times"; break; case 'G': t = (i == d.tapFrom ? "The lead to the amplifier: what you hear is picked up here. " : "Turns a voltage into a current: ") + x; break;
         case 'I': t = p.sig == sCut ? "The current that opens the filter: Cutoff, envelope and all" : p.sig == sAmp ? "The current that opens the amplifier: the loudness envelope" : p.sig == sKey ? "A push when a key goes down" : "A current of " + x; break; case 'V': t = p.sig == sNoise ? "Noise comes in here" : p.sig == sSub ? "A square wave an octave below comes in here" : p.sig == sOscA ? "Oscillator A comes in here" : p.sig == sOscB ? "Oscillator B comes in here" : "A voltage of " + x; break; default: break;
     }

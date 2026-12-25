@@ -3,7 +3,7 @@
 // Every knob, once. The order is how they are read while audio runs; new ones go at the end.
 //   X (name in the code, id, name for people, lowest, highest, start, middle of the knob or 0, kind, choices)
 #define DB_PARAMS \
-    X (BoardP,    "board",    "Circuit",             0, 5, 0, 0, Choice, "Ladder|Rubber|Scream|Hothouse|Unrest|Your own") \
+    X (BoardP,    "board",    "Circuit",             0, 13, 0, 0, Choice, "Ladder|Rubber|Scream|Hothouse|Unrest|Your own|Howl|Rasp|Silk|Tide|Frostbite|Prism|Briefcase|Quake") \
     X (WaveA,     "waveA",    "Oscillator A",        0, 3, 0, 0, Choice, "Saw|Square|Triangle|Sine") \
     X (LevelA,    "levelA",   "Level A",             0, 1, 0.8, 0, Pct, nullptr) \
     X (WaveB,     "waveB",    "Oscillator B",        0, 3, 0, 0, Choice, "Saw|Square|Triangle|Sine") \
@@ -90,5 +90,5 @@ inline int paramNamed (const char* id)
 #undef X
     }; for (int i = 0; i < kParams; ++i) { const char *a = ids[i], *b = id; while (*a && *a == *b) { ++a; ++b; } if (*a == *b) return i; } return -1;
 }
-enum { kStock = 5, kOwn = 5, kPedals = 5 };     // the boards that come with it, then your own; the pedals, the first of which is none
+enum { kOwn = 5, kBoards = 14, kPedals = 5 };     // your own board stands between the first five and the ones after real synths, so that old songs find theirs; the pedals, the first of which is none
 }

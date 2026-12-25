@@ -11,6 +11,9 @@ namespace ink
     static const juce::Colour ground { 0xff12161c }, dots { 0xff2a2e34 }, wire { 0xff7bcba1 }, bus { 0xff7fa4ea }, text { 0xffe7eaee }, muted { 0xff9ea3ac }, accent { 0xffe89265 }, error { 0xfff17070 }, warning { 0xffeebb58 }, body { 0xff9facba }, fill { 0xff1c2127 }, quiet { 0xff7b8189 }, panel { 0xff1a1e25 };
 }
 static constexpr float kTray = 78, kSlot = 36;
+static size_t legsOf (const std::string& kind) { return kind == "OTA" ? 6 : kind == "OPAMP" || kind == "NORTON" ? 5 : kind == "E" ? 4 : kind.size() > 1 ? 3 : 2; }
+static int railOf (const std::string& kind, size_t leg) { return kind == "OPAMP" ? (leg == 3 ? 1 : leg == 4 ? -1 : 0) : kind == "OTA" ? (leg == 5 ? 1 : leg == 4 ? -1 : 0) : kind == "NORTON" ? (leg == 4 ? 1 : leg == 3 ? -1 : 0) : 0; }      // which supply a new chip's leg goes to
+static bool isChip (const std::string& kind) { return kind == "OPAMP" || kind == "OTA" || kind == "NORTON"; }
 static const char* const kUp = "+rail"; static const char* const kDown = "0"; static const char* const kProbe = "probe"; static const char* const kEar = "ear";
 static P pt (Pt p) { return { (float) p.x, (float) p.y }; }
 static P dirOf (Pt p) { return { (float) p.x, (float) p.y }; }
@@ -22,7 +25,7 @@ static juce::String pretty (const std::string& s) { return juce::String (s).repl
 Drawing::Drawing (DeadbugProcessor& p, Bench& b) : proc (p), bench (b)
 {
     setOpaque (true); setWantsKeyboardFocus (true);
-    slots = { { "R", "10k", "Resistor: holds the current back" }, { "C", "10n", "Capacitor: lets change through, and stops what stands still" }, { "L", "100m", "Coil: the other way round, it stops change" }, { "D", "1N4148", "Diode: one way only" }, { "D", "RED", "LED: a diode that lights up" }, { "NPN", "2N3904", "Transistor, NPN: a little current into the base lets a lot through" }, { "PNP", "2N3906", "Transistor, PNP: the same, upside down" }, { "NJF", "J201", "Field-effect transistor: open until the gate goes below the source" }, { "PJF", "2N5460", "Field-effect transistor, upside down" }, { "NMOS", "2N7000", "MOSFET: closed until the gate goes well above the source" }, { "PMOS", "BS250", "MOSFET, upside down" }, { "TRIODE", "12AX7", "Radio valve. It wants a high voltage" }, { "OPAMP", "TL072", "Op-amp: makes its two inputs agree, if you give it a way to" }, { "E", "10", "Amplifier: multiplies a voltage" }, { "I", "1m", "Current source: the same current whatever happens" }, { "V", "9", "Battery" }, { kDown, "", "Ground: drop it on a wire or a pin" }, { kUp, "", "The supply: drop it on a wire or a pin" }, { kProbe, "", "The scope's probe: drop it on a wire or a pin" }, { kEar, "", "Listen here: drop it on a wire or a pin" } };
+    slots = { { "R", "10k", "Resistor: holds the current back" }, { "C", "10n", "Capacitor: lets change through, and stops what stands still" }, { "L", "100m", "Coil: the other way round, it stops change" }, { "D", "1N4148", "Diode: one way only" }, { "D", "RED", "LED: a diode that lights up" }, { "NPN", "2N3904", "Transistor, NPN: a little current into the base lets a lot through" }, { "PNP", "2N3906", "Transistor, PNP: the same, upside down" }, { "NJF", "J201", "Field-effect transistor: open until the gate goes below the source" }, { "PJF", "2N5460", "Field-effect transistor, upside down" }, { "NMOS", "2N7000", "MOSFET: closed until the gate goes well above the source" }, { "PMOS", "BS250", "MOSFET, upside down" }, { "TRIODE", "12AX7", "Radio valve. It wants a high voltage" }, { "OPAMP", "TL072", "Op-amp: makes its two inputs agree, if you give it a way to" }, { "OTA", "LM13700", "Amplifier with a throttle: the current into its control leg says how strongly it pushes" }, { "NORTON", "LM3900", "Amplifier that compares currents instead of voltages" }, { "E", "10", "Amplifier: multiplies a voltage" }, { "I", "1m", "Current source: the same current whatever happens" }, { "V", "9", "Battery" }, { kDown, "", "Ground: drop it on a wire or a pin" }, { kUp, "", "The supply: drop it on a wire or a pin" }, { kProbe, "", "The scope's probe: drop it on a wire or a pin" }, { kEar, "", "Listen here: drop it on a wire or a pin" } };
     for (auto* c : { &less, &more, &all, &tidy, &volts, &bigger }) { addAndMakeVisible (c); c->setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2c333d)); c->setColour (juce::TextButton::textColourOffId, ink::text); c->setColour (juce::TextButton::textColourOnId, ink::text); c->setWantsKeyboardFocus (false); }
     less.setTooltip ("Smaller. The mouse wheel does it too"); more.setTooltip ("Larger. The mouse wheel does it too"); all.setTooltip ("Shows all of it"); tidy.setTooltip ("Arranges the whole drawing again, from the beginning"); volts.setTooltip ("Shows the voltage of every joint"); bigger.setTooltip ("Gives the drawing the whole window");
     less.onClick = [this] { zoomBy (1 / 1.25f, getLocalBounds().toFloat().getCentre()); }; more.onClick = [this] { zoomBy (1.25f, getLocalBounds().toFloat().getCentre()); }; all.onClick = [this] { fit(); }; tidy.onClick = [this] { tidyUp(); }; volts.setClickingTogglesState (true); volts.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3f6f58)); volts.onClick = [this] { repaint(); }; bigger.onClick = [this] { if (onBigger) onBigger(); };
@@ -55,6 +58,16 @@ void Drawing::emptyHands()      // the circuit has become another one in the mid
     if (finger) { finger = false; if (auto* e = proc.engine()) { e->finger = 0; e->fingerSlot = -1; } } if (hand != Hand::Pan && hand != Hand::Carry) { hand = Hand::None; dragging = false; }
 }
 
+bool Drawing::makeRoom()      // a name that found no place but on top of a part: the part it belongs to steps aside, or the one it lies on, a little further each time
+{
+    bool shifted = false; for (int tries = 0; tries < 8; ++tries)
+    {
+        Pt away; int under = -1, i = tidy::cramped (plan.parts, plan.nets, d, away, &under); if (i < 0) break; if ((tries & 1) != 0 && under >= 0 && under != i) { i = under; away = tidy::times (away, -1); } auto off = d; tidy::unhook (off, plan.parts, plan.nets, i); bool went = false;
+        for (auto& q : off.parts) if (q.part == i) { Pt to = tidy::room (plan.parts, plan.nets, off, i, q.shape, q.at); if (to == q.at) to = tidy::room (plan.parts, plan.nets, off, i, q.shape, tidy::add (q.at, tidy::times (away, 4 + 2 * (tries / 2)))); went = to != q.at; q.at = to; } if (! went) continue; d = tidy::settle (plan.parts, plan.nets, off); shifted = true;
+    }
+    return shifted;
+}
+
 void Drawing::rebuild (bool fresh)
 {
     ++plans;
@@ -73,10 +86,7 @@ void Drawing::rebuild (bool fresh)
     }
     const auto oldNodes = plan.deck.nodes; const auto oldMean = mean, oldSwing = swing; plan = std::move (next); mean.assign (plan.deck.nodes.size(), 0.f); swing = mean; for (size_t n = 0; n < mean.size(); ++n) for (size_t k = 0; k < oldNodes.size() && k < oldMean.size(); ++k) if (oldNodes[k] == plan.deck.nodes[n]) { mean[n] = oldMean[k]; swing[n] = oldSwing[k]; }
     d = kept.parts.empty() ? tidy::together (tidy::draw (plan.parts, plan.nets), 120) : tidy::settle (plan.parts, plan.nets, kept);
-    if (carry) for (int tries = 0; tries < 3; ++tries)      // two pins nose to nose that have just been parted: one of the parts makes way
-    {
-        Pt away; const int i = tidy::cramped (plan.parts, plan.nets, d, away); if (i < 0) break; auto off = d; tidy::unhook (off, plan.parts, plan.nets, i); bool went = false; for (auto& q : off.parts) if (q.part == i) { Pt to = tidy::room (plan.parts, plan.nets, off, i, q.shape, q.at); if (to == q.at) to = tidy::room (plan.parts, plan.nets, off, i, q.shape, tidy::add (q.at, tidy::times (away, 4 + 2 * tries))); went = to != q.at; q.at = to; } if (! went) break; d = tidy::settle (plan.parts, plan.nets, off); shifted = true;
-    }
+    if (carry) shifted = makeRoom() || shifted;      // two pins nose to nose that have just been parted
     if (shifted) { proc.place (schema::withPlaces (editsSeen, placed()), false); editsSeen = proc.solder(); }
     over = from = {}; picked = -1; values.clear(); stale = true; if (! carry) fit();
 }
@@ -133,7 +143,7 @@ P Drawing::partAt (const juce::String& n) const { const int i = plan.find (n.toS
 P Drawing::pinAt (const juce::String& n, int pin) const { const int i = plan.find (n.toStdString()); const auto* p = i >= 0 ? d.find (i) : nullptr; return p != nullptr ? screen (tidy::add (p->at, plan.parts[(size_t) i].shapes[(size_t) p->shape].pins[(size_t) pin].at)) : P(); }
 P Drawing::valueAt (const juce::String& n) const { const int i = plan.find (n.toStdString()); return i >= 0 ? valueBox (i).getCentre() : P(); }
 P Drawing::wireAt (const juce::String& node) const { const int n = plan.deck.find (node.toStdString()); P best; float most = 0; for (const auto& w : d.wires) if (w.net == n) if (const float l = pt (w.a).getDistanceFrom (pt (w.b)); l > most) { most = l; best = at ((pt (w.a) + pt (w.b)) * 0.5f); } return best; }
-R Drawing::slotBox (int i) const { return { 4 + (float) (i % 2) * kSlot, 6 + (float) (i / 2) * (kSlot + 3), kSlot - 2, kSlot }; }
+R Drawing::slotBox (int i) const { return { 4 + (float) (i % 2) * kSlot, 6 + (float) (i / 2) * (kSlot + 1), kSlot - 2, kSlot }; }
 int Drawing::slotUnder (P p) const { for (int i = 0; i < (int) slots.size(); ++i) if (slotBox (i).contains (p)) return i; return -1; }
 P Drawing::slotAt (const juce::String& kind) const { for (int i = 0; i < (int) slots.size(); ++i) if (juce::String (slots[(size_t) i].kind) == kind) return slotBox (i).getCentre(); return {}; }
 
@@ -164,7 +174,7 @@ bool Drawing::cutWire (int wire)
 }
 bool Drawing::put (const std::string& kind, const std::string& value, Pt where, int shape, const std::vector<std::string>& given)
 {
-    std::vector<std::string> nodes = given; const size_t need = kind == "OPAMP" ? 5 : kind == "E" ? 4 : kind.size() > 1 ? 3 : 2; int fresh = 0; const auto& deck = plan.deck; while (nodes.size() < need) nodes.push_back (""); for (size_t i = 0; i < need; ++i) if (nodes[i].empty()) nodes[i] = kind == "OPAMP" && i > 2 ? schema::rail (deck, i == 4) : kind == "E" && (i == 1 || i == 3) ? "0" : schema::freshNode (deck, fresh++);
+    std::vector<std::string> nodes = given; const size_t need = legsOf (kind); int fresh = 0; const auto& deck = plan.deck; while (nodes.size() < need) nodes.push_back (""); for (size_t i = 0; i < need; ++i) if (nodes[i].empty()) nodes[i] = railOf (kind, i) != 0 ? schema::rail (deck, railOf (kind, i) < 0) : kind == "E" && (i == 1 || i == 3) ? "0" : schema::freshNode (deck, fresh++);
     std::string name, why; auto t = text(); if (! schema::add (t, schema::newLine (deck, kind, value, nodes, &name), why)) { say (why); return false; } if (! change (t, { { name, where.x, where.y, shape } })) return false; picked = plan.find (name); return true;
 }
 bool Drawing::putInto (int wire, const std::string& kind, const std::string& value, Pt where)
@@ -176,7 +186,7 @@ bool Drawing::takeOut (const std::string& part) { auto t = text(); std::string w
 bool Drawing::type (const std::string& part, const std::string& value) { auto t = text(); std::string why; if (! schema::setValue (t, part, value, why)) { say (why); return false; } return change (t); }
 void Drawing::turn (int item, int shape)
 {
-    const auto* p = d.find (item); if (p == nullptr) return; auto next = d; tidy::unhook (next, plan.parts, plan.nets, item); const Pt to = tidy::room (plan.parts, plan.nets, next, item, shape & 7, p->at); for (auto& q : next.parts) if (q.part == item) { q.shape = shape & 7; q.at = to; } d = tidy::settle (plan.parts, plan.nets, next); remember();
+    const auto* p = d.find (item); if (p == nullptr) return; auto next = d; tidy::unhook (next, plan.parts, plan.nets, item); const Pt to = tidy::room (plan.parts, plan.nets, next, item, shape & 7, p->at); for (auto& q : next.parts) if (q.part == item) { q.shape = shape & 7; q.at = to; } d = tidy::settle (plan.parts, plan.nets, next); makeRoom(); remember();
 }
 
 // ------------------------------------------------------------------ hands
@@ -222,7 +232,7 @@ void Drawing::mouseDrag (const juce::MouseEvent& e)
 void Drawing::mouseUp (const juce::MouseEvent& e)
 {
     const auto was = hand; hand = Hand::None; if (finger) { finger = false; if (auto* en = proc.engine()) { en->finger = 0; en->fingerSlot = -1; } }
-    if (was == Hand::Move && dragging) { const auto* p = d.find (from.item); const bool moved = p != nullptr && p->at != startAt; d = tidy::settle (plan.parts, plan.nets, d); stale = true; if (moved) remember(); }
+    if (was == Hand::Move && dragging) { const auto* p = d.find (from.item); const bool moved = p != nullptr && p->at != startAt; d = tidy::settle (plan.parts, plan.nets, d); if (moved) makeRoom(); stale = true; if (moved) remember(); }
     else if (was == Hand::Turn && dragging) proc.turned(); else if (was == Hand::Wire && dragging) letGo (e.position);
     else if (was == Hand::Carry) { if (dragging) dropCarried (e.position); else if (slot >= 0) slotMenu (slot); } else if (! dragging && ! e.mods.isPopupMenu() && over.kind == Target::Value && ! turns (over.item) && e.getNumberOfClicks() < 2) binMenu (over.item);
     slot = -1; dragging = false; mouseMove (e); repaint();
@@ -253,8 +263,8 @@ void Drawing::grow (const Target& f, Pt where, P)      // a new part on the end 
 {
     const auto node = plan.deck.nodes[(size_t) netOf (f)]; const P s = f.kind == Target::Pin ? cell (downAt) : cell (downAt), by = pt (where) - s; const int way = std::abs (by.x) >= std::abs (by.y) ? (by.x >= 0 ? 0 : 2) : (by.y >= 0 ? 1 : 3); juce::PopupMenu m; m.addSectionHeader ("On the end of this wire");
     auto parts = partsMenu ([this, node, where, way] (std::string kind, std::string value) { ownFirst ([=, this] {
-        const bool two = kind.size() == 1 && kind != "E"; int pin = two ? 0 : kind == "E" ? 2 : 1, shape = two ? way : way == 2 ? 4 : 0; if (kind == "V") { pin = 0; shape = way; } const int legs = kind == "OPAMP" ? 5 : kind == "E" ? 4 : two ? 2 : 3; std::vector<std::string> nodes ((size_t) legs); nodes[(size_t) pin] = node;
-        const P leg = two ? P (-3, 0) : kind == "TRIODE" ? P (-4, 0) : kind == "OPAMP" ? P (-5, -2) : kind == "E" ? P (-4, -1) : P (-3, 0); put (kind, value, tidy::sub (where, rounded (spun (leg, shape))), shape, nodes); }); });
+        const bool two = kind.size() == 1 && kind != "E"; int pin = two ? 0 : kind == "E" ? 2 : 1, shape = two ? way : way == 2 ? 4 : 0; if (kind == "V") { pin = 0; shape = way; } const auto legs = legsOf (kind); std::vector<std::string> nodes (legs); nodes[(size_t) pin] = node;
+        const P leg = two ? P (-3, 0) : kind == "TRIODE" ? P (-4, 0) : isChip (kind) ? P (-5, -2) : kind == "E" ? P (-4, -1) : P (-3, 0); put (kind, value, tidy::sub (where, rounded (spun (leg, shape))), shape, nodes); }); });
     for (juce::PopupMenu::MenuItemIterator i (parts); i.next();) m.addItem (i.getItem()); m.addSeparator(); m.addItem ("Ground", [this, node] { ownFirst ([this, node] { connect (node, "0"); }); }); const auto up = schema::rail (plan.deck, false), down = schema::rail (plan.deck, true); if (up != "0") m.addItem ("The supply, " + juce::String (up), [this, node, up] { ownFirst ([this, node, up] { connect (node, up); }); }); if (down != "0") m.addItem ("The supply below ground, " + juce::String (down), [this, node, down] { ownFirst ([this, node, down] { connect (node, down); }); }); show (m);
 }
 void Drawing::dropCarried (P p)
@@ -274,7 +284,7 @@ juce::PopupMenu Drawing::partsMenu (std::function<void (std::string, std::string
 {
     juce::PopupMenu m; const auto group = [&] (const char* title, const std::vector<std::string>& types) { juce::PopupMenu sub; shelves (sub, types, {}, pick); m.addSubMenu (title, sub); };
     const auto numbers = [&] (const char* title, const char* kind, std::initializer_list<const char*> v) { juce::PopupMenu sub; for (const char* x : v) sub.addItem (pretty (x), [pick, kind = std::string (kind), value = std::string (x)] { pick (kind, value); }); m.addSubMenu (title, sub); };
-    numbers ("Resistor", "R", { "100", "1k", "4.7k", "10k", "22k", "47k", "100k", "220k", "1meg" }); numbers ("Capacitor", "C", { "100p", "1n", "4.7n", "10n", "22n", "47n", "100n", "1u", "10u" }); numbers ("Coil", "L", { "1m", "10m", "100m", "1" }); m.addSeparator(); group ("Diode", { "D" }); group ("Transistor", { "NPN", "PNP" }); group ("Field-effect transistor", { "NJF", "PJF", "NMOS", "PMOS" }); group ("Radio valve", { "TRIODE" }); group ("Op-amp", { "OPAMP" }); m.addSeparator(); numbers ("Amplifier", "E", { "2", "10", "100" }); numbers ("Current source", "I", { "10u", "100u", "1m", "10m" }); numbers ("Battery", "V", { "1", "4.5", "9" }); return m;
+    numbers ("Resistor", "R", { "100", "1k", "4.7k", "10k", "22k", "47k", "100k", "220k", "1meg" }); numbers ("Capacitor", "C", { "100p", "1n", "4.7n", "10n", "22n", "47n", "100n", "1u", "10u" }); numbers ("Coil", "L", { "1m", "10m", "100m", "1" }); m.addSeparator(); group ("Diode", { "D" }); group ("Transistor", { "NPN", "PNP" }); group ("Field-effect transistor", { "NJF", "PJF", "NMOS", "PMOS" }); group ("Radio valve", { "TRIODE" }); group ("Op-amp", { "OPAMP" }); group ("Amplifier with a throttle", { "OTA" }); group ("Amplifier for currents", { "NORTON" }); m.addSeparator(); numbers ("Amplifier", "E", { "2", "10", "100" }); numbers ("Current source", "I", { "10u", "100u", "1m", "10m" }); numbers ("Battery", "V", { "1", "4.5", "9" }); return m;
 }
 void Drawing::binMenu (int item)
 {
@@ -326,7 +336,7 @@ void Drawing::symbol (juce::Graphics& g, const schema::Item& it, const spice::Pa
     {
         if (it.pins.size() == 1) draw ({ { 0, 0 }, { 1, 0 } }); else { draw ({ { 0, -1 }, { 1, -1 } }); draw ({ { 0, 1 }, { 1, 1 } }); } const auto col = ink::accent.withMultipliedAlpha (alpha); const auto cone = path ({ { 1, -0.95f }, { 1.9f, -0.95f }, { 3, -1.75f }, { 3, 1.75f }, { 1.9f, 0.95f }, { 1, 0.95f } }, true); g.setColour (fill.interpolatedWith (col, 0.2f)); g.fillPath (cone); g.setColour (col); g.strokePath (cone, stroke); for (float r : { 0.8f, 1.35f }) { juce::Path a; for (int k = -5; k <= 5; ++k) { const P q = to (2.65f + r * std::cos ((float) k * 0.16f), r * std::sin ((float) k * 0.16f)); if (k == -5) a.startNewSubPath (q); else a.lineTo (q); } g.strokePath (a, stroke); } return;
     }
-    const char kind = p != nullptr ? p->kind : type.empty() ? 'R' : type == "NPN" || type == "PNP" ? 'Q' : type == "NJF" || type == "PJF" ? 'J' : type == "NMOS" || type == "PMOS" ? 'M' : type == "TRIODE" ? 'T' : type == "OPAMP" ? 'U' : type[0]; const auto* m = p != nullptr && ! p->model.empty() ? plan.deck.model (p->model) : nullptr;
+    const char kind = p != nullptr ? p->kind : type.empty() ? 'R' : type == "NPN" || type == "PNP" ? 'Q' : type == "NJF" || type == "PJF" ? 'J' : type == "NMOS" || type == "PMOS" ? 'M' : type == "TRIODE" ? 'T' : type == "OPAMP" ? 'U' : type == "OTA" ? 'O' : type == "NORTON" ? 'N' : type[0]; const auto* m = p != nullptr && ! p->model.empty() ? plan.deck.model (p->model) : nullptr;
     switch (kind)
     {
         case 'R': draw ({ { -3, 0 }, { -2, 0 } }); draw ({ { 2, 0 }, { 3, 0 } }); body ({ { -2, -0.72f }, { 2, -0.72f }, { 2, 0.72f }, { -2, 0.72f } }); break;
@@ -346,6 +356,8 @@ void Drawing::symbol (juce::Graphics& g, const schema::Item& it, const spice::Pa
         case 'M': { const bool over2 = (m != nullptr ? m->type : type) == "PMOS"; const float s = over2 ? -1.f : 1.f; ring (0.25f, 0, 1.95f); draw ({ { -3, 0 }, { -0.95f, 0 } }); draw ({ { -0.95f, -1 }, { -0.95f, 1 } }); for (float y : { -1.f, 0.f, 1.f }) { g.setColour (line); g.strokePath (path ({ { -0.45f, y - 0.34f }, { -0.45f, y + 0.34f } }), juce::PathStrokeType (w * 1.7f)); } draw ({ { -0.45f, -s }, { 1, -s }, { 1, -3 * s } }); draw ({ { -0.45f, s }, { 1, s }, { 1, 3 * s } }); draw ({ { -0.45f, 0 }, { 1, 0 }, { 1, s } }); if (over2) arrow ({ 0.7f, 0 }, { 1, 0 }, 0.8f); else arrow ({ -0.35f, 0 }, { -1, 0 }, 0.8f); break; }
         case 'T': ring (0, 0, 2.6f); draw ({ { 0, -4 }, { 0, -1.3f } }); g.setColour (line); g.strokePath (path ({ { -1.2f, -1.3f }, { 1.2f, -1.3f } }), juce::PathStrokeType (w * 1.9f)); draw ({ { -4, 0 }, { -1.7f, 0 } }); for (float x : { -1.4f, -0.3f, 0.8f }) draw ({ { x, 0 }, { x + 0.6f, 0 } }); draw ({ { -1.2f, 1.75f }, { -1, 1.3f }, { 1, 1.3f }, { 1.2f, 1.75f } }); draw ({ { 0, 1.3f }, { 0, 4 } }); break;
         case 'U': draw ({ { 4, 0 }, { 5, 0 } }); draw ({ { -5, -2 }, { -3, -2 } }); draw ({ { -5, 2 }, { -3, 2 } }); draw ({ { -1, -4 }, { -1, -2.5f } }); draw ({ { -1, 4 }, { -1, 2.5f } }); body ({ { -3, -3.6f }, { -3, 3.6f }, { 4, 0 } }); sign ("+", -2.15f, -2); sign ("-", -2.15f, 2); break;
+        case 'O': draw ({ { 4, 0 }, { 5, 0 } }); draw ({ { -5, -2 }, { -3, -2 } }); draw ({ { -5, 2 }, { -3, 2 } }); draw ({ { -1, -4 }, { -1, -2.5f } }); draw ({ { -2, 4 }, { -2, 3.1f } }); draw ({ { 1, 4 }, { 1, 1.6f } }); arrow ({ 1, 1.75f }, { 0, -1 }, 0.95f); body ({ { -3, -3.6f }, { -3, 3.6f }, { 4, 0 } }); for (float x : { 0.2f, 1.1f }) { const P q = to (x, 0); g.setColour (line); g.drawEllipse (R (1.5f * u, 1.5f * u).withCentre (q), w * 0.8f); } sign ("+", -2.15f, -2); sign ("-", -2.15f, 2); break;
+        case 'N': draw ({ { 4, 0 }, { 5, 0 } }); draw ({ { -5, -2 }, { -3, -2 } }); draw ({ { -5, 2 }, { -3, 2 } }); draw ({ { -1, -4 }, { -1, -2.5f } }); draw ({ { -1, 4 }, { -1, 2.5f } }); body ({ { -3, -3.6f }, { -3, 3.6f }, { 4, 0 } }); arrow ({ -3.1f, 0 }, { 1, 0 }, 0.9f); draw ({ { -4.1f, 0 }, { -3.4f, 0 } }); sign ("+", -2.15f, -2); sign ("-", -2.15f, 2); break;
         case 'E': case 'G': default:
         {
             const size_t ins = it.pins.size() >= 2 ? it.pins.size() - 2 : 0; if (it.pins.size() == 4) { draw ({ { 0.6f, -1 }, { 4, -1 } }); draw ({ { 0.6f, 1 }, { 4, 1 } }); sign ("+", 3.4f, -1.6f, 0.9f); sign ("-", 3.4f, 1.6f, 0.9f); } else draw ({ { 3, 0 }, { 4, 0 } }); draw ({ { -4, -1 }, { -2.2f, -1 } }); draw ({ { -4, 1 }, { -2.2f, 1 } }); body ({ { -2.2f, -2.4f }, { -2.2f, 2.4f }, { 3, 0 } }); const bool flipped = it.pins.size() > ins && it.pins[ins].name == "-"; sign (flipped ? "-" : "+", -1.5f, -1, 0.95f); sign (flipped ? "+" : "-", -1.5f, 1, 0.95f); if (kind == 'G') { const P q = to (0.75f, 0); g.setColour (line); g.drawEllipse (R (1.1f * u, 1.1f * u).withCentre (q), w * 0.8f); } break;
@@ -405,7 +417,7 @@ void Drawing::paintTray (juce::Graphics& g)
         else if (s.kind == kUp) { g.drawLine (c.x, c.y + 10, c.x, c.y - 4, 1.4f); g.drawLine (c.x - 7, c.y - 4, c.x + 7, c.y - 4, 1.4f); g.setFont (font (10.f, true)); g.drawText ("+", R (20, 10).withCentre (c.translated (0, -10)), juce::Justification::centred); }
         else if (s.kind == kProbe) { g.setColour (juce::Colour (0xffc8cfcc)); g.drawLine (c.x - 10, c.y + 10, c.x - 4, c.y + 4, 1.4f); g.setColour (juce::Colour (0xffffd23c)); g.drawLine (c.x - 5, c.y + 5, c.x + 8, c.y - 8, 5.f); }
         else if (s.kind == kEar) { schema::Item it; it.what = What::Out; it.pins.resize (1); symbol (g, it, nullptr, {}, 0, c.translated (-9, 0), 5.2f, 1); }
-        else { spice::Part p; schema::Item it; std::string type = s.kind; if (s.kind == "D") { p.kind = 'D'; p.model = s.value; symbol (g, it, &p, {}, 0, c.translated (0, i == 4 ? 3.f : 0.f), 5.2f, 1); } else { if (s.kind == "E") it.pins = { { 0, 0, 0, "out" }, { 0, 0, 0, "+" }, { 0, 0, 0, "-" } }; symbol (g, it, nullptr, type, 0, c, s.kind == "OPAMP" ? 3.4f : s.kind == "TRIODE" ? 4.f : s.kind.size() > 1 ? u : s.kind == "E" ? 4.2f : 5.2f, 1); } }
+        else { spice::Part p; schema::Item it; std::string type = s.kind; if (s.kind == "D") { p.kind = 'D'; p.model = s.value; symbol (g, it, &p, {}, 0, c.translated (0, i == 4 ? 3.f : 0.f), 5.2f, 1); } else { if (s.kind == "E") it.pins = { { 0, 0, 0, "out" }, { 0, 0, 0, "+" }, { 0, 0, 0, "-" } }; symbol (g, it, nullptr, type, 0, c, isChip (s.kind) ? 3.4f : s.kind == "TRIODE" ? 4.f : s.kind.size() > 1 ? u : s.kind == "E" ? 4.2f : 5.2f, 1); } }
     }
 }
 void Drawing::paintHands (juce::Graphics& g)

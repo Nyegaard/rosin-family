@@ -30,9 +30,9 @@ public:
     float raw (int p) const { return value (p); }
     void put (int p, float v);                          // a setting, as if by hand
     juce::RangedAudioParameter* param (int p) const { return dynamic_cast<juce::RangedAudioParameter*> (getParameters()[p]); }
-    juce::String about() const;
+    juce::String about() const; juce::String afterOf (int program) const;      // the real circuit a sound follows, or nothing
     db::Values values() const { db::Values v; for (int i = 0; i < db::kParams; ++i) v[(size_t) i] = value (i); return v; }
-    int board() const { return juce::jlimit (0, (int) db::kOwn, juce::roundToInt (raw (db::BoardP))); }
+    int board() const { return juce::jlimit (0, (int) db::kBoards - 1, juce::roundToInt (raw (db::BoardP))); }
 
     // ---- the bench: what was done to each board by hand, and the text of your own (message thread)
     const std::string& solder() const { return edits[(size_t) board()]; }
@@ -54,7 +54,7 @@ public:
     // ---- undo
     struct Snapshot
     {
-        std::vector<float> values; std::array<std::string, 6> edits; std::string deck; int program = 0; juce::String user;
+        std::vector<float> values; std::array<std::string, db::kBoards> edits; std::string deck; int program = 0; juce::String user;
         bool sameAs (const Snapshot& o) const { if (values.size() != o.values.size() || edits != o.edits || deck != o.deck) return false; for (size_t i = 0; i < values.size(); ++i) if (std::abs (values[i] - o.values[i]) > 2e-5f * std::max (1.f, std::abs (values[i]))) return false; return true; }
     };
     Snapshot snapshot() const;
@@ -87,7 +87,7 @@ private:
     // An export builds its boards on the audio thread, so what a board is made from (edits, ownDeck) is only written with making held. The message
     // thread is the only one that writes. Whoever needs the host's lock as well takes that one first, and nobody calls the host while holding making
     std::unique_ptr<db::Engine> own; juce::CriticalSection making;
-    std::array<std::string, 6> edits; std::string ownDeck; std::atomic<int> builtBoard { -1 }, builtPedal { -1 }, builtOver { 0 };
+    std::array<std::string, db::kBoards> edits; std::string ownDeck; std::atomic<int> builtBoard { -1 }, builtPedal { -1 }, builtOver { 0 };
     std::vector<Snapshot> undos, redos; bool holdUndo = false; int current = 0; double sr = 44100;
     double playBeat = 0; bool wasPlaying = false, wheeling = false; struct Sounding { int note; double until; }; std::vector<Sounding> phraseNotes; int phraseSeen = 0; float wheelByHand = 0;
 };

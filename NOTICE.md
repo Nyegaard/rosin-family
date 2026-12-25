@@ -34,6 +34,25 @@ KiCad is a registered trademark of LF Projects, LLC. Rosin and Deadbug are not a
 - The OC44 is as measured by Holmes, Holters and van Walstijn ("Comparison of germanium bipolar junction transistor models for real-time circuit simulation", DAFx 2017).
 - The other transistors, diodes, valves and op-amps have typical data-sheet numbers. Only some were looked up one by one, so corrections are welcome. A part from a drawer will differ anyway, and Tolerance is there for that.
 - The chaotic board is Leon Chua's circuit.
+
+### The boards after real synths
+
+Eight boards follow filters (and one drum) from real instruments. The drawings are new: only what is connected to what, and the values, were taken over, and
+each deck says at its top where from. The patents on them ran out long ago. The input mixer and the amplifier at the end are Deadbug's own, and here and there a value was
+changed so that it plays in tune.
+
+| Board | After | Source |
+|---|---|---|
+| Howl, Rasp | KORG MS-20, the later and the first filter | Tim Stinchcombe, [A Study of the Korg MS10 & MS20 Filters](http://www.timstinchcombe.co.uk/index.php?pge=korg), 2006 |
+| Silk | ARP 4072, in the 2600 and the Odyssey | ARP's patent [US 4,011,466](https://patents.google.com/patent/US4011466A/en); values collected by [Yves Usson](http://yusynth.net) |
+| Tide | The four-stage filters in Roland's polysynths | The SMR4 board by Émilie Gillet, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), in the [DIY archive](https://pichenettes.github.io/mutable-instruments-diy-archive/) |
+| Frostbite | Formanta Polivoks, by Vladimir Kuzmin | The Polivoks board by Émilie Gillet, CC BY-SA 3.0, in the same place |
+| Prism | Steiner-Parker Synthacon, by Nyle Steiner | Values collected by [Yves Usson](http://yusynth.net) |
+| Briefcase | EMS VCS3 and Synthi, by David Cockerell | Values collected by [Yves Usson](http://yusynth.net) |
+| Quake | Roland TR-808, the bass drum | Kurt James Werner, Jonathan S. Abel and Julius O. Smith, [A Physically-Informed, Circuit-Bendable, Digital Model of the Roland TR-808 Bass Drum Circuit](https://www.dafx14.fau.de/papers/dafx14_kurt_james_werner_a_physically_informed,_ci.pdf), DAFx 2014 |
+
+KORG, ARP, Roland, EMS, Formanta and Steiner-Parker are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
+Rosin, has approved it or has heard it, and none of these boards claims to sound the same as the instrument.
 - Results are checked against [ngspice](https://ngspice.sourceforge.io). It isn't part of this repository.
 
 Names of parts and makers are only there to say what a circuit resembles.

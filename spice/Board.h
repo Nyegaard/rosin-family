@@ -99,13 +99,17 @@ private:
     struct Bjt { Pins p; int part; double s; V is, a, vt, crit, ibf, ibr, ivaf; V be, bc; };
     struct Fet { Pins p; int part; double s; bool junction; V vto, beta, lambda, is, a, vt, crit; V gs, gd; };
     struct Triode { Pins p; int part; V mu, ex, kg, kp, kvb, rgi, mu1, kg2, kp1; V pk, gk; };
-    struct Opamp { Pins p; int part; V w; double go, head, slew; V x, d0, gain, hist, mid, swing, d; };
+    struct Opamp { Pins p; int part; V w; double go, head, slew; V x, d0, gain, hist, mid, swing, d, per, live; };
     struct Limited { Pins p; int part; double lim, go; V gain, d; };
+    struct Ota { Pins p; int part, top; double head, vt, a, k; V is, off, ratio, crit; V d, b, y, hi, lo, near; };
+    struct Norton { Pins p; int part, top; double head, low, go, bf, iq, c, leak, vt, a; V is, ratio, crit; V x, gain, hist, mid, swing, vp, vn, edge, gmost; };
     struct Lin3 { V i[3]; V g[3][3]; };
 
     static void curve (const Diode&, V vd, V& i, V& g);
     static void curve (const Bjt&, V be, V bc, V& ic, V& ib, V& cbe, V& cbc, V& bbe, V& bbc);
     static void curve (const Fet&, V gs, V ds, V& id, V& gm, V& gds);
+    static void curve (const Ota&, V d, V b, V y, V near, V& i, V& gd, V& gb, V& gy, V& ib, V& gib);
+    static void curve (const Norton&, V vp, V vn, V& ip, V& gp, V& im, V& gmp, V& gmn, V& in, V& gn);
     static void curve (const Triode&, V pk, V gk, V& ip, V& gp, V& gg, V& ig, V& ggg);
     void devices (const World&);
     void statics();
@@ -117,7 +121,7 @@ private:
     int first;
     std::vector<V> v, before, rhs, rhs0, W, base, D, vals, gains;
     std::vector<V> cv, ci, li, lv, amounts;                  // capacitor volts and amps, coil amps and volts, source sizes
-    std::vector<Diode> diodes; std::vector<Bjt> bjts; std::vector<Fet> fets; std::vector<Triode> triodes; std::vector<Opamp> opamps; std::vector<Limited> limits;
+    std::vector<Diode> diodes; std::vector<Bjt> bjts; std::vector<Fet> fets; std::vector<Triode> triodes; std::vector<Opamp> opamps; std::vector<Limited> limits; std::vector<Ota> otas; std::vector<Norton> nortons;
     std::vector<V> z1, z2, to1, to2, go1, go2;                         // how far off each part is, in standard deviations, and where that is going: another serial number slides in
     bool sliding = false;
     std::vector<float> scaleNow;

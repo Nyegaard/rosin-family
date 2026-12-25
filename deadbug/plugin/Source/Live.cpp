@@ -50,14 +50,22 @@ Tuning tune (const std::string& text)
             t.works = true; size_t k = 0;
             for (int i = 0; i < kTable; ++i) { const double x = std::log2 (Tuning::hzAt (i)); while (k + 2 < found2.size() && found2[k + 1].first < x) ++k; const auto [x0, y0] = found2[k]; const auto [x1, y1] = found2[k + 1]; t.log2amps[(size_t) i] = (float) std::clamp (y0 + (x - x0) * (y1 - y0) / (x1 - x0), std::log2 (deck.tuneLo) - 5, std::log2 (deck.tuneHi) + 1); }
             // then by ear, as somebody with a screwdriver would: let four of them sing, listen how far off they are, and turn until it fits
-            const double sr = 192000, ask[4] { 220, 700, 2000, 5000 }; vars[vRes] = 1.0; b.refresh (vars, World {}, nullptr); for (int l = 0; l < 4; ++l) sig[sCut].set (l, t.amps (sr / 3.14159265358979 * std::tan (3.14159265358979 * ask[l] / sr))); sig[sAmp] = 0.5; b.settle (sig);
-            double before[4] {}, began[4] {}, ended[4] {}, top[4] {}; int waves[4] {}; const int steps = 60000;
-            for (int i = 0; i < steps; ++i)
+            for (int go = 0; go < 2; ++go)      // and once more if it was far off
             {
-                sig[sOscA] = i < 60 ? 0.2 : 0.0; b.step (sig); const V y = b.out(); for (int l = 0; l < 4; ++l) { const double x = y[l]; if (i > steps / 2) { top[l] = std::max (top[l], std::abs (x)); if (before[l] < 0 && x >= 0) { ended[l] = i - x / (x - before[l]); if (waves[l]++ == 0) began[l] = ended[l]; } } before[l] = x; }
+                const double sr = 192000, ask[4] { 200, 900, 3200, 8500 }; vars[vRes] = 1.0; b.refresh (vars, World {}, nullptr); for (int l = 0; l < 4; ++l) sig[sCut].set (l, t.amps (sr / 3.14159265358979 * std::tan (3.14159265358979 * ask[l] / sr))); sig[sAmp] = 0.5; sig[sOscA] = 0.0; b.settle (sig);
+                double before[4] {}, began[4] {}, ended[4] {}, top[4] {}; int waves[4] {}; const int steps = 60000;
+                for (int i = 0; i < steps; ++i)
+                {
+                    sig[sOscA] = i < 200 ? 1.0 : 0.0; b.step (sig); const V y = b.out(); for (int l = 0; l < 4; ++l) { const double x = y[l]; if (i > steps / 2) { top[l] = std::max (top[l], std::abs (x)); if (before[l] < 0 && x >= 0) { ended[l] = i - x / (x - before[l]); if (waves[l]++ == 0) began[l] = ended[l]; } } before[l] = x; }
+                }
+                std::vector<std::pair<double, double>> off; for (int l = 0; l < 4; ++l) if (top[l] > 1e-3 && waves[l] > 5) { const double x = std::log2 (sr * (waves[l] - 1) / (ended[l] - began[l]) / ask[l]); if (std::abs (x) < 1.6) off.push_back ({ std::log2 (ask[l]), x }); }
+                if (off.size() >= 3)      // what sang too high for this much current gets the current of a lower place, and the other way round
+                {
+                    const auto was = t.log2amps; const auto by = [&] (double x) { if (x <= off.front().first) return off.front().second; for (size_t q = 1; q < off.size(); ++q) if (x < off[q].first) return off[q - 1].second + (x - off[q - 1].first) * (off[q].second - off[q - 1].second) / (off[q].first - off[q - 1].first); return off.back().second; };
+                    const double x0 = std::log2 (Tuning::hzAt (0)), each = std::log2 (Tuning::hzAt (1)) - x0; for (int i = 0; i < kTable; ++i) { const double x = x0 + each * i, at = i - by (x) / each; const int q = std::clamp ((int) std::floor (at), 0, kTable - 2); t.log2amps[(size_t) i] = (float) (was[(size_t) q] + (at - q) * (was[(size_t) q + 1] - was[(size_t) q])); }
+                }
+                double most = 0; for (const auto& x : off) most = std::max (most, std::abs (x.second)); if (off.size() < 3 || most < 0.03) break;
             }
-            double off = 0; int sang = 0; for (int l = 0; l < 4; ++l) if (top[l] > 1e-3 && waves[l] > 5) { const double x = std::log2 (sr * (waves[l] - 1) / (ended[l] - began[l]) / ask[l]); if (std::abs (x) < 1.6) { off += x; ++sang; } }
-            if (sang >= 3) { off /= sang; for (auto& x : t.log2amps) x -= (float) off; }
         }
         else { t.works = true; for (int i = 0; i < kTable; ++i) t.log2amps[(size_t) i] = (float) std::log2 (deck.tuneLo * std::pow (deck.tuneHi / deck.tuneLo, i / (kTable - 1.0))); }      // it doesn't sing: spread the current evenly
     }

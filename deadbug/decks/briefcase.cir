@@ -1,0 +1,97 @@
+Briefcase
+* After the filter of the EMS VCS3, 1969, by David Cockerell, which later went into a briefcase: a ladder like the famous one,
+* but with diodes in it, so every rung leans on the next. It bubbles where the other one hums.
+* Values collected by Yves Usson; drawn anew here. A knob stands where the real one has a transistor for the resonance.
+.knob "Slope" Where the lead is clipped on: at the end of the ladder, or already on its second rung
+.tune 0.3u 12m
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {1+30*drive^2} LIM=9 RO=100
+R8 in in2 8.2k
+R9 in2 0 2.2k
+C7 in2 g 10u
+R13 vcc g 150k
+R14 g 0 27k
+* ---- the pair
+Q1 a1 g t 2N3904
+Q2 a2 q t 2N3904
+Icut t vee CUT
+* ---- the ladder
+C8 b1 b2 100n
+D1 b1 a1 1N4148
+D2 b2 a2 1N4148
+C9 c1 c2 100n
+D3 c1 b1 1N4148
+D4 c2 b2 1N4148
+C10 d1 d2 100n
+D5 d1 c1 1N4148
+D6 d2 c2 1N4148
+C11 e1 e2 100n
+D7 e1 d1 1N4148
+D8 e2 d2 1N4148
+D9 f1 e1 1N4148
+D11 h1 f1 1N4148
+D13 top h1 1N4148
+D10 f2 e2 1N4148
+D12 h2 f2 1N4148
+D14 top h2 1N4148
+Q3 vcc tb top 2N3904
+R10 vcc tb 1k
+R11 tb vee 4.7k
+R12 top vee 8.2k
+* ---- the amplifier
+Q7 m1 e1 s1 2N3904
+Q8 m2 e2 s2 2N3904
+R27 s1 vee 68k
+R32 s2 vee 68k
+R36 s1 s2 10k
+R26 vcc m1 15k
+R30 vcc m2 15k
+Q9 vee m1 u1 2N3906
+Q10 w m2 u2 2N3906
+R28 vcc u1 2.7k
+R29 vcc u2 2.7k
+R35 u1 u2 470
+R31 w vee 15k
+Q13 vcc w y 2N3904
+R34 y vee 2.7k
+* ---- resonance
+R42 y q 22k
+R40 vcc q 100k
+C14 q j 100u
+Rj j 0 {50+5.8k*res^4}
+Gout 0 tap y 0 {0.5m*(1+8*res^3)/(1+1.5*drive)*(1-shape)}
+Gtwo 0 tap c1 c2 {40m/(1+1.5*drive)*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

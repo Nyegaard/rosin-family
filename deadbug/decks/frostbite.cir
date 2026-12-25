@@ -1,0 +1,66 @@
+Frostbite
+* After the filter of the Formanta Polivoks, 1982, by Vladimir Kuzmin: two slow programmable op-amps and no capacitor to speak
+* of. They are so slow that they are the filter themselves. Cheap parts, bad weather, a sound with teeth.
+* The parts and values follow a board by Emilie Gillet (CC BY-SA 3.0); drawn anew here.
+.knob "Low to band" Where the lead is clipped on: behind the second amplifier, or behind the first
+.tune 5n 40u
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 5
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -5
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {2+38*drive^2} LIM=4 RO=100
+* ---- the first op-amp
+R27 in n 47k
+R28 n 0 1k
+R29 lp n 47k
+Rlag bp s 220k
+Rlg2 s 0 150
+X1 s n b1 vcc vee c1 LM4250
+I1 vcc b1 CUT
+C1 c1 0 30p
+E1 bp 0 c1 0 1 RO=300
+* ---- the second
+R30 bp p 47k
+R31 p 0 1k
+X2 p 0 b2 vcc vee c2 LM4250
+I2 vcc b2 CUT
+C2 c2 0 30p
+E2 lp 0 c2 0 1 RO=300
+* ---- resonance: a third amplifier that holds the swing back
+R11 bp q 100k
+R10 q 0 2.2k
+X3 q 0 bq vcc vee n LM13700
+Iq vcc bq {90u*max(0,1-res)^2+0.02u}
+Gout 0 tap lp 0 {2m/(1+1.5*drive)*(1-shape)}
+Gband 0 tap bp 0 {2m/(1+1.5*drive)*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

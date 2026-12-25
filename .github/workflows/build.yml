@@ -26,7 +26,7 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel --target Deadbug_VST3 Deadbug_Standalone RenderTest ShotTest
       - name: Check the engine
-        run: deadbug/plugin/Tools/check.sh build/Release/RenderTest.exe sums tuning clean bends wild
+        run: deadbug/plugin/Tools/check.sh build/Release/RenderTest.exe sums tuning clean bends rest wild
       - name: Check the plugin
         run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest.exe saving bench text window drawing hands jumps playing
       - name: Pack
@@ -48,7 +48,7 @@ jobs:
       - name: Build
         run: cmake --build build --parallel 4 --target Deadbug_VST3 Deadbug_AU Deadbug_Standalone RenderTest ShotTest
       - name: Check the engine, on Apple's processor
-        run: deadbug/plugin/Tools/check.sh build/RenderTest sums tuning clean bends wild
+        run: deadbug/plugin/Tools/check.sh build/RenderTest sums tuning clean bends rest wild
       - name: Check the plugin
         run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest saving bench text window drawing hands jumps playing
       - name: Sign for this machine only, and pack
@@ -80,7 +80,7 @@ jobs:
         with: { name: checks }
       - run: tar -xf checks.tar && sysctl -n machdep.cpu.brand_string hw.optional.avx2_0
       - name: Check the engine
-        run: deadbug/plugin/Tools/check.sh ./RenderTest sums tuning clean bends wild
+        run: deadbug/plugin/Tools/check.sh ./RenderTest sums tuning clean bends rest wild
       - name: Check the plugin
         run: deadbug/plugin/Tools/check.sh ./ShotTest_artefacts/Release/ShotTest saving bench text window drawing hands jumps playing
 

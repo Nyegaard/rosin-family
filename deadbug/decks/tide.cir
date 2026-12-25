@@ -1,0 +1,84 @@
+Tide
+* After the kind of four-stage filter that made the Roland polysynths of the early eighties: four transconductance amplifiers
+* with a buffer each. Round, even, a little polite, and the reason so many records sound like the sea.
+* The parts and values follow the SMR4 board by Emilie Gillet (CC BY-SA 3.0); drawn anew here.
+.knob "Slope" From four stages (24 dB) down to two (12 dB): where the lead is clipped on
+.tune 0.2u 1m
+.options vntol=2m
+* ---- power
+Vsup sup 0 SUPPLY 5
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -5
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {2+38*drive^2} LIM=4 RO=100
+* ---- stage 1
+R1a in s1 10k
+R1b o1 s1 10k
+R1c s1 0 220
+X1 s1 0 b1 vcc vee n1 LM13700
+I1 vcc b1 CUT
+C1 n1 o1 1n
+XA1 0 n1 vcc vee o1 TL072
+* ---- stage 2
+R2a o1 s2 10k
+R2b o2 s2 10k
+R2c s2 0 220
+X2 s2 0 b2 vcc vee n2 LM13700
+I2 vcc b2 CUT
+C2 n2 o2 1n
+XA2 0 n2 vcc vee o2 TL072
+* ---- stage 3
+R3a o2 s3 10k
+R3b o3 s3 10k
+R3c s3 0 220
+X3 s3 0 b3 vcc vee n3 LM13700
+I3 vcc b3 CUT
+C3 n3 o3 1n
+XA3 0 n3 vcc vee o3 TL072
+* ---- stage 4
+R4a o3 s4 10k
+R4b o4 s4 10k
+R4c s4 0 220
+X4 s4 0 b4 vcc vee n4 LM13700
+I4 vcc b4 CUT
+C4 n4 o4 1n
+XA4 0 n4 vcc vee o4 TL072
+* ---- resonance
+R19 o4 rm 10k
+R18 rm 0 1k
+C15 in rc 220n
+R16 rc rp 10k
+R17 rp 0 220
+X5 rp rm br vcc vee s1 LM13700
+Ir vcc br {0.27m*min(res,1.1)+0.01u}
+Gout 0 tap o4 0 {2m/(1+1.5*drive)*(1-shape)}
+Gtwo 0 tap o2 0 {2m/(1+1.5*drive)*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

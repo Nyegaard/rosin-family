@@ -9,7 +9,7 @@
 
 namespace db
 {
-enum { Saw, Square, Triangle, Sine }; enum { kLadder, kRubber, kScream, kHothouse, kUnrest, kOwnBoard }; enum { Many, One, Sliding, Stack }; enum { NoPedal, Fuzz, Green, Valve, Phases }; enum { LTri, LSine, LSquare, LSawDown, LChance };
+enum { Saw, Square, Triangle, Sine }; enum { kLadder, kRubber, kScream, kHothouse, kUnrest, kOwnBoard, kHowl, kRasp, kSilk, kTide, kFrost, kPrism, kBriefcase, kQuake }; enum { Many, One, Sliding, Stack }; enum { NoPedal, Fuzz, Green, Valve, Phases }; enum { LTri, LSine, LSquare, LSawDown, LChance };
 
 const std::vector<Preset>& presets()
 {
@@ -86,10 +86,43 @@ const std::vector<Preset>& presets()
         { "Two Transistors, London", "A plain saw into the fuzz of 1966, and nothing else", Riff,
             { { Cutoff, 3500 }, { Res, 0.1 }, { EnvCut, 0.5 }, { Drive, 0.5 }, { Mode, Sliding }, { Glide, 0.04 }, { PedalP, Fuzz }, { Amount, 1 }, { Tone, 0.6 }, { Room, 0.12 } } },
         // ---- your own
-        { "Ring of Diodes", "Not one of the five boards but a text of forty lines. Press Circuit text to read it, or change it", Lead,
+        { "Ring of Diodes", "Not one of the ready boards but a text of forty lines. Press Circuit text to read it, or change it", Lead,
             { { BoardP, kOwnBoard }, { WaveA, Sine }, { WaveB, Sine }, { LevelB, 0.9 }, { SemiB, 7 }, { FineB, 0 }, { Shape, 0.7 }, { Drive, 0.7 }, { Cutoff, 2600 }, { Res, 0.2 }, { EnvCut, 0.8 }, { DecayA, 2 }, { SustainA, 0.35 }, { ReleaseA, 0.9 }, { Echo, 0.3 }, { EchoTime, 0 }, { Room, 0.4 }, { RoomSize, 3.5 } }, "", 1 },
         { "Your First Circuit", "Twenty parts of your own to start from. Press Circuit text, change a number, power on", BassLine,
             { { BoardP, kOwnBoard }, { LevelB, 0.6 }, { FineB, 6 }, { Drive, 0.5 }, { Shape, 0.8 }, { Cutoff, 420 }, { Res, 0.5 }, { EnvCut, 2.4 }, { DecayF, 0.35 }, { SustainF, 0.1 }, { Mode, One }, { Room, 0.06 } } },
+        // ---- after real synths. The menu writes what each one is after beside its name
+        { "Teeth of the Wolf", "Two saws into the later MS-20 filter, held just where its diodes start to bite", BassLine,
+            { { BoardP, kHowl }, { LevelB, 0.7 }, { FineB, 7 }, { SubP, 0.4 }, { Drive, 0.7 }, { Cutoff, 260 }, { Res, 0.82 }, { EnvCut, 3 }, { DecayF, 0.3 }, { SustainF, 0.08 }, { ReleaseA, 0.08 }, { VelCut, 1.6 }, { Mode, One }, { Tolerance, 0.2 }, { Room, 0.05 } } },
+        { "Patch Cord Lasso", "The howl itself, swung round by a slow hand. Turn Low to high while it goes", Lead,
+            { { BoardP, kHowl }, { WaveA, Square }, { Width, 0.35 }, { Drive, 0.5 }, { Cutoff, 900 }, { Res, 0.95 }, { Shape, 0.3 }, { EnvCut, 1.8 }, { DecayF, 0.7 }, { SustainF, 0.35 }, { Track, 0.6 }, { Mode, Sliding }, { Glide, 0.07 }, { LfoWave, LSine }, { LfoRate, 0.6 }, { LfoCut, 0.7 }, { Echo, 0.28 }, { Room, 0.2 } } },
+        { "Gravel Road", "The very first MS-20 filter, pushed until two transistors can no longer pretend to be resistors", Riff,
+            { { BoardP, kRasp }, { LevelB, 0.8 }, { SemiB, -12 }, { FineB, 5 }, { Drive, 0.8 }, { Cutoff, 520 }, { Res, 0.72 }, { EnvCut, 2.4 }, { DecayF, 0.35 }, { SustainF, 0.15 }, { VelCut, 1.4 }, { Mode, One }, { Tolerance, 0.3 }, { Room, 0.1 } } },
+        { "Grit and Glass", "The same filter from underneath: only the top gets through, and it scrapes", Chords,
+            { { BoardP, kRasp }, { LevelB, 0.7 }, { FineB, 10 }, { Shape, 0.85 }, { Drive, 0.45 }, { Cutoff, 700 }, { Res, 0.6 }, { EnvCut, -1 }, { AttackA, 0.2 }, { SustainA, 1 }, { ReleaseA, 0.9 }, { Tolerance, 0.5 }, { Chorus, 0.4 }, { Room, 0.35 }, { RoomSize, 3 } } },
+        { "Silk Thread", "One saw, one square, a little glide, and the 4072 all the way through", Lead,
+            { { BoardP, kSilk }, { WaveB, Square }, { LevelB, 0.55 }, { FineB, -6 }, { Drive, 0.45 }, { Cutoff, 800 }, { Res, 0.6 }, { EnvCut, 2 }, { DecayF, 0.7 }, { SustainF, 0.4 }, { Track, 0.7 }, { Mode, Sliding }, { Glide, 0.06 }, { LfoWave, LSine }, { LfoRate, 5.4 }, { LfoPitch, 0.1 }, { Echo, 0.26 }, { Room, 0.22 } } },
+        { "Odd Voyage", "The second oscillator starts over with the first and is pulled up a fifth: a hard, clear edge", Riff,
+            { { BoardP, kSilk }, { WaveB, Saw }, { Sync, 1 }, { LevelA, 0.35 }, { LevelB, 0.9 }, { SemiB, 19 }, { Drive, 0.5 }, { Cutoff, 1100 }, { Res, 0.5 }, { EnvCut, 2.2 }, { DecayF, 0.4 }, { SustainF, 0.2 }, { Mode, One }, { Echo, 0.18 }, { Room, 0.12 } } },
+        { "Tide Table", "Wide, slow chords through four even stages, with the sea behind them", Chords,
+            { { BoardP, kTide }, { WaveB, Square }, { LevelB, 0.6 }, { SubP, 0.35 }, { FineB, 4 }, { LfoRate, 0.5 }, { LfoWidth, 0.45 }, { Drive, 0.4 }, { Cutoff, 480 }, { Res, 0.22 }, { EnvCut, 2 }, { AttackF, 0.5 }, { DecayF, 2 }, { SustainF, 0.5 }, { AttackA, 0.25 }, { SustainA, 0.95 }, { ReleaseA, 1.4 }, { ReleaseF, 1.4 }, { Tolerance, 0.4 }, { Chorus, 0.7 }, { Room, 0.35 }, { RoomSize, 3.5 } } },
+        { "Low Water", "A square and its octave below, short and round", BassLine,
+            { { BoardP, kTide }, { WaveA, Square }, { SubP, 0.8 }, { LevelA, 0.7 }, { Drive, 0.55 }, { Cutoff, 180 }, { Res, 0.45 }, { EnvCut, 3.2 }, { DecayF, 0.22 }, { SustainF, 0.05 }, { SustainA, 0.8 }, { ReleaseA, 0.07 }, { VelCut, 1.2 }, { Mode, One }, { Room, 0.03 } } },
+        { "Minus Forty", "Two op-amps too slow for anything else, and a bass that doesn't mind the cold", BassLine,
+            { { BoardP, kFrost }, { WaveB, Square }, { LevelB, 0.7 }, { FineB, -9 }, { Drive, 0.75 }, { Cutoff, 230 }, { Res, 0.8 }, { EnvCut, 3.3 }, { DecayF, 0.26 }, { SustainF, 0.1 }, { ReleaseA, 0.06 }, { VelCut, 1.8 }, { Mode, One }, { Tolerance, 0.4 }, { Celsius, -20 }, { Room, 0.06 } } },
+        { "Breath on the Window", "The middle of the sound only, and a filter that has begun to sing over it", Lead,
+            { { BoardP, kFrost }, { NoiseP, 0.15 }, { Shape, 0.8 }, { Drive, 0.4 }, { Cutoff, 1046.5 }, { Track, 1 }, { Res, 0.93 }, { EnvCut, 0.4 }, { DecayF, 0.6 }, { SustainF, 0 }, { AttackA, 0.04 }, { ReleaseA, 0.5 }, { Mode, Sliding }, { Glide, 0.05 }, { Echo, 0.32 }, { EchoTime, 0 }, { Room, 0.38 }, { RoomSize, 3 } } },
+        { "Three Ways In", "Low, band and high from the same two strings of diodes. The mod wheel opens it, Low band high turns it", Riff,
+            { { BoardP, kPrism }, { LevelB, 0.7 }, { FineB, 8 }, { Shape, 0.5 }, { Drive, 0.55 }, { Cutoff, 700 }, { Res, 0.7 }, { EnvCut, 1.8 }, { DecayF, 0.35 }, { SustainF, 0.2 }, { LfoWave, LTri }, { LfoSync, 4 }, { LfoCut, 0.8 }, { Mode, One }, { Echo, 0.2 }, { Room, 0.14 } } },
+        { "Red Shift", "The low way in, two saws a fifth apart, leaving slowly", Chords,
+            { { BoardP, kPrism }, { LevelB, 0.6 }, { SemiB, 7 }, { FineB, 3 }, { Drive, 0.45 }, { Cutoff, 900 }, { Res, 0.55 }, { EnvCut, 1.6 }, { AttackF, 0.02 }, { DecayF, 1.6 }, { SustainF, 0.15 }, { AttackA, 0.01 }, { DecayA, 2.5 }, { SustainA, 0.5 }, { ReleaseA, 1.1 }, { Tolerance, 0.45 }, { Chorus, 0.3 }, { Room, 0.3 } } },
+        { "Numbers Station", "A lonely sine, a ladder of diodes and somebody reading out figures far away", Lead,
+            { { BoardP, kBriefcase }, { WaveA, Sine }, { WaveB, Square }, { LevelB, 0.3 }, { SemiB, 12 }, { NoiseP, 0.12 }, { Drive, 0.4 }, { Cutoff, 1200 }, { Res, 0.72 }, { Track, 0.5 }, { EnvCut, 0.8 }, { DecayF, 0.5 }, { SustainF, 0.2 }, { LfoWave, LChance }, { LfoRate, 6 }, { LfoCut, 0.5 }, { Mode, Sliding }, { Glide, 0.03 }, { AttackA, 0.02 }, { ReleaseA, 0.2 }, { Echo, 0.34 }, { Room, 0.4 }, { RoomSize, 4 } } },
+        { "Laboratory Bubbles", "Every rung leans on the next, so it doesn't sweep: it bubbles", Riff,
+            { { BoardP, kBriefcase }, { WaveA, Saw }, { Drive, 0.5 }, { Cutoff, 420 }, { Res, 0.78 }, { EnvCut, 2.6 }, { DecayF, 0.16 }, { SustainF, 0.05 }, { VelCut, 1.8 }, { SustainA, 0.6 }, { ReleaseA, 0.2 }, { Mode, One }, { Echo, 0.24 }, { EchoTime, 3 }, { Room, 0.12 } } },
+        { "Under the Floor", "The 808 bass drum, struck by every key and tuned to it. Resonance is how long it rings", BassLine,
+            { { BoardP, kQuake }, { LevelA, 0 }, { Cutoff, 60 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { Res, 0.8 }, { Shape, 0.4 }, { Drive, 0.6 }, { AttackA, 0.001 }, { DecayA, 4 }, { SustainA, 1 }, { ReleaseA, 0.12 }, { Mode, One }, { Room, 0 } } },
+        { "Neighbours at Two", "The same drum left to ring for as long as it likes, with the click turned up", Riff,
+            { { BoardP, kQuake }, { LevelA, 0 }, { Octave, -1 }, { Cutoff, 900 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { Res, 1 }, { Shape, 0.7 }, { Drive, 1 }, { AttackA, 0.001 }, { DecayA, 5 }, { SustainA, 1 }, { ReleaseA, 0.5 }, { Mode, One }, { PedalP, Valve }, { Amount, 0.4 }, { Tone, 0.5 }, { Room, 0.08 } } },
     };
     return all;
 }

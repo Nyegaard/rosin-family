@@ -1,0 +1,79 @@
+Howl
+* After the filter of the later KORG MS-20, from the early eighties: two transconductance amplifiers, two capacitors, and six
+* diodes that hold the resonance back when it wants to run. It growls before it whistles.
+* The connections and values were traced by Tim Stinchcombe (2006); drawn anew here, on an LM13700.
+.knob "Low to high" Where the sound goes in. The real one had two of these, one for each end
+.tune 0.1u 2m
+.options vntol=2m
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {4+90*drive^2} LIM=12 RO=100
+* ---- the first half
+R19 in a1 {10k/max(0.001,1-shape)}
+R20 a1 0 220
+X1 a1 f1 b1 vcc vee n1 LM13700
+I1 vcc b1 CUT
+C4 n1 fb 2.2n
+Q1 vcc n1 o1 MPSA13
+R23 o1 vee 10k
+R22 o1 f1 10k
+R21 f1 0 220
+* ---- the second half
+R24 o1 a2 10k
+R25 a2 0 220
+X2 a2 f2 b2 vcc vee n2 LM13700
+I2 vcc b2 CUT
+C5 n2 hp 2.2n
+Ghigh 0 hp in 0 {10m*shape}
+Rhigh hp 0 100
+Q2 vcc n2 o2 MPSA13
+R28 o2 vee 10k
+R27 o2 f2 10k
+R26 f2 0 220
+* ---- the howl
+C7 o2 r1 33u
+R29 r1 r2 8.2k
+Rv1 r2 r3 {1/(1/2.2k+1/(10+10k*max(0,1-res)))}
+Rv2 r3 0 {10+10k*min(res,1)}
+X5 r3 g vcc vee fb LM741
+R31 g 0 3.3k
+R30 fb g 10k
+D1 fb k1 1N4148
+D2 k1 k2 1N4148
+D3 k2 g 1N4148
+D4 g k3 1N4148
+D5 k3 k4 1N4148
+D6 k4 fb 1N4148
+Gout 0 tap o2 0 {2m/(1+1.5*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

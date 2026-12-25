@@ -1,0 +1,84 @@
+Quake
+* After the bass drum of the Roland TR-808, 1980: no oscillator in it. A click hits a filter that is always about to sing, and
+* it rings. For the first few milliseconds a transistor shorts a resistor, so it starts more than an octave higher.
+* The connections and values are from Werner, Abel and Smith's study of it (2014); drawn anew here.
+* The whole circuit runs faster or slower with the key, so it can be played.
+.knob "Sigh" How far the pitch sinks as it dies
+.clock 62 30u
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- the click: a key gives a millisecond of 14 volts
+Vkey key 0 KEY 1
+Eclick ck 0 key 0 40 LIM=1 RO=100
+Etrig trig 0 ck 0 {5+9*drive} RO=1k
+C40 trig up 15n
+R163 trig up 100k
+R162 up 0 4.7k
+D53 0 up 1N4148
+* ---- the bell: an op-amp with a bridged T around it
+X1 up n vcc vee bt RC4558
+R167 bt n 1Meg
+C41 n mid 15n
+C42 mid bt 15n
+R166 mid low 6.8k
+R165 low 0 47k
+* ---- higher at first: Q43 shorts R165 for as long as C38 takes to fill
+R157 trig b1 8.2k
+R158 b1 0 2.7k
+Q41 c1 b1 0 2N3904
+R156 vcc c1 1Meg
+C38 c1 0 0.1u
+Q42 env c1 0 2N3904
+R160 vcc env 22k
+R159 env b3 100k
+Q43 low b3 0 2N3904
+* ---- and a second, softer push when that is over; it leaks away and the pitch sighs with it
+C39 env rp 33n
+D52 rp 0 1N4148
+R161 rp mid {250k+4Meg*(1-shape)^2}
+* ---- how long it rings: the second op-amp hands a little of it back
+R164 bt m2 47k
+R168 p2x 0 22k
+X2 p2x m2 vcc vee fb RC4558
+R169 m2 fb 47k
+RV6 m2 vr {500k*min(res,1.1)^0.5+100}
+C33 vr fb 33u
+R170 fb mid 470k
+* ---- the oscillators may hit it too
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Rhit mix mid 100k
+* ---- tone
+R171 bt t1 220
+RV5 t1 t2 {1/(1/(20+10k*(1-cut)^2)+1/10k)}
+C45 t2 0 0.1u
+Gout 0 tap t2 0 {0.1m+0.35m*drive}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

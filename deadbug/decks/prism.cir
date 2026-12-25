@@ -1,0 +1,78 @@
+Prism
+* After the filter Nyle Steiner drew for the Steiner-Parker Synthacon, 1974: two strings of diodes with three ways in. Which
+* way the sound goes in decides what comes out: the low end, the middle or the top.
+* Values collected by Yves Usson; drawn anew here.
+.knob "Low, band, high" Where the sound goes in: below, in the middle or above. Low pass, band pass, high pass
+.tune 0.5u 80u
+.options vntol=2m
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {10+120*drive^2} LIM=12 RO=100
+Glow 0 top in 0 {21u*max(0,1-2*shape)}
+Gmid 0 k in 0 {21u*(1-abs(2*shape-1))}
+Ghigh 0 h in 0 {21u*max(0,2*shape-1)}
+* ---- the chain
+R7 vcc top 1k
+R6 top a 2.2k
+R10 top b 2.2k
+D8 b k7 1N4148
+D7 k7 n3 1N4148
+D6 n3 k6 1N4148
+D5 k6 n2 1N4148
+D4 n2 k5 1N4148
+D3 k5 n1 1N4148
+D2 n1 k4 1N4148
+D1 k4 a 1N4148
+C2 n1 k 2.2n
+C3 n2 h 2.2n
+C4 n3 k 2.2n
+R8 h 0 1k
+* ---- how wide it opens
+I1 0 cv CUT
+R23 cv 0 1.2k
+Q1 a cv t 2N3904
+Q2 b 0 t 2N3904
+R24 t vee 3.9k
+* ---- the amplifier that lets it sing
+C5 n2 g 680n
+R12 vcc dv 8.2k
+R13 dv 0 2.2k
+R14 dv g 2.2meg
+Q4 c4 g e4 2N3904
+Q3 y c4 vcc 2N3906
+R15 e4 0 2.2k
+R16 y e4 {470+1.8k*min(res,1)}
+R9 y k 1k
+Gout 0 tap y 0 {30m/(1+2*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

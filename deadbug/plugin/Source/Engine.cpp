@@ -170,7 +170,7 @@ void Engine::tick (const Clock& clock)
             if (index == newest) { seen.cutAmps = (float) live->tuning.amps (safe); seen.cutHz = (float) hz; seen.loud = a; }
         }
         if (waking) { l.dtA = l.dtA1; l.dtB = l.dtB1; l.amps = l.amps1; l.width = l.width1; }
-        k[vCut] = cutKnob; auto& board = *live->batch[b]; l.often = live->circuit->deck.clock > 0 ? std::clamp ((int) std::ceil (largest (h) / 2.5e-6), 1, 16) : 1; board.setStep (h * (1.0 / l.often)); board.touch (fingerSlot.load(), finger.load() > 0 ? 1.0 / (4000.0 + 700000.0 * std::pow (1.0 - finger.load(), 3)) : 1e-15, 1.4 * std::sin (6.2831853f * hum) + 0.35 * std::sin (18.849556f * hum)); board.refresh (k, w, live->scales.get()); k[vCut] = 0.0;      // a board that runs faster with the key takes shorter steps up there
+        k[vCut] = cutKnob; auto& board = *live->batch[b]; l.often = live->circuit->deck.clock > 0 ? std::clamp ((int) std::ceil (largest (h) / live->circuit->deck.longest), 1, 16) : 1; board.setStep (h * (1.0 / l.often)); board.touch (fingerSlot.load(), finger.load() > 0 ? 1.0 / (4000.0 + 700000.0 * std::pow (1.0 - finger.load(), 3)) : 1e-15, 1.4 * std::sin (6.2831853f * hum) + 0.35 * std::sin (18.849556f * hum)); board.refresh (k, w, live->scales.get()); k[vCut] = 0.0;      // a board that runs faster with the key takes shorter steps up there
     }
     seen.voices = sounding(); (void) steps;
     if (pedalLive != nullptr && pedalNow > 0) { V q[kVars]; knobs (v, q); auto pw = w; pw.serial += 5000; pedalLive->batch[0]->setStep (per); pedalLive->batch[0]->refresh (q, pw, pedalLive->scales.get()); }

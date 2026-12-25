@@ -50,6 +50,7 @@ public:
         refresh();
     }
 
+    std::function<juce::String (int)> beside, heading;      // what stands to the right of a factory sound; a heading above it. Set them, then refresh()
     std::function<void()> beforeLoad;      // one of yours is about to take the place of what is there: the moment to remember it for undo
 
     juce::File folder() const
@@ -73,7 +74,8 @@ public:
             for (int k = 0; k < faves.size() && k < kMostFaves; ++k) box.addItem (faves[k].substring (2), kFave + k);
         }
         box.addSectionHeading ("Factory");
-        for (int i = 0; i < proc.getNumPrograms(); ++i) box.addItem (proc.getProgramName (i), i + 1);
+        for (int i = 0; i < proc.getNumPrograms(); ++i) { if (heading) if (const auto h = heading (i); h.isNotEmpty()) box.addSectionHeading (h); box.addItem (proc.getProgramName (i), i + 1); }
+        if (beside) { juce::PopupMenu& m = *box.getRootMenu(); for (juce::PopupMenu::MenuItemIterator it (m, true); it.next();) if (auto& x = it.getItem(); x.itemID > 0) { int i = x.itemID - 1; if (x.itemID >= kFave && x.itemID < kFave + kMostFaves) i = idOf (faves[x.itemID - kFave]) - 1; if (i >= 0 && i < proc.getNumPrograms()) x.shortcutKeyDescription = beside (i); } }
         box.addSectionHeading ("Yours");
         if (files.isEmpty()) box.addItem ("(none yet: save one below)", kNone), box.setItemEnabled (kNone, false);
         for (int k = 0; k < files.size(); ++k) box.addItem (files[k].getFileNameWithoutExtension(), kUser + k);

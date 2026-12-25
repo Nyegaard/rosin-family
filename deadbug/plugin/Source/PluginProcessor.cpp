@@ -126,7 +126,8 @@ void DeadbugProcessor::put (int p, float v)
     auto* prm = param (p); if (prm == nullptr) return; const float to = prm->convertTo0to1 (v); if (std::abs (prm->getValue() - to) < 1e-7f) return;
     const bool was = holdUndo; if (! was) pushUndo(); holdUndo = true; prm->beginChangeGesture(); prm->setValueNotifyingHost (to); prm->endChangeGesture(); holdUndo = was;
 }
-juce::String DeadbugProcessor::about() const { return userPresetName.isNotEmpty() ? "Your own: " + userPresetName : juce::String::fromUTF8 (presets()[(size_t) juce::jlimit (0, (int) presets().size() - 1, current)].about); }
+juce::String DeadbugProcessor::about() const { if (userPresetName.isNotEmpty()) return "Your own: " + userPresetName; const int i = juce::jlimit (0, (int) presets().size() - 1, current); const auto after = afterOf (i); return juce::String::fromUTF8 (presets()[(size_t) i].about) + (after.isEmpty() ? juce::String() : " (after " + after + ")"); }
+juce::String DeadbugProcessor::afterOf (int which) const { return juce::isPositiveAndBelow (which, (int) presets().size()) ? juce::String::fromUTF8 (aboutBoard (juce::roundToInt (valuesOf (which)[BoardP])).after) : juce::String(); }
 DeadbugProcessor::Snapshot DeadbugProcessor::snapshot() const { Snapshot s; for (int i = 0; i < kParams; ++i) s.values.push_back (param (i)->convertFrom0to1 (param (i)->getValue())); s.edits = edits; s.deck = ownDeck; s.program = current; s.user = userPresetName; return s; }
 void DeadbugProcessor::restore (const Snapshot& s)
 {
@@ -155,7 +156,7 @@ void DeadbugProcessor::setCurrentProgram (int i)
 void DeadbugProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto t = apvts.copyState(); t.setProperty ("program", current, nullptr); t.setProperty ("userPreset", userPresetName, nullptr); t.setProperty ("page", page.load(), nullptr); t.setProperty ("scope", scopeMode.load(), nullptr); t.setProperty ("view", view.load(), nullptr); t.setProperty ("probe", juce::String (probe), nullptr); t.setProperty ("version", 1, nullptr);
-    for (int i = 0; i < 6; ++i) if (! edits[(size_t) i].empty()) t.setProperty ("solder" + juce::String (i), juce::String (edits[(size_t) i]), nullptr); if (ownDeck != ownText (0)) t.setProperty ("deck", juce::String::fromUTF8 (ownDeck.c_str()), nullptr);
+    for (int i = 0; i < kBoards; ++i) if (! edits[(size_t) i].empty()) t.setProperty ("solder" + juce::String (i), juce::String (edits[(size_t) i]), nullptr); if (ownDeck != ownText (0)) t.setProperty ("deck", juce::String::fromUTF8 (ownDeck.c_str()), nullptr);
     if (auto xml = t.createXml()) copyXmlToBinary (*xml, dest);
 }
 void DeadbugProcessor::setStateInformation (const void* data, int size)
@@ -163,7 +164,7 @@ void DeadbugProcessor::setStateInformation (const void* data, int size)
     auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return; auto t = juce::ValueTree::fromXml (*xml); const bool was = holdUndo; holdUndo = true;
     {
         const Arriving hold (*this); current = juce::jlimit (0, (int) presets().size() - 1, (int) t.getProperty ("program", 0)); userPresetName = t.getProperty ("userPreset").toString(); page = juce::jlimit (0, 1, (int) t.getProperty ("page", 0)); scopeMode = juce::jlimit (0, 1, (int) t.getProperty ("scope", 0)); view = juce::jlimit (0, 1, (int) t.getProperty ("view", 0)); probe = t.getProperty ("probe").toString().toStdString();
-        { const juce::ScopedLock lock (making); for (int i = 0; i < 6; ++i) edits[(size_t) i] = t.getProperty ("solder" + juce::String (i)).toString().toStdString(); ownDeck = t.hasProperty ("deck") ? t.getProperty ("deck").toString().toStdString() : std::string (ownText (0)); }
+        { const juce::ScopedLock lock (making); for (int i = 0; i < kBoards; ++i) edits[(size_t) i] = t.getProperty ("solder" + juce::String (i)).toString().toStdString(); ownDeck = t.hasProperty ("deck") ? t.getProperty ("deck").toString().toStdString() : std::string (ownText (0)); }
         // anything the file doesn't mention goes back to its starting point
         for (auto* q : getParameters()) if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q)) if (! t.getChildWithProperty ("id", r->getParameterID()).isValid()) { juce::ValueTree c ("PARAM"); c.setProperty ("id", r->getParameterID(), nullptr); c.setProperty ("value", r->convertFrom0to1 (r->getDefaultValue()), nullptr); t.appendChild (c, nullptr); }
         apvts.replaceState (t); if (! build (false) && own != nullptr) { setSolder (board(), {}); const auto why = trouble; if (! build (false)) { { const juce::ScopedLock lock (making); ownDeck = ownText (0); } build (false); } trouble = why; }      // a damaged board: the plain one plays instead

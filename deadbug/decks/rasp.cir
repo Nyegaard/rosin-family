@@ -1,0 +1,74 @@
+Rasp
+* After the filter in the first KORG MS-10 and MS-20, 1978. It has no amplifier to be voltage controlled: two transistors
+* stand in as resistors, and a tiny current into their bases says how large. Dirty in the middle, and proud of it.
+* Traced by Tim Stinchcombe (2006); drawn anew here.
+.knob "Low to high" Where the sound goes in: before the two transistors, or underneath the second capacitor, where only the top gets through
+.tune 2n 5u
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in0 0 mix 0 {4+90*drive^2} LIM=12 RO=100
+.model 2SC1623 NPN(IS=1.4e-14 BF=207 BR=4.21 VAF=100)
+.model 2SA812 PNP(IS=1.4e-14 BF=250 BR=4 VAF=60)
+.model BF245A NJF(VTO=-1.7 BETA=1.4m LAMBDA=5m IS=1e-14)
+* ---- the chip: two transistors used as resistors
+R57 in0 in {12k/max(0.001,1-shape)}
+Ehigh hp 0 in0 0 {4m*shape} RO=10
+R59 in 0 47
+I1 vcc b CUT
+Q1 0 b 0 2SC1623
+Q2 in b m 2SC1623
+Q3 m b g 2SC1623
+C12 m fb 3.3n
+C13 g hp 1n
+J4 d g s BF245A
+R4 vcc d 10k
+Q5 o d vcc 2SA812
+R5 o s 820
+R6 s vee 10k
+* ---- the amplifier with its two diodes
+X1 o q vcc vee y RC4558
+R64 y q 270k
+D10 y q 1N4148
+D11 q y 1N4148
+C16 q q2 10u
+R63 q2 0 4.7k
+C19 y v1 33u
+Rv1 v1 v2 {1/(1/2.2k+1/(10+10k*max(0,1-res)))}
+Rv2 v2 0 {10+10k*min(res,1)}
+R61 v2 fb 5.6k
+C15 v2 fb 1n
+R60 fb 0 220
+Gout 0 tap y 0 {4m/(1+1.5*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

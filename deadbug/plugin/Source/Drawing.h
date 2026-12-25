@@ -43,7 +43,7 @@ private:
     struct Slot { std::string kind, value; const char* tip; };
     enum class Hand { None, Pan, Move, Wire, Turn, Carry };
 
-    void rebuild (bool fresh); void emptyHands(); void still (float scale);                            // still: everything that doesn't move, into a picture
+    bool makeRoom(); void rebuild (bool fresh); void emptyHands(); void still (float scale);                            // still: everything that doesn't move, into a picture
     P cell (P screen) const { return (screen - origin) / unit(); } P at (P cell) const { return origin + cell * unit(); } float unit() const { return 10.f * zoom; }
     void zoomBy (float, P); Target under (P, float reach = 1) const; int netOf (const Target&) const; juce::Rectangle<float> box (const tidy::Rect&) const, valueBox (int item) const;
     juce::String valueText (int item) const, tell (const Target&) const; bool turns (int item) const;

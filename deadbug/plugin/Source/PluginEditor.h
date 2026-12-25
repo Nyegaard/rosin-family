@@ -25,13 +25,13 @@ public:
     ~DeadbugEditor() override;
     void paint (juce::Graphics&) override; void resized() override;
     bool isInterestedInFileDrag (const juce::StringArray&) override; void filesDropped (const juce::StringArray&, int, int) override;
-    void mouseUp (const juce::MouseEvent&) override; void mouseMove (const juce::MouseEvent&) override; juce::PopupMenu about();      // click the name: what this is, whose work is in it, what you may do with it
+    void mouseUp (const juce::MouseEvent&) override; void mouseMove (const juce::MouseEvent&) override; juce::PopupMenu realBoards(); juce::PopupMenu about();      // click the name: what this is, whose work is in it, what you may do with it
     void showPage (int); void showView (int); void tick() { timerCallback(); }
     dbui::Bench bench; dbui::Drawing drawing; dbui::Scope scope; dbui::Plot plot; Sheet sheet; std::unique_ptr<fam::PresetMenu> presets;
 private:
     void timerCallback() override; void names();
     DeadbugProcessor& proc; dbui::Look look; juce::TooltipWindow tips { this, 700 };
     fam::PresetBox presetBox; juce::TextButton before { "<" }, after { ">" }, play { "Play" }, undo { "Undo" }, redo { "Redo" }, text { "Circuit text" }, clean { "As drawn" }, view { "Drawing" }; juce::ComboBox phrase;
-    std::array<juce::TextButton, 6> boards; std::array<juce::TextButton, 2> pages; std::vector<std::unique_ptr<juce::Component>> controls; std::vector<std::unique_ptr<dbui::Panel>> panels; std::vector<int> pageOf; juce::MidiKeyboardComponent keyboard;
+    std::array<juce::TextButton, 6> boards; juce::TextButton real { "Real synths" }; std::array<juce::TextButton, 2> pages; std::vector<std::unique_ptr<juce::Component>> controls; std::vector<std::unique_ptr<dbui::Panel>> panels; std::vector<int> pageOf; juce::MidiKeyboardComponent keyboard;
     dbui::Knob* shape = nullptr; std::array<dbui::Knob*, 4> bends {}; int shown = -1, boardShown = -1, viewShown = -1; bool big = false; juce::String line, lineSeen, bendsSeen; std::unique_ptr<juce::Component> warning;
 };

@@ -30,6 +30,8 @@ struct Live
     static std::unique_ptr<Live> make (const std::string& deckText, const std::string& edits, int board, double step, const spice::World&, const spice::V* vars, std::string* problem = nullptr, int batches = kBatches);
 };
 
+struct BoardAbout { const char *name, *file, *after, *tip; };      // file: its section in places.txt. after: the real thing its circuit follows, or nothing
+const BoardAbout& aboutBoard (int board);
 const char* deckText (int board);         // the circuits it comes with
 const char* pedalText (int pedal);
 } // namespace db

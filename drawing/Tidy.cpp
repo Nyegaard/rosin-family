@@ -621,13 +621,13 @@ Drawing settle (const std::vector<Part>& parts, const std::vector<Net>& nets, co
     return best;
 }
 
-int cramped (const std::vector<Part>& parts, const std::vector<Net>& nets, const Drawing& d, Pt& away)
+int cramped (const std::vector<Part>& parts, const std::vector<Net>& nets, const Drawing& d, Pt& away, int* under)
 {
     const auto pins = pinsOf (parts, d); for (const auto& m : d.marks)
     {
-        const auto& of = nets[(size_t) m.net].marks[(size_t) m.outward]; if ((size_t) m.mark >= of.size()) continue; bool lies = false;
-        for (const auto& r : of[(size_t) m.mark].solids) for (const auto& p : d.parts) for (const auto& o : parts[(size_t) p.part].shapes[(size_t) p.shape].solids) lies = lies || r.shift (m.at).overlaps (o.shift (p.at));
-        const auto it = pins.find (m.net); if (! lies || it == pins.end()) continue; int best = -1, least = INT_MAX; for (const auto& [at, part, pin] : it->second) if (const int far = std::abs (at.x - m.at.x) + std::abs (at.y - m.at.y); far < least) { least = far; best = part; } if (best >= 0) { away = back (Dirs[(size_t) m.outward]); return best; }
+        const auto& of = nets[(size_t) m.net].marks[(size_t) m.outward]; if ((size_t) m.mark >= of.size()) continue; bool lies = false; int covered = -1;
+        for (const auto& r : of[(size_t) m.mark].solids) for (const auto& p : d.parts) for (const auto& o : parts[(size_t) p.part].shapes[(size_t) p.shape].solids) if (r.shift (m.at).overlaps (o.shift (p.at))) { lies = true; covered = p.part; }
+        const auto it = pins.find (m.net); if (! lies || it == pins.end()) continue; int best = -1, least = INT_MAX; for (const auto& [at, part, pin] : it->second) if (const int far = std::abs (at.x - m.at.x) + std::abs (at.y - m.at.y); far < least) { least = far; best = part; } if (best >= 0) { away = back (Dirs[(size_t) m.outward]); if (under != nullptr) *under = covered; return best; }
     }
     return -1;
 }

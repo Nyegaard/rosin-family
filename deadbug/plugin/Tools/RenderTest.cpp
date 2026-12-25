@@ -70,7 +70,7 @@ static void sums()
         const auto fine = run (64); const auto off = [&] (int per) { const auto y = run (per); double e = 0; for (size_t i = 0; i < y.size(); ++i) e += (y[i] - fine[i]) * (y[i] - fine[i]); return std::sqrt (e / (double) y.size()); }; const double a = off (2), b = off (4); check (a / b > 3 && a < 2e-3, "clipping diodes at twice and four times 48 kHz: %.2g and %.2g V off the exact answer", a, b);
     }
     {   // how much the shortcut in Newton's method costs: near enough against as good as it gets
-        double worst = -200; for (int board = 0; board < 4; ++board) { const auto run = [&] (double close) { const std::string t = deckText (board); Bench q (t.substr (t.find ('\n')), 1 / 96000.0); if (close > 0) q.b->close = close; q.vars[vRes] = 0.8; q.vars[vDrive] = 0.6; q.b->refresh (q.vars, World {}, nullptr); q.sig[sCut] = tune (t).amps (1500); q.sig[sAmp] = 1.0; q.rest(); std::vector<double> y; double p = 0; for (int i = 0; i < 48000; ++i) { p += 110.0 / 96000; if (p >= 1) p -= 1; q.sig[sOscA] = 2 * p - 1; q.go (1); y.push_back (q.b->out()[0]); } return y; }; const auto a = run (0), b = run (1e-10); double e = 0, s = 0; for (size_t i = 9600; i < a.size(); ++i) { e += (a[i] - b[i]) * (a[i] - b[i]); s += b[i] * b[i]; } const double db = 10 * std::log10 (e / s); worst = std::max (worst, db); std::printf ("      board %d: %.1f dB\n", board, db); } check (worst < -60, "stopping when it is near enough leaves an error at %.0f dB", worst);
+        double worst = -200; for (int board = 0; board < kBoards; ++board) { if (read (deckText (board)).clock > 0 || board == kOwn) continue; const auto run = [&] (double close) { const std::string t = deckText (board); Bench q (t.substr (t.find ('\n')), 1 / 96000.0); if (close > 0) q.b->close = close; q.vars[vRes] = board == 10 ? 0.7 : 0.8; q.vars[vDrive] = 0.6; q.b->refresh (q.vars, World {}, nullptr); q.sig[sCut] = tune (t).amps (1500);      /* Frostbite is about to sing at 0.8, and which way it leans then hangs on the last decimal */ q.sig[sAmp] = 1.0; q.rest(); std::vector<double> y; double p = 0; for (int i = 0; i < 48000; ++i) { p += 110.0 / 96000; if (p >= 1) p -= 1; q.sig[sOscA] = 2 * p - 1; q.go (1); y.push_back (q.b->out()[0]); } return y; }; const auto a = run (0), b = run (1e-10); double e = 0, s = 0; for (size_t i = 9600; i < a.size(); ++i) { e += (a[i] - b[i]) * (a[i] - b[i]); s += b[i] * b[i]; } const double db = 10 * std::log10 (e / s); worst = std::max (worst, db); std::printf ("      board %d: %.1f dB\n", board, db); } check (worst < -60, "stopping when it is near enough leaves an error at %.0f dB", worst);
     }
     {   // the chaotic board at every pitch, with the steps the engine takes: Newton must always arrive
         int lost = 0, steps = 0; for (double cut : { 0.0, 0.5, 1.0 }) for (double hz : { 65.0, 523.0, 2093.0, 4186.0, 8372.0 }) { const std::string t = deckText (4); const double h = hz / 96000 / 2960; Bench q (t.substr (t.find ('\n')), h / std::ceil (h / 2.5e-6)); q.vars[vRes] = 0.9; q.vars[vShape] = 0; q.vars[vCut] = cut; q.b->refresh (q.vars, World {}, nullptr); q.sig[sAmp] = 1.0; q.sig[sKey] = 1.0; q.rest(); q.sig[sKey] = 0.0; q.b->troubled = 0; q.go (12000); lost += q.b->troubled; steps += 12000; } check (lost == 0, "the chaotic board from C2 to C9: every step is solved (%d of %d not)", lost, steps);
@@ -110,7 +110,7 @@ struct Rig
     double sr; int preset = -1; std::unique_ptr<Engine> own { std::make_unique<Engine>() }; Engine& e { *own }; Values v; Clock clock; std::vector<float> l, r; std::string solder; std::string problem;
     Rig (Values values, std::string s = "", double rate = 48000, int which = -1) : sr (rate), preset (which), v (values), solder (std::move (s)) { e.prepare (sr, v); power(); pedal(); }
     explicit Rig (int which) : Rig (valuesOf (which), presets()[(size_t) which].solder, 48000, which) {}
-    void power (bool same = false) { V k[kVars]; Engine::knobs (v, k); auto x = Live::make (v[BoardP] > 4.5f ? ownText (preset < 0 ? 0 : presets()[(size_t) preset].deck) : deckText ((int) v[BoardP]), solder, (int) v[BoardP], e.step (v), Engine::world (v), k, &problem); if (x == nullptr) { std::printf ("      %s\n", problem.c_str()); return; } x->same = same; e.insert (std::move (x)); }
+    void power (bool same = false) { V k[kVars]; Engine::knobs (v, k); auto x = Live::make ((int) v[BoardP] == kOwn ? ownText (preset < 0 ? 0 : presets()[(size_t) preset].deck) : deckText ((int) v[BoardP]), solder, (int) v[BoardP], e.step (v), Engine::world (v), k, &problem); if (x == nullptr) { std::printf ("      %s\n", problem.c_str()); return; } x->same = same; e.insert (std::move (x)); }
     void pedal() { if (v[PedalP] < 0.5f) return; V k[kVars]; Engine::knobs (v, k); e.insertPedal (Live::make (pedalText ((int) v[PedalP]), "", 0, e.step (v), Engine::world (v), k, &problem, 1), (int) v[PedalP]); }
     void run (double seconds) { int n = (int) (seconds * sr); while (n > 0) { const int m = std::min (n, 256); const size_t at = l.size(); l.resize (at + (size_t) m); r.resize (at + (size_t) m); e.ready (v, clock); e.render (l.data() + at, r.data() + at, m, v, clock); clock.beat += m * clock.bpm / 60 / sr; n -= m; } }
     void clear() { l.clear(); r.clear(); }
@@ -135,8 +135,9 @@ static double pitchNear (const std::vector<float>& x, double guess, double sr, s
 
 static void tuning()
 {
-    for (int b = 0; b < 4; ++b)
+    for (int b = 0; b < kBoards; ++b)
     {
+        if (read (deckText (b)).clock > 0 || b == kOwn) continue;      // played by ear below
         double worst = 0; for (int note : { 33, 57, 81, 96 }) { Rig q (with ({ { BoardP, b }, { Cutoff, 9000 }, { EnvCut, 0 }, { Res, 0.1 }, { FineB, 0 }, { SustainA, 1 } })); q.e.noteOn (note, 0.8f); q.run (1.2); const double want = 440 * std::exp2 ((note - 69) / 12.0), f = pitchNear (q.l, want, q.sr, 9600, 40000); worst = std::max (worst, std::abs (1200 * std::log2 (f / want))); } check (worst < 3, "%s: the oscillators are at most %.1f cents off (they drift on purpose)", read (deckText (b)).title.c_str(), worst);
         // the filter singing by itself
         std::string s; double off = 0; for (double hz : { 110.0, 440.0, 1760.0, 7040.0 }) { Rig q (with ({ { BoardP, b }, { Cutoff, hz }, { EnvCut, 0 }, { Track, 0 }, { Res, 1.0 }, { LevelA, 0.0 }, { NoiseP, 0.1 }, { Drive, 0.3 }, { SustainA, 1 }, { VelCut, 0 } })); q.e.noteOn (60, 0.75f); q.run (2.2); const double f = pitchNear (q.l, hz, q.sr, 48000, 48000), cents = 1200 * std::log2 (f / hz); off = std::max (off, std::abs (cents)); char t[60]; std::snprintf (t, sizeof t, " %.0f:%+.0f ct %.0f dB", hz, cents, 20 * std::log10 (tone (q.l, f, q.sr, 48000, 48000) + 1e-9)); s += t; } check (b == 1 || off < 60, "   its filter sings at%s", s.c_str());
@@ -147,9 +148,9 @@ static void tuning()
 // what is in there that doesn't belong to the note
 static void clean()
 {
-    for (int fine = 0; fine < 2; ++fine) for (int b = 0; b < 4; ++b)
+    for (int fine = 0; fine < 2; ++fine) for (int b = 0; b < kBoards; ++b)
     {
-        Rig q (with ({ { BoardP, b }, { Cutoff, 16000 }, { EnvCut, 0 }, { Res, 0.1 }, { Drive, 0.5 }, { FineB, 0 }, { SustainA, 1 }, { Quality, fine } })); q.e.noteOn (90, 0.8f); q.run (1.6); const double f0 = pitchNear (q.l, 440 * std::exp2 (21 / 12.0), q.sr, 9600, 40000), first = tone (q.l, f0, q.sr, 9600, 48000); double worst = 0, at = 0;
+        if (read (deckText (b)).clock > 0 || b == kOwn) continue; Rig q (with ({ { BoardP, b }, { Cutoff, 16000 }, { EnvCut, 0 }, { Res, 0.1 }, { Drive, 0.5 }, { FineB, 0 }, { SustainA, 1 }, { Quality, fine } })); q.e.noteOn (90, 0.8f); q.run (1.6); const double f0 = pitchNear (q.l, 440 * std::exp2 (21 / 12.0), q.sr, 9600, 40000), first = tone (q.l, f0, q.sr, 9600, 48000); double worst = 0, at = 0;
         for (double f = 60; f < 19000; f += 23) { const double k = std::round (f / f0); if (std::abs (f - k * f0) < 60) continue; const double y = tone (q.l, f, q.sr, 9600, 48000); if (y > worst) { worst = y; at = f; } } check (20 * std::log10 (worst / first) < -58, "%-9s steps %s, note 90: the loudest thing that isn't its own is %.0f dB, at %.0f Hz", read (deckText (b)).title.c_str(), fine ? "fine  " : "normal", 20 * std::log10 (worst / first), at);
     }
 }
@@ -163,7 +164,7 @@ static double worked() { timespec t; clock_gettime (CLOCK_THREAD_CPUTIME_ID, &t)
 static void speed()
 {
     for (int low : { 72, 84, 96, 108 }) { double cost[2] { 9, 9 }, wall = 9; for (int both = 0; both < 2; ++both) { Rig q (with ({ { BoardP, 4 }, { Res, 0.9 }, { SustainA, 1 } })); q.e.alone = both == 0; for (int i = 0; i < 8; ++i) q.e.noteOn (low + i, 0.8f); q.run (0.3); for (int go = 0; go < 4; ++go) { const double t = worked(); const auto c = std::chrono::steady_clock::now(); q.run (1); cost[both] = std::min (cost[both], worked() - t); if (both) wall = std::min (wall, std::chrono::duration<double> (std::chrono::steady_clock::now() - c).count()); } } check (wall < 0.75, "Unrest on the highest keys, eight notes from %d up: %.0f%% of one core, and with the second core helping %.0f%% of the time there is", low, 100 * cost[0], 100 * wall); }
-    for (int b = 0; b < 5; ++b) for (int fine = 0; fine < 2; ++fine)
+    for (int b = 0; b < kBoards; ++b) for (int fine = 0; fine < 2; ++fine)
     {
         Rig q (with ({ { BoardP, b }, { Cutoff, 1500 }, { Res, 0.6 }, { Tolerance, 0.3 }, { LevelB, 0.8 }, { Quality, fine }, { SustainA, 1 } })); q.e.alone = true; for (int i = 0; i < 8; ++i) q.e.noteOn (40 + i * 5, 0.8f); q.run (0.3); double s = 9; for (int go = 0; go < 4; ++go) { const double t = worked(); q.run (1); s = std::min (s, worked() - t); } check (s < (fine ? 0.75 : 0.38), "%-9s eight notes, steps %s: %4.1f%% of one core, %.2f rounds", read (deckText (b)).title.c_str(), fine ? "fine  " : "normal", s * 100, q.e.seen.rounds.load());
     }
@@ -184,8 +185,8 @@ static void wild()
     int smoke = 0, bad = 0, quiet = 0; double peak = 0; const int rounds = 90;
     for (int i = 0; i < rounds; ++i)
     {
-        Values v; for (size_t p = 0; p < v.size(); ++p) { v[p] = lo[p] + (hi[p] - lo[p]) * u (g); } v[BoardP] = (float) (i % 5); for (Param p : { WaveA, WaveB, Mode, LfoWave, LfoSync, PedalP, EchoTime, Sync, Quality, SemiB, Octave, BendRange }) v[(size_t) p] = std::round (v[(size_t) p]); v[AttackA] = 0.01f; v[Volume] = 0;
-        auto deck = read (deckText (i % 5)); std::string s; for (int k = 0; k < 4; ++k) { const auto a = deck.nodes[1 + g() % (deck.nodes.size() - 1)], b = deck.nodes[g() % deck.nodes.size()]; static const char* const what[] { "R", "R", "C", "D" }; static const char* const how[] { "100", "47k", "10n", "RED" }; const int w = (int) (g() % 4); s += "bend " + std::to_string (k + 1) + " " + what[w] + " " + a + " " + b + " " + how[w] + "\n"; } if (i % 3 == 0) s += "set C1 0.02\nset Rmix 40\n"; if (i % 4 == 0) s += "swap Q1 AC127\nswap Q2 2N3055\ncut R3\n";
+        Values v; for (size_t p = 0; p < v.size(); ++p) { v[p] = lo[p] + (hi[p] - lo[p]) * u (g); } v[BoardP] = (float) (i % kBoards); for (Param p : { WaveA, WaveB, Mode, LfoWave, LfoSync, PedalP, EchoTime, Sync, Quality, SemiB, Octave, BendRange }) v[(size_t) p] = std::round (v[(size_t) p]); v[AttackA] = 0.01f; v[Volume] = 0;
+        auto deck = read (deckText (i % kBoards)); std::string s; for (int k = 0; k < 4; ++k) { const auto a = deck.nodes[1 + g() % (deck.nodes.size() - 1)], b = deck.nodes[g() % deck.nodes.size()]; static const char* const what[] { "R", "R", "C", "D" }; static const char* const how[] { "100", "47k", "10n", "RED" }; const int w = (int) (g() % 4); s += "bend " + std::to_string (k + 1) + " " + what[w] + " " + a + " " + b + " " + how[w] + "\n"; } if (i % 3 == 0) s += "set C1 0.02\nset Rmix 40\n"; if (i % 4 == 0) s += "swap Q1 AC127\nswap Q2 2N3055\ncut R3\n";
         Rig q (v, s); for (int n : { 30, 52, 71 }) q.e.noteOn (n, 0.9f); q.run (0.35); for (size_t p = 0; p < v.size(); ++p) if (p != (size_t) BoardP && p != (size_t) Quality && p != (size_t) PedalP && p != (size_t) Mode) q.v[p] = std::clamp (q.v[p] + (u (g) - 0.5f) * 0.5f * (hi[p] - lo[p]), lo[p], hi[p]); for (Param p : { WaveA, WaveB, LfoWave, LfoSync, EchoTime, Sync, SemiB, Octave, BendRange }) q.v[(size_t) p] = std::round (q.v[(size_t) p]); q.run (0.35); for (int n : { 30, 52, 71 }) q.e.noteOff (n);
         double top = 0; bool ok = true; for (float x : q.l) { ok = ok && std::isfinite (x); top = std::max (top, (double) std::abs (x)); } bad += ! ok; smoke += q.e.seen.smoke.load() > 0; peak = std::max (peak, top); quiet += top < 1e-3;
     }
@@ -232,12 +233,27 @@ static void levels (int part, int of)
     }
 }
 
+static void rest()      // every circuit, in every corner of its knobs: it comes to rest somewhere sensible, and the first steps from there are solved
+{
+    std::vector<std::pair<std::string, std::string>> all; for (int b = 0; b < kBoards; ++b) all.push_back ({ aboutBoard (b).name, deckText (b) }); for (int i = 0; i < (int) presets().size(); ++i) if ((int) valuesOf (i)[BoardP] == kOwn) all.push_back ({ presets()[(size_t) i].name, ownText (presets()[(size_t) i].deck) }); for (int p = 1; p < kPedals; ++p) all.push_back ({ "pedal " + std::to_string (p), pedalText (p) });
+    for (const auto& [name, text] : all)
+    {
+        const auto k = std::make_shared<const Circuit> (read (text)); const auto t = tune (text); const double step = k->deck.clock > 0 ? std::min (k->deck.longest, 130.8 / 96000 / k->deck.clock) : 1.0 / 96000; double worst = 0, tail = 0; int stuck = 0, tried = 0; std::string where;
+        for (int c = 0; c < 48; ++c)
+        {
+            Batch b (k, 0); V vars[kVars], sig[kSigs]; for (auto& x : vars) x = 0.0; for (auto& x : sig) x = 0.0; vars[vRes] = c & 1; vars[vDrive] = (c >> 1) & 1; vars[vCut] = (c >> 2) & 1; vars[vShape] = (c >> 3) % 3 * 0.5; vars[vAmount] = c & 1; vars[vTone] = (c >> 1) & 1; const bool lit = c >= 24; for (int l = 0; l < 4; ++l) sig[sCut].set (l, t.works ? t.amps (lit ? 60.0 * std::pow (6.0, l) : 1000.0) : 1e-5);
+            sig[sOne] = sig[sSupply] = 1.0; sig[sAmp] = lit ? 0.5 : 0.0; b.setStep (step); b.refresh (vars, World {}, nullptr); b.settle (sig); ++tried; double most = 0; for (size_t i = 1; i < k->deck.nodes.size(); ++i) most = std::max (most, largest (vabs (b.node ((int) i)))); if (! (most <= 1e6)) most = 1e9; if (most > worst) { worst = most; where = "corner " + std::to_string (c); }
+            const int had = b.troubled; for (int i = 0; i < 200; ++i) b.step (sig); stuck += b.troubled - had; const double y = largest (vabs (b.out())); tail = std::max (tail, std::isfinite (y) ? y : 1e9);
+        }
+        check (worst < 1300 && stuck == 0 && tail < 500, "%-18s rests in all %d corners, nothing above %.0f V%s%s, %d steps unsolved after it", name.c_str(), tried, worst, worst < 1300 ? "" : " at ", worst < 1300 ? "" : where.c_str(), stuck);
+    }
+}
 int main (int argc, char** argv)
 {
     noTinyNumbers(); std::vector<std::string> want (argv + 1, argv + argc); const auto has = [&] (const char* w) { return want.empty() || std::find (want.begin(), want.end(), w) != want.end(); };
     if (! want.empty() && want[0] == "levels") { levels (want.size() > 1 ? std::stoi (want[1]) : 0, want.size() > 2 ? std::stoi (want[2]) : 1); return fails ? 1 : 0; }
     if (! want.empty() && want[0] == "takes") { takes (want.size() > 1 ? std::stoi (want[1]) : 0, want.size() > 2 ? std::stoi (want[2]) : 1, want.size() > 3 ? want[3] : "", want.size() > 4 ? std::stod (want[4]) : -1); return 0; }
     if (want.size() > 1 && want[0] == "demo") { const int part = want.size() > 2 ? std::stoi (want[2]) : 0, of = want.size() > 3 ? std::stoi (want[3]) : 1; for (int i = part; i < (int) presets().size(); i += of) { Rig q (i); q.play (presets()[(size_t) i].phrase, 16); q.run (2.5); char name[300]; std::snprintf (name, sizeof name, "%s/%02d %s.wav", want[1].c_str(), i + 1, presets()[(size_t) i].name); writeWav (name, q.l, q.r, 48000); } return 0; }
-    if (has ("sums")) sums(); if (has ("tuning")) tuning(); if (has ("clean")) clean(); if (has ("bends")) bends(); if (has ("wild")) wild(); if (has ("speed")) speed();
+    if (has ("sums")) sums(); if (has ("tuning")) tuning(); if (has ("clean")) clean(); if (has ("bends")) bends(); if (has ("rest")) rest(); if (has ("wild")) wild(); if (has ("speed")) speed();
     std::printf (fails == 0 ? "All good\n" : "%d failed\n", fails); return fails == 0 ? 0 : 1;
 }

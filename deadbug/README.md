@@ -34,7 +34,7 @@ A change to one of the built-in boards becomes your own board, so the built-in o
 
 ## The bin
 
-70 parts: 22 bipolar transistors (silicon and germanium), 15 field-effect transistors, 10 diodes, 6 LEDs, 8 valves and 9 op-amps. Their numbers are typical ones; [NOTICE](../NOTICE.md) says where they are from.
+74 parts: 22 bipolar transistors (silicon and germanium), 15 field-effect transistors, 10 diodes, 6 LEDs, 8 valves, 9 op-amps, 3 amplifiers with a throttle (OTAs) and one that compares currents. Their numbers are typical ones; [NOTICE](../NOTICE.md) says where they are from.
 
 ## The boards
 
@@ -46,6 +46,21 @@ A change to one of the built-in boards becomes your own board, so the built-in o
 | Hothouse | The ladder built from radio valves on twelve hundred volts. As far as I know nobody has made one, and nobody should at home |
 | Unrest | Chua's circuit, made in 1983 to be unpredictable. Cutoff takes it from a clear tone through octaves below it into chaos. Look at the scope as a **loop** |
 | Your own | Text. Press **Circuit text**, change a number, **Power on**. Or drop in a `.cir` file |
+
+Under **Real synths** are eight more, after circuits out of real instruments. Each has a name of its own with the real one beside it, in this list and in the list of sounds:
+
+| Board | After | What it is |
+|---|---|---|
+| Howl | KORG MS-20 filter, later version | Two transconductance amplifiers and six diodes that hold the howl back |
+| Rasp | KORG MS-20 filter, first version | Two transistors that stand in as resistors. Its knob goes from low through a notch to high |
+| Silk | ARP 4072 filter, 2600 and Odyssey | Four stages that work with currents instead of voltages |
+| Tide | Roland's four-stage filters | Four transconductance amplifiers with a buffer each |
+| Frostbite | Formanta Polivoks filter | Two op-amps so slow that they are the filter themselves |
+| Prism | Steiner-Parker Synthacon filter | Two strings of diodes with three ways in: low, middle or high |
+| Briefcase | EMS VCS3 and Synthi filter | A ladder of diodes where every rung leans on the next |
+| Quake | Roland TR-808 bass drum | No oscillator: a click hits a filter that is always about to sing, and the key says how high |
+
+They follow the filter, not the whole synth: the oscillators, the mixer and the amplifier are Deadbug's. Their makers have nothing to do with them. [NOTICE](../NOTICE.md) says where every circuit comes from.
 
 Behind them is one of four pedals, solved the same way: a germanium fuzz, a green overdrive, a valve stage and a four-stage phaser.
 
@@ -62,7 +77,7 @@ ordinary sound code. The blue epoxy bricks on the bench are ideal amplifiers: th
 
 If a circuit blows up it is replaced with a fresh one, and the window counts them.
 
-It needs a processor with AVX2 (made since about 2014). On an i7-9700K eight notes cost about 12 to 22% of one core, depending on the board. From the fifth voice on, a second core takes half of the work.
+It needs a processor with AVX2 (made since about 2014). On an i7-9700K eight notes cost about 12 to 33% of one core, depending on the board. From the fifth voice on, a second core takes half of the work.
 **Steps: Fine** is cleaner at the very top and costs nearly twice that.
 
 ## Writing a circuit
@@ -78,6 +93,8 @@ Q1   c b e    2N3904              a transistor: collector, base, emitter
 J1   d g s    J201                a field-effect transistor (M1 the same)
 X1   p g k    12AX7               a valve: plate, grid, cathode
 X2   in+ in- v+ v- out  TL072     an op-amp
+X3   in+ in- control v+ v- out  LM13700    one with a throttle: the current into control says how strongly it pushes
+X4   in+ in- v+ v- out  LM3900    one that compares currents
 E1   out 0  a b  10               ten times the voltage from a to b   (LIM= RO=)
 G1   0 out  a b  1m               the same, but a current comes out
 V1   vcc 0  12                    a voltage; I1 is a current
@@ -90,6 +107,7 @@ V1   vcc 0  12                    a voltage; I1 is a current
 - **`.out p n 0.25`** is where the sound comes out: between those two joints, a quarter as strong.
 - **`.sense A joint`** makes that joint pitch: one volt is an octave. Also `B` and `CUT`. **`.tap Gout`** is the part whose lead **Listen here** moves.
 - **`.tune 0.05u 1.2m`** says which currents `CUT` may carry. Deadbug tries them out and finds the one for each cutoff. Without it: 0.05u to 2m.
+- **`.clock 62 30u`** makes the whole circuit run faster or slower with the key. As written it goes round 62 times a second, and no step is longer than 30u.
 - **`.knob "Name" what it does`** names the Shape knob. `.model`, `.param` and `.subckt` work as in SPICE. `.tran` and the like are left out.
 - **`;@ 40 20 1`** after a part puts it at that place on the bench (113 wide, 56 high), turned a quarter.
 
@@ -97,7 +115,7 @@ A mistake is answered with the line it is in and what is wrong with it. The boar
 
 ## Sounds
 
-33 of them, each about as loud as the others. Yours are saved in Documents/Rosin family/Deadbug presets.
+49 of them, each about as loud as the others. Yours are saved in Documents/Rosin family/Deadbug presets.
 Everything was tuned by measuring, not by listening. Ears outrank the numbers.
 
 ## Build and check
@@ -114,5 +132,5 @@ Mac, with Xcode's free command line tools and CMake (VST3, AU and a program of i
 cmake -S plugin -B plugin/build && cmake --build plugin/build --parallel
 ```
 
-`RenderTest` checks the solver and the engine (`sums tuning clean bends wild speed`), `SpiceCheck` lays every circuit next to ngspice (`SpiceCheck ngspice <ngspice_con.exe> <work folder>`, or `bin` for every part in the bin), and `ShotTest` the plugin and its window
-(`playing storm jumps saving bench drawing hands text window pictures sheets`). Both are built with `cmake --build plugin\build --config Release --target RenderTest` (or `ShotTest`).
+`RenderTest` checks the solver and the engine (`sums tuning clean bends rest wild speed`), `SpiceCheck` lays every circuit next to ngspice (`SpiceCheck ngspice <ngspice_con.exe> <work folder>`, or `bin` for every part in the bin), and `ShotTest` the plugin and its window
+(`playing storm jumps saving bench drawing hands text window pictures sheets boards`). Both are built with `cmake --build plugin\build --config Release --target RenderTest` (or `ShotTest`).

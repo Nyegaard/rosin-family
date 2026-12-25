@@ -144,6 +144,8 @@ Plan plan (const std::string& text, const spice::Edits& edits)
                 if (valve) put (it, part, { { { 0, -4 }, Up }, { { -4, 0 }, Left }, { { 0, 4 }, Down } }, { -6, -6, 6, 6 }, shortened (q.model, 9)); else put (it, part, { { { 1, over ? 3 : -3 }, over ? Down : Up }, { { -3, 0 }, Left }, { { 1, over ? -3 : 3 }, over ? Up : Down } }, { -5, -5, 5, 5 }, shortened (q.model, 9)); break;
             }
             case 'U': part.role = Role::Chip; pin (0, 5, "out"); pin (1, 1, "+"); pin (2, 2, "-"); pin (3, 3, "supply +"); pin (4, 4, "supply -"); put (it, part, { { { 5, 0 }, Right }, { { -5, -2 }, Left }, { { -5, 2 }, Left }, { { -1, -4 }, Up }, { { -1, 4 }, Down } }, { -8, -7, 8, 7 }, shortened (q.model, 9)); break;
+            case 'O': part.role = Role::Chip; pin (0, 6, "out"); pin (1, 1, "+"); pin (2, 2, "-"); pin (3, 3, "control"); pin (4, 5, "supply -"); pin (5, 4, "supply +"); put (it, part, { { { 5, 0 }, Right }, { { -5, -2 }, Left }, { { -5, 2 }, Left }, { { 1, 4 }, Down }, { { -2, 4 }, Down }, { { -1, -4 }, Up } }, { -8, -7, 8, 7 }, shortened (q.model, 9)); break;
+            case 'N': part.role = Role::Chip; pin (0, 5, "out"); pin (1, 1, "+"); pin (2, 2, "-"); pin (3, 4, "supply -"); pin (4, 3, "supply +"); put (it, part, { { { 5, 0 }, Right }, { { -5, -2 }, Left }, { { -5, 2 }, Left }, { { -1, 4 }, Down }, { { -1, -4 }, Up } }, { -8, -7, 8, 7 }, shortened (q.model, 9)); break;
             case 'E': case 'G':
             {
                 part.role = Role::Chip; const bool volts = q.kind == 'E', far = volts ? q.n[1] == 0 : q.n[0] == 0, near = volts ? q.n[0] == 0 : q.n[1] == 0; std::vector<Lead> leads; bool flipped = false;      // current goes in at the first joint and out at the second, so for a G they change places
@@ -296,7 +298,7 @@ std::string rail (const Deck& d, bool negative)
 }
 std::string newLine (const Deck& d, const std::string& kind, const std::string& value, const std::vector<std::string>& n, std::string* name)
 {
-    static const std::map<std::string, std::string> letters { { "NPN", "Q" }, { "PNP", "Q" }, { "NJF", "J" }, { "PJF", "J" }, { "NMOS", "M" }, { "PMOS", "M" }, { "TRIODE", "X" }, { "OPAMP", "X" }, { "D", "D" } }; const auto l = letters.find (kind); const auto start = l != letters.end() ? l->second : kind.substr (0, 1); const auto called = freshName (d, start); if (name != nullptr) *name = called; std::string s = called;
-    std::vector<std::string> order = n; if (kind == "OPAMP" && n.size() == 5) order = { n[1], n[2], n[3], n[4], n[0] }; if ((kind == "NMOS" || kind == "PMOS") && n.size() == 3) order.push_back (n[2]); for (const auto& x : order) s += " " + x; s += " " + value; if (kind == "E") s += " LIM=9"; return s;
+    static const std::map<std::string, std::string> letters { { "NPN", "Q" }, { "PNP", "Q" }, { "NJF", "J" }, { "PJF", "J" }, { "NMOS", "M" }, { "PMOS", "M" }, { "TRIODE", "X" }, { "OPAMP", "X" }, { "OTA", "X" }, { "NORTON", "X" }, { "D", "D" } }; const auto l = letters.find (kind); const auto start = l != letters.end() ? l->second : kind.substr (0, 1); const auto called = freshName (d, start); if (name != nullptr) *name = called; std::string s = called;
+    std::vector<std::string> order = n; if (kind == "OPAMP" && n.size() == 5) order = { n[1], n[2], n[3], n[4], n[0] }; if (kind == "OTA" && n.size() == 6) order = { n[1], n[2], n[3], n[5], n[4], n[0] }; if (kind == "NORTON" && n.size() == 5) order = { n[1], n[2], n[4], n[3], n[0] }; if ((kind == "NMOS" || kind == "PMOS") && n.size() == 3) order.push_back (n[2]); for (const auto& x : order) s += " " + x; s += " " + value; if (kind == "E") s += " LIM=9"; return s;
 }
 } // namespace schema

@@ -80,7 +80,7 @@ Drawing together (std::vector<Drawing>, int width);                             
 Drawing settle (const std::vector<Part>&, const std::vector<Net>&, const Drawing& kept, const std::set<int>* only = nullptr);
 
 // Ours too: a part with a pin so hemmed in that its sign has to lie on something, or -1. It wants to be moved a little, see room(), and "away" is the way that helps.
-int cramped (const std::vector<Part>&, const std::vector<Net>&, const Drawing&, Pt& away);
+int cramped (const std::vector<Part>&, const std::vector<Net>&, const Drawing&, Pt& away, int* under = nullptr);
 // Takes away the wires that lead to this part (up to the next junction or pin), so it can move
 void unhook (Drawing&, const std::vector<Part>&, const std::vector<Net>&, int part);
 // The free place nearest to where it was put down

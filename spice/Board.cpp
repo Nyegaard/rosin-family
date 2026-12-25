@@ -39,6 +39,8 @@ static constexpr double kGmin = 1e-12, kStiff = 10.0;       // SPICE's own small
 // ================================================================== the circuit
 Circuit::Circuit (Deck d) : deck (std::move (d)) { if (ok()) arrange(); }
 
+// how many of its nodes a part pulls at. An amplifier only looks at a supply it doesn't share a current with
+static size_t touching (const Part& p) { return p.kind == 'U' ? 3 : p.kind == 'O' ? 5 : p.kind == 'N' ? 4 : p.n.size(); }
 Pins Circuit::pins (const Part& p) const
 {
     Pins q; q.n = (int) std::min<size_t> (5, p.n.size());
@@ -60,12 +62,12 @@ void Circuit::arrange()
     }
     // which of the rest touch something bent
     std::vector<char> bent ((size_t) nodes, 0);
-    for (const auto& p : deck.parts) { const bool curved = p.kind == 'D' || p.kind == 'Q' || p.kind == 'J' || p.kind == 'M' || p.kind == 'T' || p.kind == 'U' || (p.kind == 'E' && p.lim > 0) || (p.kind == 'G' && p.lim > 0); if (curved) for (size_t k = 0; k < p.n.size() && ! (p.kind == 'U' && k > 2); ++k) bent[(size_t) p.n[k]] = 1; }
+    for (const auto& p : deck.parts) { const bool curved = p.kind == 'D' || p.kind == 'Q' || p.kind == 'J' || p.kind == 'M' || p.kind == 'T' || p.kind == 'U' || p.kind == 'O' || p.kind == 'N' || (p.kind == 'E' && p.lim > 0) || (p.kind == 'G' && p.lim > 0); if (curved) for (size_t k = 0; k < touching (p); ++k) bent[(size_t) p.n[k]] = 1; }
 
     // who is whose neighbour
     std::vector<std::set<int>> next ((size_t) nodes);
     const auto join = [&] (int a, int b) { if (a != b && slot[(size_t) a] < 0 && slot[(size_t) b] < 0) { next[(size_t) a].insert (b); next[(size_t) b].insert (a); } };
-    for (const auto& p : deck.parts) { const size_t m = p.kind == 'U' ? 3 : p.n.size(); if (p.kind != 'I') for (size_t i = 0; i < m; ++i) for (size_t j = i + 1; j < m; ++j) join (p.n[i], p.n[j]); }
+    for (const auto& p : deck.parts) { const size_t m = touching (p); if (p.kind != 'I') for (size_t i = 0; i < m; ++i) for (size_t j = i + 1; j < m; ++j) join (p.n[i], p.n[j]); }
 
     // the order: straight nodes first, and always the one with the fewest neighbours left, so that little fills in
     std::vector<int> order; auto graph = next; std::vector<char> done ((size_t) nodes, 0);
@@ -117,7 +119,7 @@ void Circuit::arrange()
             case 'I': currents.push_back ({ (int) i, row (a), row (b), -1 }); break;
             case 'E': { linears.push_back ({ 'E', (int) i, a, b, nVals, p.lim > 0 ? -1 : nVals + 1 }); between (a, b, nVals++); if (p.lim <= 0) { put (a, s (2), nVals, -1); put (a, s (3), nVals, 1); put (b, s (2), nVals, 1); put (b, s (3), nVals, -1); ++nVals; } break; }
             case 'G': if (p.lim <= 0) { linears.push_back ({ 'G', (int) i, a, b, nVals, -1 }); put (a, s (2), nVals, 1); put (a, s (3), nVals, -1); put (b, s (2), nVals, -1); put (b, s (3), nVals, 1); ++nVals; } break;
-            case 'U': linears.push_back ({ 'U', (int) i, a, 0, nVals, -1 }); between (a, 0, nVals++); break;
+            case 'U': case 'N': linears.push_back ({ 'U', (int) i, a, 0, nVals, -1 }); between (a, 0, nVals++); break;
             case 'Q': inside (b, s (2), m->get ("CJE", 0)); inside (b, a, m->get ("CJC", 0)); break;
             case 'D': inside (a, b, m->get ("CJO", 0)); break;
             case 'J': case 'M': inside (b, s (2), m->get ("CGS", 0)); inside (b, a, m->get ("CGD", 0)); break;
@@ -146,6 +148,8 @@ Batch::Batch (std::shared_ptr<const Circuit> circ, int firstLane) : c (std::move
         else if (p.kind == 'J' || p.kind == 'M') { Fet f {}; f.p = pins; f.part = id; f.junction = p.kind == 'J'; f.gs = f.gd = zero; fets.push_back (f); }
         else if (p.kind == 'T') { Triode t {}; t.p = pins; t.part = id; t.pk = t.gk = zero; triodes.push_back (t); }
         else if (p.kind == 'U') { Opamp u {}; u.p = pins; u.part = id; u.x = u.d0 = u.d = zero; opamps.push_back (u); most = std::max (most, 30); }
+        else if (p.kind == 'O') { Ota o {}; o.p = pins; o.part = id; o.top = c->slot[(size_t) p.n[5]]; o.d = o.b = o.y = o.near = zero; o.hi = 1.0; o.lo = -1.0; otas.push_back (o); most = std::max (most, 30); }
+        else if (p.kind == 'N') { Norton o {}; o.p = pins; o.part = id; o.top = c->slot[(size_t) p.n[4]]; o.x = o.vp = o.vn = zero; nortons.push_back (o); most = std::max (most, 30); }
         else if ((p.kind == 'E' || p.kind == 'G') && p.lim > 0) { Limited l {}; l.p = pins; l.part = id; l.lim = p.lim; l.go = p.kind == 'E' ? 1 / p.ro : -1; l.d = zero; limits.push_back (l); }
     }
 }
@@ -161,6 +165,9 @@ void Batch::devices (const World& w)
     for (auto& f : fets) { const auto& p = c->deck.parts[(size_t) f.part]; const auto& m = *c->deck.model (p.model); f.s = m.type == "PJF" || m.type == "PMOS" ? -1 : 1; const double vto = m.get ("VTO", f.junction ? -2 : 1); f.vto = off (z1, f.part, 0.06) * (f.junction ? -std::abs (vto) : (m.type == "PMOS" ? -vto : vto)); f.beta = off (z2, f.part, 0.1) * (f.junction ? m.get ("BETA", 1e-4) : 0.5 * m.get ("KP", 2e-5) * m.get ("W", 1) / m.get ("L", 1)) * std::pow (r, -1.5) * (double) scaleNow[(size_t) f.part]; f.lambda = m.get ("LAMBDA", 0); f.is = isAt (m, 1e-14, 1); f.vt = vt; f.a = 1 / vt; f.crit = f.vt * vlog (f.vt / (f.is * 1.41421356)); }
     for (auto& t : triodes) { const auto& m = *c->deck.model (c->deck.parts[(size_t) t.part].model); t.mu = off (z1, t.part, 0.04) * m.get ("MU", 100); t.kg = off (z2, t.part, 0.08) * m.get ("KG1", 1060) / (double) scaleNow[(size_t) t.part]; t.ex = m.get ("EX", 1.4); t.kp = m.get ("KP", 600); t.kvb = m.get ("KVB", 300); t.rgi = 1 / m.get ("RGI", 2000); t.mu1 = 1.0 / t.mu; t.kg2 = 2.0 / t.kg; t.kp1 = 1.0 / t.kp; }
     for (auto& u : opamps) { const auto& m = *c->deck.model (c->deck.parts[(size_t) u.part].model); u.w = 6.283185307 * m.get ("GBW", 3e6); u.go = 1 / m.get ("RO", 100); u.head = m.get ("HEAD", 1.5); u.slew = m.get ("SLEW", 0); }
+    // an input pair is never quite even: a millivolt or so, and a few per cent between what goes into the bias pin and what comes out
+    for (auto& o : otas) { const auto& m = *c->deck.model (c->deck.parts[(size_t) o.part].model); const double n = m.get ("N", 2); o.head = m.get ("HEAD", 0.5); o.vt = n * vt; o.a = 1 / o.vt; o.k = 0.5 / vt; o.is = isAt (m, 6e-15, 1); o.off = z1[(size_t) o.part] * (4e-4 * tol); o.ratio = off (z2, o.part, 0.02) * (double) scaleNow[(size_t) o.part]; o.crit = o.vt * vlog (o.vt / (o.is * 1.41421356)); }
+    for (auto& o : nortons) { const auto& m = *c->deck.model (c->deck.parts[(size_t) o.part].model); o.head = m.get ("HEAD", 0.8); o.low = m.get ("LOW", 0.1); o.go = 1 / m.get ("RO", 100); o.bf = m.get ("BF", 80); o.iq = m.get ("IQ", 2e-6); o.c = m.get ("C", 4e-12) / (double) scaleNow[(size_t) o.part]; o.vt = vt; o.a = 1 / vt; o.leak = o.iq / vt / m.get ("GAIN", 2800); o.is = off (z1, o.part, 0.15) * isAt (m, 1e-14, 1); o.ratio = off (z2, o.part, 0.02); o.crit = vt * vlog (vt / (o.is * 1.41421356)); }
 }
 
 void Batch::setStep (V seconds) { if (bits (gt (vabs (seconds - h), h * 1e-9)) != 0) { h = seconds; newStep = true; } }
@@ -277,11 +284,30 @@ template <class T> static SPICE_INLINE void valveCurve (const Valve<T>& t, T pk,
 }
 SPICE_INLINE void Batch::curve (const Triode& t, V pk, V gk, V& ip, V& gp, V& gg, V& ig, V& ggg) { valveCurve<V> ({ 1.0 / t.mu, t.ex, 2.0 / t.kg, t.kp, 1.0 / t.kp, t.kvb, t.rgi }, pk, gk, ip, gp, gg, ig, ggg); }
 
+// what comes out: the bias current, shared between up and down by the two inputs. Each half stops flowing as the output comes near its supply,
+// and past it that half is a transistor wide open: a small resistor that pulls it back
+SPICE_INLINE void Batch::curve (const Ota& o, V d, V b, V y, V near, V& i, V& gd, V& gb, V& gy, V& ib, V& gib)
+{
+    const V e = o.is * vexp (b * o.a); ib = e - o.is + b * kGmin; gib = fma (e, o.a, kGmin); V st; const V t = vtanh ((d + o.off) * o.k, st), up = 0.5 + 0.5 * t, down = 0.5 - 0.5 * t, I = o.ratio * ib;
+    if (bits (near) == 0) { i = I * t; gd = I * o.k * st; gb = o.ratio * gib * t; gy = 0.0; return; }
+    V su, sd; const V u = (o.hi - y) * 5.0, w = (y - o.lo) * 5.0; V U = vtanh (u, su), D = vtanh (w, sd); const V over = lt (u, 0.0), under = lt (w, 0.0); U = sel (over, u, U); su = sel (over, 1.0, su); D = sel (under, w, D); sd = sel (under, 1.0, sd); const V k = up * U - down * D; i = I * k; gd = I * o.k * st * 0.5 * (U + D); gb = o.ratio * gib * k; gy = I * -5.0 * (up * su + down * sd);
+}
+// ip into the + input, im what its mirror takes out of the - input, in the base current that is left
+SPICE_INLINE void Batch::curve (const Norton& o, V vp, V vn, V& ip, V& gp, V& im, V& gmp, V& gmn, V& in, V& gn)
+{
+    const V p = o.is * vexp (vp * o.a), q = vexp (vn * o.a), low = lt (q, 0.5), open = sel (low, -1.0, 1.0 - 1.0 / vmax (q, 0.5)), one = o.is * (1 / o.bf);
+    ip = p - o.is + vp * kGmin; gp = fma (p, o.a, kGmin); im = o.ratio * p * open; gmp = im * o.a; gmn = sel (low, 0.0, o.ratio * p * o.a / vmax (q, 0.5)) + kGmin; in = one * (q - 1.0) + vn * kGmin; gn = fma (one * q, o.a, kGmin);
+}
+
 struct Hot { V* __restrict w; V* __restrict b; const V* __restrict v; };       // the matrix, the right-hand side, the voltages: a vector's own pointer would be read again after every store
 static SPICE_INLINE void put (const Hot& hot, const Pins& p, int r, int col, V g)
 {
     const int at = p.pos[r][col]; if (at >= 0) hot.w[at] += g; else if (p.slot[col] > 0) hot.b[p.row[r]] -= g * hot.v[p.slot[col]];
 }
+
+// out where a tanh is flat a line points nowhere: from its live part it may go a few steps at a time, unless it stays out there on the same side. unit: how much of x is one step of the tanh
+static SPICE_INLINE V outThere (V a, V b, V unit) { return gt (vmax (vmin (a, b), -vmax (a, b)), unit * 4.0); }
+static SPICE_INLINE V walk (V x, V was, V unit) { const V far = unit * 4.0, from = clampv (was, -far, far), most = unit * 3.0; return sel (outThere (x, was, unit), x, clampv (x, from - most, from + most)); }
 
 // ------------------------------------------------------------------ one round: every curve replaced by a line through where it is
 void Batch::load()
@@ -347,8 +373,8 @@ void Batch::load()
     if (n < triodes.size()) { auto& t = triodes[n]; cathode (t); V ip, gp, gg, ig, ggg; curve (t, t.pk, t.gk, ip, gp, gg, ig, ggg); valve (t, ip, gp, gg, ig, ggg); }
     for (auto& u : opamps)
     {
-        V d = at (u.p, 1) - at (u.p, 2), slope = 1.0; if (ease) d = (d + u.d) * 0.5; V eff = d; if (u.slew > 0) { const V m = u.slew / u.w; eff = m * vtanh (d / m, slope); } u.d = d;
-        V bend; const V x = u.hist + u.gain * eff, y = u.mid + u.swing * vtanh ((x - u.mid) / u.swing, bend), g = u.gain * slope * bend * u.go;      // out = y
+        V d = at (u.p, 1) - at (u.p, 2), slope = 1.0; { const V zero = (u.mid - u.hist) * u.per; d = walk (d - zero, u.d - zero, u.swing * u.per) + zero; } if (u.slew > 0) d = walk (d, u.d, u.slew / u.w); if (ease) d = (d + u.d) * 0.5; V eff = d; if (u.slew > 0) { const V m = u.slew / u.w; eff = m * vtanh (d / m, slope); } u.d = d;
+        V bend; const V x = u.hist + u.gain * eff, y = u.mid + u.swing * vtanh ((x - u.mid) / u.swing, bend), least = theta < 1 ? V (0.02) : vmin (u.per * 0.5, 0.02), g = u.gain * slope * vmax (bend, least) * u.go; u.live = vmax (slope * bend, least);      // out = y. At a rail the line keeps a little slope, to find the way back; while looking for rest, where a step lasts seconds, so little that an op-amp feeding itself doesn't run away
         if (u.p.row[0] >= 0) { put (hot, u.p, 0, 1, -g); put (hot, u.p, 0, 2, g); rb[u.p.row[0]] += y * u.go - g * d; }
     }
     for (auto& l : limits)
@@ -356,6 +382,24 @@ void Batch::load()
         const V d = at (l.p, 2) - at (l.p, 3), k = l.go > 0 ? l.go : -1.0; l.d = d; V slope; const V y = l.lim * vtanh (l.gain * d / l.lim, slope), g = l.gain * slope * k, r = y * k - g * d;      // for a G the current leaves at pin 0
         if (l.p.row[0] >= 0) { put (hot, l.p, 0, 2, -g); put (hot, l.p, 0, 3, g); rb[l.p.row[0]] += r; }
         if (l.p.row[1] >= 0) { put (hot, l.p, 1, 2, g); put (hot, l.p, 1, 3, -g); rb[l.p.row[1]] -= r; }
+    }
+    for (auto& o : otas)
+    {
+        const auto& p = o.p; V d = at (p, 1) - at (p, 2); d = walk (d, o.d, 1 / o.k); if (ease) d = (d + o.d) * 0.5; o.d = d; o.b = tame (at (p, 3) - at (p, 4), o.b, o.vt, o.crit); o.y = at (p, 0); o.near = gt (vmax (o.y - o.hi, o.lo - o.y), -1.6);
+        V i, gd, gb, gy, ib, gib; curve (o, d, o.b, o.y, o.near, i, gd, gb, gy, ib, gib);
+        if (p.row[0] >= 0) { put (hot, p, 0, 1, -gd); put (hot, p, 0, 2, gd); put (hot, p, 0, 3, -gb); put (hot, p, 0, 4, gb); put (hot, p, 0, 0, -gy); rb[p.row[0]] += i - gd * d - gb * o.b - gy * o.y; }
+        const V r = ib - gib * o.b; if (p.row[3] >= 0) { put (hot, p, 3, 3, gib); put (hot, p, 3, 4, -gib); rb[p.row[3]] -= r; } if (p.row[4] >= 0) { put (hot, p, 4, 4, gib); put (hot, p, 4, 3, -gib); rb[p.row[4]] += r; }
+    }
+    for (auto& o : nortons)
+    {
+        const auto& p = o.p; const V k = at (p, 3); o.vp = tame (at (p, 1) - k, o.vp, o.vt, o.crit); V neg = tame (at (p, 2) - k, o.vn, o.vt, o.crit); neg = sel (lt ((neg - o.edge) * (o.vn - o.edge), 0.0), o.edge, neg); if (ease) neg = (neg + o.vn) * 0.5; o.vn = neg;
+        V ip, gp, im, gmp, gmn, in, gn; curve (o, o.vp, neg, ip, gp, im, gmp, gmn, in, gn);
+        V bend; const V x = o.hist + o.gain * (o.iq - o.bf * in), y = o.mid + o.swing * vtanh ((x - o.mid) / o.swing, bend), g = o.gain * o.bf * vmin (gn, o.gmost) * vmax (bend, 0.02) * o.go;      // more into - and the output falls. At its supply it doesn't, but the line keeps a little slope so that the next round finds the way back, and stops at the edge between the two
+        if (p.row[0] >= 0) { put (hot, p, 0, 2, g); put (hot, p, 0, 3, -g); rb[p.row[0]] += y * o.go + g * neg; }
+        const V r1 = ip - gp * o.vp, gnn = gn + gmn, r2 = in + im - gmp * o.vp - gnn * neg;
+        if (p.row[1] >= 0) { put (hot, p, 1, 1, gp); put (hot, p, 1, 3, -gp); rb[p.row[1]] -= r1; }
+        if (p.row[2] >= 0) { put (hot, p, 2, 2, gnn); put (hot, p, 2, 1, gmp); put (hot, p, 2, 3, -(gnn + gmp)); rb[p.row[2]] -= r2; }
+        if (p.row[3] >= 0) { put (hot, p, 3, 3, gp + gnn + gmp); put (hot, p, 3, 1, -(gp + gmp)); put (hot, p, 3, 2, -gnn); rb[p.row[3]] += r1 + r2; }
     }
 }
 
@@ -367,8 +411,10 @@ double Batch::miss() const
     for (const auto& q : bjts) { const V s (q.s), b = at (q.p, 1); m = vmax (m, vabs (s * (b - at (q.p, 2)) - q.be)); const V bc = s * (b - at (q.p, 0)); m = vmax (m, sel (both (lt (bc * q.a, -20.0), lt (q.bc * q.a, -20.0)), vabs (bc - q.bc) * 0.02, vabs (bc - q.bc))); }
     for (const auto& f : fets) { const V s (f.s), g = at (f.p, 1); wide = vmax (wide, vabs (s * (g - at (f.p, 2)) - f.gs)); wide = vmax (wide, vabs (s * (g - at (f.p, 0)) - f.gd)); }
     for (const auto& t : triodes) { const V k = at (t.p, 2); wide = vmax (wide, vabs (at (t.p, 1) - k - t.gk)); wide = vmax (wide, vabs (at (t.p, 0) - k - t.pk) * 0.02); }
-    for (const auto& u : opamps) wide = vmax (wide, vabs (at (u.p, 1) - at (u.p, 2) - u.d) * vmin (u.gain, 1000.0) * 0.3);
+    for (const auto& u : opamps) wide = vmax (wide, vabs (at (u.p, 1) - at (u.p, 2) - u.d) * vmin (u.gain, 1000.0) * u.live * 0.3);
     for (const auto& l : limits) wide = vmax (wide, vabs (at (l.p, 2) - at (l.p, 3) - l.d) * vabs (l.gain) / l.lim);
+    for (const auto& o : otas) { { const V d = at (o.p, 1) - at (o.p, 2); m = vmax (m, vabs (d - o.d) * sel (outThere (d, o.d, 1 / o.k), 0.02, 1.0)); } m = vmax (m, vabs (at (o.p, 3) - at (o.p, 4) - o.b)); wide = vmax (wide, sel (o.near, vabs (at (o.p, 0) - o.y), 0.0)); }
+    for (const auto& o : nortons) { const V k = at (o.p, 3); m = vmax (m, vabs (at (o.p, 1) - k - o.vp)); m = vmax (m, vabs (at (o.p, 2) - k - o.vn) * 5.0); }
     return largest (vmax (m, wide * 0.3)) / close;
 }
 
@@ -389,7 +435,7 @@ int Batch::newton()
 #endif
     for (;;)
     {
-        ease = round >= 8 && c->deck.clock == 0; load(); SPICE_AT (clockLoad)
+        ease = round >= (c->deck.clock == 0 ? 8 : 20); load(); SPICE_AT (clockLoad)
         for (int k = S; k < N; ++k)
         {
             const auto& p = piv[k]; const V d = 1.0 / w[p.diag], bk = b[k]; inv[k] = d;
@@ -429,8 +475,10 @@ void Batch::step (const V* sig)
     {
         const V hi = volt[u.p.slot[3]] - u.head, lo = volt[u.p.slot[4]] + u.head; u.mid = (hi + lo) * 0.5; u.swing = vmax ((hi - lo) * 0.5, 0.05);
         V none; V eff = u.d0; if (u.slew > 0) { const V m = u.slew / u.w; eff = m * vtanh (u.d0 / m, none); }
-        u.gain = h * theta * u.w; u.hist = u.x + u.gain * back * eff;
+        u.gain = h * theta * u.w; u.per = 1.0 / u.gain; u.hist = u.x + u.gain * back * eff;
     }
+    for (auto& o : otas) { o.hi = volt[o.top] - o.head; o.lo = volt[o.p.slot[4]] + o.head; }
+    for (auto& o : nortons) { const V hi = volt[o.top] - o.head, lo = volt[o.p.slot[3]] + o.low; o.mid = (hi + lo) * 0.5; o.swing = vmax ((hi - lo) * 0.5, 0.05); const V g = h / o.c, k = 1.0 / (1.0 + g * o.leak); o.gain = g * k; o.hist = (o.x + g * o.leak * o.mid) * k; const V i = (o.iq + vmax (o.hist - o.mid + o.swing * 4.0, 0.0) / o.gain) / o.bf; o.edge = o.vt * vlog (i * o.bf / o.is + 1.0); o.gmost = i * o.a + kGmin; }      // Euler's way for its own small capacitor: the trapezoid would ring there, step after step, and every step would need a second round
     for (int k = 0; k < S; ++k) { const auto& p = piv[k]; const V bk = b[k]; for (const Row *q = row + p.first, *end = q + p.count; q != end; ++q) b[q->row] = fnma (g0[q->ik], bk, b[q->row]); }
 
     for (int k = K + S; k < K + N; ++k) { const V now = volt[k]; volt[k] = now + now - was[k]; was[k] = now; }      // most likely it goes on the way it went
@@ -440,7 +488,8 @@ void Batch::step (const V* sig)
     for (int k = S - 1; k >= 0; --k) { const auto& p = piv[k]; V y = b[k]; for (const Upper *u = upper + p.ufirst, *end = u + p.ucount; u != end; ++u) y = fnma (g0[u->pos], x[u->col], y); x[k] = y * D[(size_t) k]; }
     for (size_t i = 0; i < nCap; ++i) { const auto& k = cap[i]; const V now = volt[k.a] - volt[k.b]; capI[i] = fnma (capI[i], back, val[k.val] * (now - capV[i])); capV[i] = now; }
     for (size_t i = 0; i < nCoil; ++i) { const auto& k = c->coils[i]; const V now = volt[k.a] - volt[k.b]; li[i] += val[k.val] * (now + lv[i] * back); lv[i] = now; }
-    for (auto& u : opamps) { V none; const V d = volt[u.p.slot[1]] - volt[u.p.slot[2]]; V eff = d; if (u.slew > 0) { const V m = u.slew / u.w; eff = m * vtanh (d / m, none); } u.x = clampv (u.hist + u.gain * eff, u.mid - u.swing * 4.0, u.mid + u.swing * 4.0); u.d0 = d; }      // far enough beyond the rail that the rail is the same for long and short steps
+    for (auto& u : opamps) { V none; const V d = volt[u.p.slot[1]] - volt[u.p.slot[2]]; V eff = d; if (u.slew > 0) { const V m = u.slew / u.w; eff = m * vtanh (d / m, none); } u.x = clampv (u.hist + u.gain * eff, u.mid - u.swing * 4.0, u.mid + u.swing * 4.0); u.d0 = d; }
+    for (auto& o : nortons) { const V n = o.vn; const V in = o.is * (1 / o.bf) * (vexp (n * o.a) - 1.0) + n * kGmin; const V i = o.iq - o.bf * in; o.x = clampv (o.hist + o.gain * i, o.mid - o.swing * 4.0, o.mid + o.swing * 4.0); }      // far enough beyond the rail that the rail is the same for long and short steps
 }
 
 void Batch::settle (const V* sig)
@@ -463,6 +512,8 @@ void Batch::adopt (const Batch& o)
     for (auto& x : fets) if (const int j = match (x.part, o.fets); j >= 0) { x.gs = o.fets[(size_t) j].gs; x.gd = o.fets[(size_t) j].gd; }
     for (auto& x : triodes) if (const int j = match (x.part, o.triodes); j >= 0) { x.pk = o.triodes[(size_t) j].pk; x.gk = o.triodes[(size_t) j].gk; }
     for (auto& x : opamps) if (const int j = match (x.part, o.opamps); j >= 0) { x.x = o.opamps[(size_t) j].x; x.d0 = o.opamps[(size_t) j].d0; }
+    for (auto& x : otas) if (const int j = match (x.part, o.otas); j >= 0) { x.d = o.otas[(size_t) j].d; x.b = o.otas[(size_t) j].b; }
+    for (auto& x : nortons) if (const int j = match (x.part, o.nortons); j >= 0) { const auto& y = o.nortons[(size_t) j]; x.x = y.x; x.vp = y.vp; x.vn = y.vn; }
 }
 
 void Batch::restart (int lane, const Batch& o)
@@ -475,6 +526,8 @@ void Batch::restart (int lane, const Batch& o)
     for (size_t i = 0; i < fets.size(); ++i) { take (fets[i].gs, o.fets[i].gs); take (fets[i].gd, o.fets[i].gd); }
     for (size_t i = 0; i < triodes.size(); ++i) { take (triodes[i].pk, o.triodes[i].pk); take (triodes[i].gk, o.triodes[i].gk); }
     for (size_t i = 0; i < opamps.size(); ++i) { take (opamps[i].x, o.opamps[i].x); take (opamps[i].d0, o.opamps[i].d0); }
+    for (size_t i = 0; i < otas.size(); ++i) { take (otas[i].d, o.otas[i].d); take (otas[i].b, o.otas[i].b); }
+    for (size_t i = 0; i < nortons.size(); ++i) { auto& x = nortons[i]; const auto& y = o.nortons[i]; take (x.x, y.x); take (x.vp, y.vp); take (x.vn, y.vn); }
 }
 
 // ------------------------------------------------------------------ the picture of the filter: SPICE's .AC
@@ -499,6 +552,12 @@ void Batch::response (int lane, const double* weights, const double* hz, int cou
     for (const auto& t : triodes) { V ip, gp, gg, ig, ggg; const V k = v[(size_t) s (t.p, 2)]; curve (t, v[(size_t) s (t.p, 0)] - k, v[(size_t) s (t.p, 1)] - k, ip, gp, gg, ig, ggg); const int P = s (t.p, 0), g = s (t.p, 1), q = s (t.p, 2); add (G, P, P, L (gp)); add (G, P, g, L (gg)); add (G, P, q, -L (gp + gg)); add (G, g, g, L (ggg)); add (G, g, q, -L (ggg)); add (G, q, P, -L (gp)); add (G, q, g, -L (gg + ggg)); add (G, q, q, L (gp + gg + ggg)); }
     for (const auto& u : opamps) { V bend; vtanh ((u.x - u.mid) / u.swing, bend); const double g = L (u.w * bend) * u.go; add (Li, s (u.p, 0), s (u.p, 1), -g); add (Li, s (u.p, 0), s (u.p, 2), g); }
     for (const auto& l : limits) { V slope; const V d = v[(size_t) s (l.p, 2)] - v[(size_t) s (l.p, 3)]; vtanh (l.gain * d / l.lim, slope); const double g = L (l.gain * slope) * (l.go > 0 ? l.go : -1.0); add (G, s (l.p, 0), s (l.p, 2), -g); add (G, s (l.p, 0), s (l.p, 3), g); add (G, s (l.p, 1), s (l.p, 2), g); add (G, s (l.p, 1), s (l.p, 3), -g); }
+    for (const auto& o : otas) { const auto w = [&] (int k) { return v[(size_t) s (o.p, k)]; }; V i, gd, gb, gy, ib, gib; curve (o, w (1) - w (2), w (3) - w (4), w (0), V (1.0) - V (2.0), i, gd, gb, gy, ib, gib); const int Q = s (o.p, 0); add (G, Q, s (o.p, 1), -L (gd)); add (G, Q, s (o.p, 2), L (gd)); add (G, Q, s (o.p, 3), -L (gb)); add (G, Q, s (o.p, 4), L (gb)); add (G, Q, Q, -L (gy)); between (G, s (o.p, 3), s (o.p, 4), L (gib)); }
+    for (const auto& o : nortons)
+    {
+        const V k = v[(size_t) s (o.p, 3)]; V ip, gp, im, gmp, gmn, in, gn, bend; curve (o, v[(size_t) s (o.p, 1)] - k, v[(size_t) s (o.p, 2)] - k, ip, gp, im, gmp, gmn, in, gn); vtanh ((o.x - o.mid) / o.swing, bend); const double g = L (gn * bend) * o.bf * o.go / o.c;
+        const int P = s (o.p, 1), M2 = s (o.p, 2), E = s (o.p, 3); add (Li, s (o.p, 0), M2, g); add (Li, s (o.p, 0), E, -g); between (G, P, E, L (gp)); between (G, M2, E, L (gn + gmn)); add (G, M2, P, L (gmp)); add (G, M2, E, -L (gmp)); add (G, E, P, -L (gmp)); add (G, E, E, L (gmp));
+    }
 
     std::vector<C> A ((size_t) (N * N)), b ((size_t) N); const int P = c->slot[(size_t) std::max (0, c->deck.outP)], Q = c->slot[(size_t) std::max (0, c->deck.outN)];
     for (int f = 0; f < count; ++f)

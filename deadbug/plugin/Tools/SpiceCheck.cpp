@@ -25,7 +25,7 @@ struct Rig
     Rig (int which, const std::function<void (Values&)>& change, double close, int finer = 1) : preset (which), v (valuesOf (which))
     {
         if (change) change (v); e.finer = finer; e.prepare (sr, v); V k[kVars]; Engine::knobs (v, k); std::string why; const auto careful = [&] (Live& x, int n) { if (close > 0) for (int b = 0; b < n; ++b) { x.batch[b]->close = close; x.batch[b]->most = 60; } };
-        auto x = Live::make (v[BoardP] > 4.5f ? ownText (presets()[(size_t) which].deck) : deckText ((int) v[BoardP]), presets()[(size_t) which].solder, (int) v[BoardP], e.step (v), Engine::world (v), k, &why); if (x == nullptr) { std::printf ("%s\n", why.c_str()); return; } careful (*x, kBatches); live = x.get(); e.insert (std::move (x));
+        auto x = Live::make ((int) v[BoardP] == kOwn ? ownText (presets()[(size_t) which].deck) : deckText ((int) v[BoardP]), presets()[(size_t) which].solder, (int) v[BoardP], e.step (v), Engine::world (v), k, &why); if (x == nullptr) { std::printf ("%s\n", why.c_str()); return; } careful (*x, kBatches); live = x.get(); e.insert (std::move (x));
         if (v[PedalP] > 0.5f) { auto p = Live::make (pedalText ((int) v[PedalP]), "", 0, e.step (v), Engine::world (v), k, &why, 1); careful (*p, 1); pedal = p.get(); e.insertPedal (std::move (p), (int) v[PedalP]); }
     }
     void run (double seconds) { int n = (int) (seconds * sr); while (n > 0) { const int m = std::min (n, 256); const size_t at = l.size(); l.resize (at + (size_t) m); r.resize (at + (size_t) m); e.ready (v, clock); e.render (l.data() + at, r.data() + at, m, v, clock); clock.beat += m * clock.bpm / 60 / sr; n -= m; } }
@@ -68,7 +68,7 @@ static double saw (const Case& c, double t) { double y = 0; const int n = partia
 static void setVars (const Case& c, V* vars) { for (int i = 0; i < kVars; ++i) vars[i] = 0.0; vars[vAmount] = vars[vTone] = 0.5; for (auto& [k, x] : c.knob) vars[k] = x; }
 
 // the same circuit, part for part, the way ngspice wants it. charge: with the junctions' own capacitance, which the synth leaves out below 20 pF
-static std::string netlist (const Case& c, const std::string& data, bool charge, double most)
+static std::string netlist (const Case& c, const std::string& data, bool charge, double most, bool gently = false)
 {
     const Deck d = read (c.text); V vars[kVars]; setVars (c, vars); std::ostringstream o; o << "deadbug\n"; const auto n = [&] (int i) { return i == 0 ? std::string ("0") : "n" + std::to_string (i); }; std::map<std::string, bool> models; int id = 0;
     // the saw: a crowd of sines, so that both sides get a curve without corners
@@ -106,14 +106,28 @@ static std::string netlist (const Case& c, const std::string& data, bool charge,
                 o << "Bx" << i << " 0 x" << i << " I=" << (slew > 0 ? str (slew * 1e-6) + "*tanh(" + diff + "*" + str (w / slew) + ")" : str (w * 1e-6) + "*" + diff) << "\nCx" << i << "o x" << i << " 0 1u\nBl" << i << " x" << i << " 0 I=1e3*(max(v(x" << i << ")-" << mid << "-4*" << sw << ",0)+min(v(x" << i << ")-" << mid << "+4*" << sw << ",0))\n";
                 o << "By" << i << " y" << i << " 0 V=" << mid << "+" << sw << "*tanh((v(x" << i << ")-" << mid << ")/" << sw << ")\nRy" << i << " y" << i << " " << a << " " << str (m->get ("RO", 100)) << "\n"; break;
             }
+            case 'O':
+            {   // two exponentials in the bias pin, a tanh between the inputs, and each half gives in at its own supply
+                const double vt = 8.617333262e-5 * 300.15, is = m->get ("IS", 6e-15), nj = m->get ("N", 2), head = m->get ("HEAD", 0.5); const std::string t = "tanh((v(" + b + ")-v(" + q (2) + "))*" + str (0.5 / vt) + ")";
+                const auto half = [&] (const std::string& x) { return "(" + x + ">0 ? tanh(5*" + x + ") : 5*" + x + ")"; }; const std::string up = "(v(" + q (5) + ")-" + str (head) + "-v(" + a + "))", down = "(v(" + a + ")-v(" + q (4) + ")-" + str (head) + ")";
+                o << "Db" << i << " " << q (3) << " eb" << i << " OB" << i << "\nVb" << i << " eb" << i << " " << q (4) << " 0\n.model OB" << i << " D(IS=" << str (is) << " N=" << str (nj) << ")\n";
+                o << "Bo" << i << " 0 " << a << " I=i(Vb" << i << ")*((0.5+0.5*" << t << ")*" << half (up) << "-(0.5-0.5*" << t << ")*" << half (down) << ")\n"; break;
+            }
+            case 'N':
+            {   // a diode and its mirror at +, a base at -, a current source into a capacitor, the rails
+                const double vt = 8.617333262e-5 * 300.15, is = m->get ("IS", 1e-14), bf = m->get ("BF", 80), iq = m->get ("IQ", 2e-6), cc = m->get ("C", 4e-12); const std::string e = q (4 - 1), vn = "(v(" + q (2) + ")-v(" + e + "))", hi = "(v(" + q (4) + ")-" + str (m->get ("HEAD", 0.8)) + ")", lo = "(v(" + e + ")+" + str (m->get ("LOW", 0.1)) + ")", mid = "((" + hi + "+" + lo + ")/2)", sw = "((" + hi + "-" + lo + ")/2)";
+                o << "Dp" << i << " " << b << " ep" << i << " NP" << i << "\nVp" << i << " ep" << i << " " << e << " 0\n.model NP" << i << " D(IS=" << str (is) << ")\nBm" << i << " " << q (2) << " " << e << " I=(i(Vp" << i << ")+" << str (is) << ")*max(1-exp(max(" << vn << ",-0.2)*" << str (-1 / vt) << "),-1)\n";
+                o << "Dn" << i << " " << q (2) << " en" << i << " NN" << i << "\nVn" << i << " en" << i << " " << e << " 0\n.model NN" << i << " D(IS=" << str (is / bf) << ")\nBx" << i << " 0 x" << i << " I=" << str (iq) << "-" << str (bf) << "*i(Vn" << i << ")-" << str (iq / vt / m->get ("GAIN", 2800)) << "*(v(x" << i << ")-" << mid << ")\nCx" << i << "o x" << i << " 0 " << str (cc) << "\n";
+                o << "Bl" << i << " x" << i << " 0 I=1e-1*(max(v(x" << i << ")-" << mid << "-4*" << sw << ",0)+min(v(x" << i << ")-" << mid << "+4*" << sw << ",0))\nBy" << i << " y" << i << " 0 V=" << mid << "+" << sw << "*tanh((v(x" << i << ")-" << mid << ")/" << sw << ")\nRy" << i << " y" << i << " " << a << " " << str (m->get ("RO", 100)) << "\n"; break;
+            }
             default: std::printf ("no idea what %c is\n", p.kind);
         }
     }
-    if (d.clock > 0)      // a board with more than one place to rest: start both in the same one
+    if (d.clock > 0 || gently)      // a board with more than one place to rest, or one ngspice can't find: start both in the same one
     {
-        auto k = std::make_shared<const Circuit> (d); Batch b (k, 0); V sig[kSigs]; for (auto& x : sig) x = 0.0; sig[sOne] = sig[sSupply] = sig[sAmp] = sig[sKey] = 1.0; b.close = 1e-9; b.most = 60; b.setStep (c.step); b.refresh (vars, World {}, nullptr); b.settle (sig); for (size_t i = 1; i < d.nodes.size(); ++i) o << ".nodeset v(" << n ((int) i) << ")=" << str (b.node ((int) i)[0]) << "\n";
+        auto k = std::make_shared<const Circuit> (d); Batch b (k, 0); V sig[kSigs]; for (auto& x : sig) x = 0.0; sig[sOne] = sig[sSupply] = sig[sAmp] = sig[sKey] = 1.0; sig[sCut] = c.cut; b.close = 1e-9; b.most = 60; b.setStep (c.step); b.refresh (vars, World {}, nullptr); b.settle (sig); for (size_t i = 1; i < d.nodes.size(); ++i) o << ".nodeset v(" << n ((int) i) << ")=" << str (b.node ((int) i)[0]) << "\n";
     }
-    o << ".options reltol=" << (d.clock > 0 ? "1e-6" : "1e-5") << " abstol=1e-13 vntol=1e-8 method=trap itl4=100 itl1=500 temp=27\n.tran " << str (most) << " " << str (c.seconds) << " 0 " << str (most) << "\n.control\nset numdgt=11\nset wr_singlescale\nrun\nlet yy=" << (d.outN == 0 ? "v(" + n (d.outP) + ")" : "v(" + n (d.outP) + ")-v(" + n (d.outN) + ")") << "\nwrdata " << data << " yy\nquit\n.endc\n.end\n"; return o.str();
+    o << ".options reltol=" << (d.clock > 0 ? "1e-6" : "1e-5") << " abstol=1e-13 vntol=1e-8 itl1=500 temp=27 " << (gently ? "method=gear cshunt=1e-14 itl4=200" : "method=trap itl4=100") << "\n.tran " << str (most) << " " << str (c.seconds) << " 0 " << str (most) << "\n.control\nset numdgt=11\nset wr_singlescale\nrun\nlet yy=" << (d.outN == 0 ? "v(" + n (d.outP) + ")" : "v(" + n (d.outP) + ")-v(" + n (d.outN) + ")") << "\nwrdata " << data << " yy\nquit\n.endc\n.end\n"; return o.str();
 }
 struct Wave { std::vector<double> t, y; };
 static double read (const Wave& w, double t, size_t& i)      // a curve through four points
@@ -122,8 +136,14 @@ static double read (const Wave& w, double t, size_t& i)      // a curve through 
 }
 static Wave ngspice (const Case& c, const std::string& exe, const std::string& folder, bool charge, double most)
 {
-    const std::string base = folder + "/" + c.name + (charge ? "-charge" : "") + (most > 0 ? "" : ""), data = base + ".data"; std::ofstream (base + ".cir") << netlist (c, data, charge, most); std::remove (data.c_str());
-    const std::string line = "\"\"" + exe + "\" -b \"" + base + ".cir\" > \"" + base + ".log\" 2>&1\""; std::system (line.c_str()); Wave w; std::ifstream in (data); double t, y; while (in >> t >> y) if (w.t.empty() || t > w.t.back() + 1e-15) { w.t.push_back (t); w.y.push_back (y); } if (w.t.size() < 100) std::printf ("ngspice said nothing useful: see %s.log\n", base.c_str()); return w;
+    const std::string base = folder + "/" + c.name + (charge ? "-charge" : ""), data = base + ".data"; Wave w;
+    for (const bool gently : { false, true })      // where its trapezoids get stuck ("timestep too small"), once more with Gear's method and 10 fF from every node to ground. Half a run is no run
+    {
+        std::ofstream (base + ".cir") << netlist (c, data, charge, most, gently); std::remove (data.c_str()); const std::string line = "\"\"" + exe + "\" -b \"" + base + ".cir\" > \"" + base + ".log\" 2>&1\""; std::system (line.c_str());
+        w = {}; std::ifstream in (data); double t, y; while (in >> t >> y) if (w.t.empty() || t > w.t.back() + 1e-15) { w.t.push_back (t); w.y.push_back (y); }
+        if (w.t.size() >= 100 && w.t.back() > c.seconds * 0.99) { if (gently) std::printf ("(Gear)  "); return w; }
+    }
+    std::printf ("ngspice got to %.2f of %.0f ms: see %s.log\n", w.t.empty() ? 0.0 : w.t.back() * 1000, c.seconds * 1000, base.c_str()); return {};
 }
 static Wave ours (const Case& c, double step, double close = 0, int* troubled = nullptr)
 {
@@ -146,12 +166,15 @@ static void chaos (const std::string& exe, const std::string& folder, int part, 
 {
     int at = 0; for (double cut : { 0.3, 0.45, 0.6, 0.85, 1.0 }) { if (at++ % of != part) continue; Case c; c.text = deckText (4); c.name = "Chaos-" + std::to_string ((int) std::lround (cut * 100)); c.hz = 500; c.level = 0; c.seconds = 0.08; c.harmonics = 1; c.knob = { { vRes, 0.9 }, { vDrive, 0.5 }, { vCut, cut } }; c.step = 261.6 / 96000 / 2960; const auto n = ngspice (c, exe, folder, false, 1.5e-7); const auto w = ours (c, c.step); c.kick = 1.001; c.name += "-nudged"; const auto m = ngspice (c, exe, folder, false, 1.5e-7); if (n.t.size() < 100 || m.t.size() < 100) continue; double a, b; const double x = colour (w, n, 0.005, 0.079, 200, 20, &a), y = colour (m, n, 0.005, 0.079, 200, 20, &b); std::printf ("cut %.2f: Deadbug against ngspice: thirds of an octave differ by %.1f dB on average, %.1f at most.   ngspice against itself, nudged: %.1f and %.1f\n", cut, a, x, b, y); std::fflush (stdout); }
 }
+static std::vector<Case> three (const std::string& text, const std::string& name)      // a filter board: quiet and low, driven, and close to singing
+{
+    std::vector<Case> all; for (int k = 0; k < 3; ++k) { Case c; c.text = text; c.name = name + "-" + "abc"[k]; c.hz = k == 0 ? 110 : k == 1 ? 220 : 880; c.seconds = 0.05; c.cutHz = k == 0 ? 800 : k == 1 ? 2500 : 6000; c.cut = tune (c.text).amps (c.cutHz); c.knob = { { vRes, k == 0 ? 0.3 : k == 1 ? 0.7 : 0.94 }, { vDrive, k == 0 ? 0.4 : k == 1 ? 0.8 : 0.45 }, { vShape, k == 1 ? 0.3 : 0.0 } }; if (const auto d = spice::read (text); d.clock > 0) { c.cutHz = 0; c.cut = 1e-5; c.level = 0; c.seconds = 0.2; c.step = d.longest; } all.push_back (c); } return all;
+}
 static std::vector<Case> cases()
 {
-    std::vector<Case> all; const char* names[] { "Ladder", "Rubber", "Scream", "Hothouse" };
-    for (int b = 0; b < 4; ++b) for (int k = 0; k < 3; ++k) { Case c; c.text = deckText (b); c.name = std::string (names[b]) + "-" + "abc"[k]; c.hz = k == 0 ? 110 : k == 1 ? 220 : 880; c.seconds = 0.05; c.cutHz = k == 0 ? 800 : k == 1 ? 2500 : 6000; c.cut = tune (c.text).amps (c.cutHz); c.knob = { { vRes, k == 0 ? 0.3 : k == 1 ? 0.7 : 0.94 }, { vDrive, k == 0 ? 0.4 : k == 1 ? 0.8 : 0.45 }, { vShape, k == 1 ? 0.3 : 0.0 } }; all.push_back (c); }
+    std::vector<Case> all; for (int b = 0; b < kBoards; ++b) if (b != kOwn && b != 4) for (auto& c : three (deckText (b), aboutBoard (b).name)) all.push_back (c);
     const char* pedals[] { "", "Fuzz", "GreenDrive", "Valve", "Phases" }; for (int p = 1; p < 5; ++p) { Case c; c.text = pedalText (p); c.name = pedals[p]; c.hz = 220; c.seconds = 0.05; c.level = 0.3; all.push_back (c); }
-    for (int i = 0; i < (int) presets().size(); ++i) if (valuesOf (i)[BoardP] > 4.5f) { Case c; c.text = ownText (presets()[(size_t) i].deck); c.name = "Own-" + std::to_string (i); c.hz = 110; c.seconds = 0.05; const auto t = tune (c.text); c.cut = t.works ? t.amps (1200) : 1e-5; c.knob = { { vRes, 0.4 }, { vDrive, 0.4 }, { vShape, 0.3 }, { vCut, 0.65 } }; c.second = 310; all.push_back (c); }
+    for (int i = 0; i < (int) presets().size(); ++i) if ((int) valuesOf (i)[BoardP] == kOwn) { Case c; c.text = ownText (presets()[(size_t) i].deck); c.name = "Own-" + std::to_string (i); c.hz = 110; c.seconds = 0.05; const auto t = tune (c.text); c.cut = t.works ? t.amps (1200) : 1e-5; c.knob = { { vRes, 0.4 }, { vDrive, 0.4 }, { vShape, 0.3 }, { vCut, 0.65 } }; c.second = 310; all.push_back (c); }
     for (double cut : { 0.0, 0.2, 0.3, 0.45, 0.6, 0.85 }) { Case c; c.text = deckText (4); c.name = "Unrest-" + std::to_string ((int) std::lround (cut * 100)); c.hz = 500; c.level = 0; c.seconds = 0.02; c.knob = { { vRes, 0.9 }, { vDrive, 0.5 }, { vCut, cut } }; c.step = 130.8 / 96000 / 2960; c.harmonics = 1; all.push_back (c); }
     return all;
 }
@@ -165,14 +188,17 @@ static std::vector<Case> shelf()      // every part in the bin, in the stage it 
         else if (t == "NJF" || t == "PJF") s += "Vs vs 0 " + rail + "\nCin in g 1u\nR1 g 0 1meg\nR2 s 0 1k\nR3 vs d 3.3k\nJ1 d g s " + n + "\n.out d 0 1\n";
         else if (t == "NMOS" || t == "PMOS") s += "Vs vs 0 " + rail + "\nCin in g 1u\nR1 vs g 1meg\nR2 g 0 680k\nR3 s 0 1k\nR4 vs d 3.3k\nM1 d g s s " + n + "\n.out d 0 1\n";
         else if (t == "TRIODE") s += "Vs vs 0 250\nCin in g 1u\nR1 g 0 1meg\nR2 k 0 1.5k\nR3 vs a 100k\nX1 a g k " + n + "\n.out a 0 1\n";
+        else if (t == "OTA") s += "Vp vp 0 12\nVn vn 0 -12\nR1 in a 1k\nR2 a 0 220\nR3 vp b 47k\nX1 a 0 b vp vn o " + n + "\nRl o 0 47k\nCl o 0 1n\n.out o 0 1\n";      // loud enough for its tanh, and for the rails to stop it
+        else if (t == "NORTON") s += "Vp vp 0 12\nVn vn 0 -12\nCin in a 1u\nR1 a m 47k\nR2 o m 470k\nR3 vp q 910k\nX1 q m vp vn o " + n + "\nRl o 0 10k\n.out o 0 1\n";
         else s += "Vp vp 0 12\nVn vn 0 -12\nR1 q 0 1k\nR2 o q 47k\nX1 in q vp vn o " + n + "\n.out o 0 1\n";
         c.text = s + ".end\n"; all.push_back (c);
     }
     return all;
 }
+static std::string fileToRun;
 static void compare (const std::string& exe, const std::string& folder, int part, int of, bool parts = false)
 {
-    auto all = parts ? shelf() : cases(); for (int i = part; i < (int) all.size(); i += of)
+    auto all = parts ? shelf() : cases(); if (! fileToRun.empty()) { std::ifstream in (fileToRun, std::ios::binary); std::stringstream ss; ss << in.rdbuf(); auto name = fileToRun.substr (fileToRun.find_last_of ("/\\") + 1); all = three (ss.str(), name.substr (0, name.find ('.'))); } for (int i = part; i < (int) all.size(); i += of)
     {
         const auto& c = all[(size_t) i]; const bool swing = c.name.rfind ("Unrest", 0) == 0; const double most = swing ? 1e-7 : 1 / 768000.0; const Wave n = ngspice (c, exe, folder, false, most); if (n.t.size() < 100) continue; const double from = swing ? 0 : 0.01, to = c.seconds * 0.98, grid = swing ? 1e-6 : 1 / 48000.0;
         int bad = 0; const Wave fine = ours (c, c.step / 16, 1e-9), four = ours (c, c.step / 2), two = ours (c, c.step, 0, &bad); double rms = 0; { size_t k = 0; int m = 0; for (double t = from; t < to; t += grid, ++m) { const double y = read (n, t, k); rms += y * y; } rms = std::sqrt (rms / m); }
@@ -274,6 +300,7 @@ static void tick()        // a gentler opening of the Rubber sounds' filter
 int main (int argc, char** argv)
 {
     spice::noTinyNumbers(); const std::string what = argc > 1 ? argv[1] : "stop"; if (what == "stop") stop (argc > 2 ? std::atoi (argv[2]) : 0, argc > 3 ? std::atoi (argv[3]) : 1);
+    if (what == "file" && argc > 4) { fileToRun = argv[4]; compare (argv[2], argv[3], argc > 5 ? std::atoi (argv[5]) : 0, argc > 6 ? std::atoi (argv[6]) : 1); }
     if (what == "bin" && argc > 3) compare (argv[2], argv[3], argc > 4 ? std::atoi (argv[4]) : 0, argc > 5 ? std::atoi (argv[5]) : 1, true);
     if (what == "ngspice" && argc > 3) compare (argv[2], argv[3], argc > 4 ? std::atoi (argv[4]) : 0, argc > 5 ? std::atoi (argv[5]) : 1); 
 #ifdef SPICE_CLOCK

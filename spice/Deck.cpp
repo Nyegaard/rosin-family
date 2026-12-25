@@ -242,6 +242,13 @@ const std::vector<Model>& bin()
         make ("OP07", "OPAMP", { { "GBW", 6e5 }, { "RO", 60 }, { "HEAD", 2.0 }, { "SLEW", 3e5 } }),
         make ("NE5532", "OPAMP", { { "GBW", 1e7 }, { "RO", 50 }, { "HEAD", 2.0 } }),
         make ("OPA2134", "OPAMP", { { "GBW", 8e6 }, { "RO", 30 }, { "HEAD", 1.0 } }),
+        // amplifiers whose strength is a current: what flows into the bias pin, through N junctions, is the most that can come out.
+        // The LM4250 is an op-amp with such a pin; its own small capacitor and its output stage have to be put next to it
+        make ("LM13700", "OTA", { { "IS", 6e-15 }, { "N", 2 }, { "HEAD", 0.5 } }),
+        make ("CA3080", "OTA", { { "IS", 3e-15 }, { "N", 1 }, { "HEAD", 0.6 } }),
+        make ("LM4250", "OTA", { { "IS", 3e-15 }, { "N", 1 }, { "HEAD", 0.6 } }),
+        // and one that compares currents. Both inputs are a junction; what goes into + is taken away from - by a mirror. IQ over C is how fast it can rise
+        make ("LM3900", "NORTON", { { "IS", 1e-14 }, { "BF", 80 }, { "IQ", 2e-6 }, { "C", 4e-12 }, { "GAIN", 2800 }, { "RO", 100 }, { "HEAD", 0.8 }, { "LOW", 0.1 } }),
     };
     return all;
 }
@@ -291,7 +298,7 @@ Deck read (const std::string& text)
             {
                 if (w.size() < 3) { wrong (l.no, ".model needs a name and a kind"); continue; }
                 Model m; m.name = upper (w[1]); m.type = upper (w[2]);
-                static const char* const kinds[] = { "D", "NPN", "PNP", "NJF", "PJF", "NMOS", "PMOS", "TRIODE", "OPAMP" };
+                static const char* const kinds[] = { "D", "NPN", "PNP", "NJF", "PJF", "NMOS", "PMOS", "TRIODE", "OPAMP", "OTA", "NORTON" };
                 if (std::none_of (std::begin (kinds), std::end (kinds), [&] (const char* t) { return m.type == t; })) { wrong (l.no, "I don't have parts of the kind " + m.type); continue; }
                 for (size_t i = 3; i < w.size(); ++i) { const auto e = w[i].find ('='); double x = 0; if (e == std::string::npos) continue; if (number (w[i].substr (e + 1), x)) m.p[upper (w[i].substr (0, e))] = x; else if (e + 1 < w[i].size() && digit (w[i][e + 1])) d.notes.push_back ({ l.no, "I can't read " + w[i] + ", so it is left out" }); }
                 d.models[m.name] = m;
@@ -322,7 +329,7 @@ Deck read (const std::string& text)
                     else if (k == ".sense") { if (w.size() < 3) throw std::string (".sense needs A, B or CUT and a node"); const auto t = lower (w[1]); (t == "a" ? d.senseA : t == "b" ? d.senseB : d.senseCut) = nodeOf (w[2]); }
                     else if (k == ".tap") { if (w.size() < 2) throw std::string (".tap needs the name of an E or G part"); tapName = prefix + w[1]; tapLine = l.no; }
                     else if (k == ".knob") { const auto rest = l.text.substr (5); const auto a = rest.find ('"'), b = rest.find ('"', a + 1); if (a == std::string::npos || b == std::string::npos) throw std::string (".knob needs a name in \"quotes\""); d.knobName = rest.substr (a + 1, b - a - 1); d.knobTip = rest.substr (std::min (rest.size(), rest.find_first_not_of (' ', b + 1))); }
-                    else if (k == ".clock") { double x; if (w.size() < 2 || ! number (w[1], x) || x <= 0) throw std::string (".clock needs a frequency"); d.clock = x; }
+                    else if (k == ".clock") { double x; if (w.size() < 2 || ! number (w[1], x) || x <= 0) throw std::string (".clock needs a frequency"); d.clock = x; if (w.size() > 2) { if (! number (w[2], x) || x < 1e-7) throw std::string (".clock's second number is the longest step it may take, in seconds"); d.longest = x; } }
                     else if (k == ".tune") { double a, b; if (w.size() < 3 || ! number (w[1], a) || ! number (w[2], b) || a <= 0 || b <= a) throw std::string (".tune needs the smallest and the largest current"); d.tuneLo = a; d.tuneHi = b; }
                     else if ((k == ".options" || k == ".option") && w.size() > 1 && w[1].rfind ("vntol=", 0) == 0) { double x; if (! number (w[1].substr (6), x) || x <= 0) throw std::string ("vntol needs a voltage"); d.vntol = std::clamp (x, 1e-9, 0.1); }
                     else if (k != ".model" && k != ".param") d.notes.push_back ({ l.no, k + " is left out: this one only ever plays in time" });
@@ -362,7 +369,7 @@ Deck read (const std::string& text)
                         break;
                     }
                     case 'E': case 'G':
-                        need (6, "two nodes out, two nodes in and a gain"); p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[4]) }; p.value = value (w[5], d.params); p.lim = option ("lim", 0); p.ro = option ("ro", p.kind == 'E' ? 1.0 : 0.0); if (p.ro < 0.01 && p.kind == 'E') p.ro = 0.01; break;
+                        need (6, "two nodes out, two nodes in and a gain"); p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[4]) }; p.value = value (w[5], d.params); for (const auto& x : w) if (x.rfind ("lim=", 0) == 0 || x.rfind ("ro=", 0) == 0) { double plain; if (! number (x.substr (x.find ('=') + 1), plain)) throw std::string (w[0] + ": LIM and RO have to be plain numbers"); } p.lim = option ("lim", 0); p.ro = option ("ro", p.kind == 'E' ? 1.0 : 0.0); if (p.ro < 0.01 && p.kind == 'E') p.ro = 0.01; break;
                     case 'D': need (4, "two nodes and a model"); p.n = { nodeOf (w[1]), nodeOf (w[2]) }; p.model = upper (w[3]); break;
                     case 'Q': { need (5, "collector, base, emitter and a model"); p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]) }; size_t m = 4; if (w.size() > 5 && d.model (w[4]) == nullptr && d.model (w[5]) != nullptr) m = 5; p.model = upper (w[m]); break; }
                     case 'J': need (5, "drain, gate, source and a model"); p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]) }; p.model = upper (w[4]); break;
@@ -380,7 +387,9 @@ Deck read (const std::string& text)
                         p.model = m->name;
                         if (m->type == "TRIODE") { need (5, "plate, grid, cathode and a valve"); p.kind = 'T'; p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]) }; }
                         else if (m->type == "OPAMP") { need (7, "in+, in-, supply+, supply-, out and an op-amp"); p.kind = 'U'; p.n = { nodeOf (w[5]), nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[4]) }; }
-                        else throw std::string (w.back() + " isn't a valve or an op-amp; those are the X parts that need no .subckt"); break;
+                        else if (m->type == "OTA") { need (8, "in+, in-, bias, supply+, supply-, out and an OTA"); p.kind = 'O'; p.n = { nodeOf (w[6]), nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[5]), nodeOf (w[4]) }; }
+                        else if (m->type == "NORTON") { need (7, "in+, in-, supply+, supply-, out and a Norton amplifier"); p.kind = 'N'; p.n = { nodeOf (w[5]), nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[4]), nodeOf (w[3]) }; }
+                        else throw std::string (w.back() + " isn't a valve or an amplifier; those are the X parts that need no .subckt"); break;
                     }
                     default: throw std::string ("I don't have parts that start with " + std::string (1, p.kind) + ". There are R C L D Q J M V I E G and X");
                 }

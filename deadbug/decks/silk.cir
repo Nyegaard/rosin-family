@@ -1,0 +1,90 @@
+Silk
+* After the ARP 4072, the filter of the later 2600s and Odysseys, 1977: four stages, each a pair of transistors and an amplifier
+* that works with currents instead of voltages. Smooth all the way up.
+* From ARP's patent, US 4,011,466, long run out, with values collected by Yves Usson; drawn anew here.
+.knob "Slope" From four stages (24 dB) down to two (12 dB): where the lead is clipped on
+.tune 0.1u 300u
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {4+60*drive^2} LIM=12 RO=100
+Vref ref 0 SUPPLY -7.5
+R6 in g 100k
+R7 g 0 1k
+R44 rw g 15k
+Q1 pp1 g e 2N3906
+Q2 q1 g2 e 2N3906
+R8 g2 0 220
+R45 vcc e 33k
+R10 pp1 ref 220
+R11 q1 ref 220
+R12 o1 pp1 10k
+I1 vcc e1 CUT
+Q1a u1 pp1 e1 2N3906
+Q1b m1 q1 e1 2N3906
+X1 u1 m1 0 vee o1 LM3900
+C1 o1 m1 470p
+R2a o1 pp2 10k
+R2b o2 pp2 10k
+R2c pp2 ref 220
+R2d q2 ref 220
+I2 vcc e2 CUT
+Q2a u2 pp2 e2 2N3906
+Q2b m2 q2 e2 2N3906
+X2 u2 m2 0 vee o2 LM3900
+C2 o2 m2 470p
+R3a o2 pp3 10k
+R3b o3 pp3 10k
+R3c pp3 ref 220
+R3d q3 ref 220
+I3 vcc e3 CUT
+Q3a u3 pp3 e3 2N3906
+Q3b m3 q3 e3 2N3906
+X3 u3 m3 0 vee o3 LM3900
+C3 o3 m3 470p
+R4a o3 pp4 10k
+R4b o4 pp4 10k
+R4c pp4 ref 220
+R4d q4 ref 220
+I4 vcc e4 CUT
+Q4a u4 pp4 e4 2N3906
+Q4b m4 q4 e4 2N3906
+X4 u4 m4 0 vee o4 LM3900
+C4 o4 m4 470p
+C9 o4 r4 22u
+RP4a r4 rw {100+100k*max(0,1-res)}
+RP4b rw 0 {100+100k*min(res,1)}
+Gout 0 tap o4 ref {2m/(1+1.5*drive)*(1-shape)}
+Gtwo 0 tap o2 ref {-2m/(1+1.5*drive)*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

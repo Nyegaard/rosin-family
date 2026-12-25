@@ -63,7 +63,7 @@ private:
     float zoom = 1; P origin; juce::Image picture; bool stale = true; float pictureScale = 0; std::vector<juce::String> values;
     std::vector<float> mean, swing; std::vector<std::vector<float>> hops;                         // hops: where each level wire steps over another
     Target over, from; int picked = -1; Hand hand = Hand::None; P downAt, mouseAt, originAt; bool dragging = false, big = false; int held = 0; bool finger = false;
-    tidy::Drawing base; std::set<int> touched; tidy::Pt startAt, lastAt; int slot = -1, carryShape = 0; float factor = 1, factor0 = 1;
+    tidy::Drawing base; std::set<int> touched; tidy::Pt startAt, lastAt; int slot = -1, carryShape = 0; float factor = 1, factor0 = 1; int knobHeld = -1; Grip grip { proc };
     std::vector<Slot> slots; juce::String words, note; juce::uint32 noteUntil = 0; float phase = 0;
     juce::TextButton less { "-" }, more { "+" }, all { "Fit" }, tidy { "Tidy" }, volts { "Volts" }, bigger { "Bigger" }; std::unique_ptr<juce::TextEditor> typing;
 };

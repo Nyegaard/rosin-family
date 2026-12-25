@@ -55,7 +55,7 @@ void Drawing::sync()
 
 void Drawing::emptyHands()      // the circuit has become another one in the middle of a pull: what was held may not be there any more
 {
-    if (finger) { finger = false; if (auto* e = proc.engine()) { e->finger = 0; e->fingerSlot = -1; } } if (hand != Hand::Pan && hand != Hand::Carry) { hand = Hand::None; dragging = false; }
+    if (finger) { finger = false; if (auto* e = proc.engine()) { e->finger = 0; e->fingerSlot = -1; } } if (hand != Hand::Pan && hand != Hand::Carry) { hand = Hand::None; dragging = false; } grip.let();
 }
 
 bool Drawing::makeRoom()      // a name that found no place but on top of a part: the part it belongs to steps aside, or the one it lies on, a little further each time
@@ -120,7 +120,7 @@ juce::String Drawing::tell (const Target& t) const
     if (t.kind == Target::None) return {}; if (t.item >= 0 && (t.kind == Target::Body || t.kind == Target::Value))
     {
         const auto& it = plan.items[(size_t) t.item]; if (it.what == What::Out) return "What you hear is picked up here. Drag one of its ends to another wire to listen there"; if (it.what >= What::SenseA) return "A volt here moves " + juce::String (it.what == What::SenseA ? "oscillator A" : it.what == What::SenseB ? "oscillator B" : "the cutoff") + " an octave. Bring anything in the circuit here and it bends";
-        const auto& p = plan.deck.parts[(size_t) it.part]; auto s = juce::String (it.name) + ": " + aboutPart (plan.deck, it.part, valueNow (proc, p)); if (! p.value.plain() && p.model.empty()) s << ". A knob moves it"; if (std::abs (p.scale - 1) > 1e-3) s << ", " << juce::String (p.scale, 2) << " times what the drawing says";
+        const auto& p = plan.deck.parts[(size_t) it.part]; auto s = juce::String (it.name) + ": " + aboutPart (plan.deck, it.part, valueNow (proc, p)); s << movedBy (plan.deck, p); if (std::abs (p.scale - 1) > 1e-3) s << ", " << juce::String (p.scale, 2) << " times what the drawing says";
         if (t.kind == Target::Value) return s + (p.model.empty() ? ". Drag the number up or down, or double-click to type one" : ". Click for others"); return s + (it.what == What::Port && turns (t.item) ? ". Drag to move it, double-click to type another voltage" : ". Drag to move it, R turns it, X flips it, Delete takes it out");
     }
     const int n = netOf (t); if (n < 0) return {}; juce::String s; if (t.kind == Target::Pin) { const auto& it = plan.items[(size_t) t.item]; const auto& name = it.pins[(size_t) t.pin].name; if (name.size() > 1) s << it.name << ", " << name << ". "; }
@@ -208,13 +208,13 @@ void Drawing::press (const juce::MouseEvent&)
     {
         case Target::Pin: case Target::Wire: case Target::Mark: hand = Hand::Wire; break;
         case Target::Body: { hand = Hand::Move; const auto* p = d.find (over.item); startAt = lastAt = p->at; base = d; tidy::unhook (base, plan.parts, plan.nets, over.item); touched.clear(); for (int n : plan.parts[(size_t) over.item].nets) if (n >= 0) touched.insert (n); break; }
-        case Target::Value: if (turns (over.item)) { hand = Hand::Turn; double x = 1; const auto s = Edits::from (proc.solder()).get ("set", plan.items[(size_t) over.item].name); factor0 = factor = ! s.empty() && number (s, x) ? (float) x : 1.f; } break;
+        case Target::Value: if (turns (over.item)) { hand = Hand::Turn; double x = 1; const auto s = Edits::from (proc.solder()).get ("set", plan.items[(size_t) over.item].name); factor0 = factor = ! s.empty() && number (s, x) ? (float) x : 1.f; knobHeld = potOf (plan.deck.parts[(size_t) plan.items[(size_t) over.item].part]); } break;
         case Target::None: default: hand = Hand::Pan; break;
     }
 }
 void Drawing::mouseDrag (const juce::MouseEvent& e)
 {
-    mouseAt = e.position; if (hand == Hand::None || e.mods.isPopupMenu()) return; if (! dragging) { if (finger || e.position.getDistanceFrom (downAt) < 5) return; dragging = true; if (hand == Hand::Turn) proc.pushUndo(); }
+    mouseAt = e.position; if (hand == Hand::None || e.mods.isPopupMenu()) return; if (! dragging) { if (finger || e.position.getDistanceFrom (downAt) < 5) return; dragging = true; if (hand == Hand::Turn) { if (knobHeld >= 0) grip.take (knobHeld); else proc.pushUndo(); } }
     switch (hand)
     {
         case Hand::Pan: origin = originAt + (e.position - downAt); stale = true; break;
@@ -222,7 +222,7 @@ void Drawing::mouseDrag (const juce::MouseEvent& e)
         {
             const P by = (e.position - downAt) / unit(); const Pt want = tidy::add (startAt, rounded (by)); if (want == lastAt) break; lastAt = want; auto next = base; for (auto& q : next.parts) if (q.part == from.item) q.at = tidy::room (plan.parts, plan.nets, base, from.item, q.shape, want); d = tidy::settle (plan.parts, plan.nets, next, &touched); stale = true; break;
         }
-        case Hand::Turn: factor = juce::jlimit (0.001f, 1000.f, factor0 * std::pow (10.f, (downAt.y - e.position.y) / (e.mods.isShiftDown() ? 700.f : 110.f))); if (std::abs (factor - 1) < 0.03f) factor = 1; proc.turn (plan.items[(size_t) from.item].name, factor); break;
+        case Hand::Turn: if (knobHeld >= 0) { grip.move (downAt.y - e.position.y, e.mods.isShiftDown()); break; } factor = juce::jlimit (0.001f, 1000.f, factor0 * std::pow (10.f, (downAt.y - e.position.y) / (e.mods.isShiftDown() ? 700.f : 110.f))); if (std::abs (factor - 1) < 0.03f) factor = 1; proc.turn (plan.items[(size_t) from.item].name, factor); break;
         case Hand::Wire: { over = under (e.position, 1.7f); const int n = netOf (from), m = netOf (over); words = m < 0 ? juce::String ("Let go here for a new part on the end of this wire") : m == n ? juce::String ("Joined already") : "Joins " + juce::String (plan.deck.nodes[(size_t) n]) + " and " + juce::String (m == 0 ? "ground" : plan.deck.nodes[(size_t) m]); break; }
         case Hand::Carry: over = under (e.position, 1.7f); if (e.position.x < kTray) over = {}; break;
         case Hand::None: default: break;
@@ -233,7 +233,7 @@ void Drawing::mouseUp (const juce::MouseEvent& e)
 {
     const auto was = hand; hand = Hand::None; if (finger) { finger = false; if (auto* en = proc.engine()) { en->finger = 0; en->fingerSlot = -1; } }
     if (was == Hand::Move && dragging) { const auto* p = d.find (from.item); const bool moved = p != nullptr && p->at != startAt; d = tidy::settle (plan.parts, plan.nets, d); if (moved) makeRoom(); stale = true; if (moved) remember(); }
-    else if (was == Hand::Turn && dragging) proc.turned(); else if (was == Hand::Wire && dragging) letGo (e.position);
+    else if (was == Hand::Turn && dragging) { if (knobHeld >= 0) grip.let(); else proc.turned(); } else if (was == Hand::Wire && dragging) letGo (e.position);
     else if (was == Hand::Carry) { if (dragging) dropCarried (e.position); else if (slot >= 0) slotMenu (slot); } else if (! dragging && ! e.mods.isPopupMenu() && over.kind == Target::Value && ! turns (over.item) && e.getNumberOfClicks() < 2) binMenu (over.item);
     slot = -1; dragging = false; mouseMove (e); repaint();
 }
@@ -248,7 +248,7 @@ void Drawing::mouseMagnify (const juce::MouseEvent& e, float by) { zoomBy (by, e
 bool Drawing::keyPressed (const juce::KeyPress& k)
 {
     const auto c = juce::CharacterFunctions::toLowerCase (k.getTextCharacter()); const bool gone = k == juce::KeyPress::deleteKey || k == juce::KeyPress::backspaceKey; if (hand == Hand::Carry && (c == 'r' || c == 'x')) { carryShape = c == 'x' ? carryShape ^ 4 : (carryShape & 4) | ((carryShape + 1) & 3); repaint(); return true; }
-    if (k == juce::KeyPress::escapeKey) { if (hand == Hand::Move && dragging) { for (auto& q : base.parts) if (q.part == from.item) q.at = startAt; d = tidy::settle (plan.parts, plan.nets, base); stale = true; } const bool had = hand != Hand::None; hand = Hand::None; dragging = false; repaint(); return had; }
+    if (k == juce::KeyPress::escapeKey) { if (hand == Hand::Move && dragging) { for (auto& q : base.parts) if (q.part == from.item) q.at = startAt; d = tidy::settle (plan.parts, plan.nets, base); stale = true; } const bool had = hand != Hand::None; grip.let(); hand = Hand::None; dragging = false; repaint(); return had; }
     if (hand != Hand::None) return false; const int item = over.item >= 0 ? over.item : over.kind == Target::None ? picked : -1; if (item >= 0 && (size_t) item < plan.items.size()) { const auto* p = d.find (item); if (p == nullptr) return false; if (c == 'r') { turn (item, (p->shape & 4) | ((p->shape + 1) & 3)); return true; } if (c == 'x') { turn (item, (p->shape ^ 4) ^ ((p->shape & 1) != 0 ? 2 : 0)); return true; } if (gone && plan.items[(size_t) item].part >= 0) { const auto name = plan.items[(size_t) item].name; ownFirst ([this, name] { takeOut (name); }); return true; } }
     if (gone && over.kind == Target::Wire) { const int w = over.wire; ownFirst ([this, w] { cutWire (w); }); return true; } return false;
 }
@@ -339,7 +339,7 @@ void Drawing::symbol (juce::Graphics& g, const schema::Item& it, const spice::Pa
     const char kind = p != nullptr ? p->kind : type.empty() ? 'R' : type == "NPN" || type == "PNP" ? 'Q' : type == "NJF" || type == "PJF" ? 'J' : type == "NMOS" || type == "PMOS" ? 'M' : type == "TRIODE" ? 'T' : type == "OPAMP" ? 'U' : type == "OTA" ? 'O' : type == "NORTON" ? 'N' : type[0]; const auto* m = p != nullptr && ! p->model.empty() ? plan.deck.model (p->model) : nullptr;
     switch (kind)
     {
-        case 'R': draw ({ { -3, 0 }, { -2, 0 } }); draw ({ { 2, 0 }, { 3, 0 } }); body ({ { -2, -0.72f }, { 2, -0.72f }, { 2, 0.72f }, { -2, 0.72f } }); break;
+        case 'R': draw ({ { -3, 0 }, { -2, 0 } }); draw ({ { 2, 0 }, { 3, 0 } }); body ({ { -2, -0.72f }, { 2, -0.72f }, { 2, 0.72f }, { -2, 0.72f } }); if (p != nullptr && potOf (*p) >= 0) { draw ({ { -1.25f, 1.35f }, { 1.25f, -1.35f } }); draw ({ { 0.62f, -1.2f }, { 1.25f, -1.35f }, { 1.2f, -0.7f } }); } break;
         case 'C': draw ({ { -3, 0 }, { -0.35f, 0 } }); draw ({ { 0.35f, 0 }, { 3, 0 } }); draw ({ { -0.35f, -1.1f }, { -0.35f, 1.1f } }); draw ({ { 0.35f, -1.1f }, { 0.35f, 1.1f } }); break;
         case 'L': { draw ({ { -3, 0 }, { -2, 0 } }); draw ({ { 2, 0 }, { 3, 0 } }); juce::Path q; q.startNewSubPath (to (-2, 0)); for (int k = 1; k <= 48; ++k) { const float a = (float) (k % 12) / 12.f * juce::MathConstants<float>::pi; const int hump = (k - 1) / 12; q.lineTo (to (-1.5f + (float) hump - 0.5f * (k % 12 == 0 ? -1.f : std::cos (a)), k % 12 == 0 ? 0.f : -0.8f * std::sin (a))); } g.setColour (line); g.strokePath (q, stroke); break; }
         case 'D':
@@ -427,7 +427,7 @@ void Drawing::paintHands (juce::Graphics& g)
     if (picked >= 0 && (size_t) picked < plan.items.size()) if (const auto* p = d.find (picked)) { g.setColour (ink::accent.withAlpha (0.7f)); g.drawRoundedRectangle (box (plan.parts[(size_t) picked].shapes[(size_t) p->shape].solids[0].shift (p->at)), 5.f, 1.2f); }
     if (hand == Hand::None && (over.kind == Target::Body || over.kind == Target::Value)) { const auto* p = d.find (over.item); g.setColour (juce::Colours::white.withAlpha (over.kind == Target::Body ? 0.45f : 0.2f)); g.drawRoundedRectangle (box (plan.parts[(size_t) over.item].shapes[(size_t) p->shape].solids[0].shift (p->at)), 5.f, 1.2f); if (over.kind == Target::Value) { g.setColour (ink::accent.withAlpha (0.18f)); g.fillRoundedRectangle (valueBox (over.item), 3.f); g.setColour (ink::accent.withAlpha (0.8f)); g.drawRoundedRectangle (valueBox (over.item), 3.f, 1.f); } }
     if (hand == Hand::None) { g.setColour (juce::Colours::white.withAlpha (0.85f)); target (over); }
-    if (hand == Hand::Turn && dragging) { const auto b = valueBox (from.item); g.setColour (ink::accent.withAlpha (0.18f)); g.fillRoundedRectangle (b, 3.f); pill ((factor < 10 ? juce::String (factor, 2) : juce::String (juce::roundToInt (factor))) + " times", b.getCentre().translated (0, -b.getHeight() * 0.5f - 16), ink::accent); }
+    if (hand == Hand::Turn && dragging) { const auto b = valueBox (from.item); g.setColour (ink::accent.withAlpha (0.18f)); g.fillRoundedRectangle (b, 3.f); pill (grip.on() ? grip.says() : (factor < 10 ? juce::String (factor, 2) : juce::String (juce::roundToInt (factor))) + " times", b.getCentre().translated (0, -b.getHeight() * 0.5f - 16), ink::accent); }
     if (hand == Hand::Move && dragging)      // where its ends are level with the ends of others
     {
         const auto* p = d.find (from.item); const auto& s = plan.parts[(size_t) from.item].shapes[(size_t) p->shape]; g.setColour (ink::accent.withAlpha (0.55f)); const float dash[] { 4, 4 }; int shownLines = 0; for (const auto& pin : s.pins) { const Pt a = tidy::add (p->at, pin.at); Pt level { INT_MAX, 0 }, plumb { INT_MAX, 0 }; for (const auto& q : d.parts) if (q.part != from.item) for (const auto& o : plan.parts[(size_t) q.part].shapes[(size_t) q.shape].pins) { const Pt b = tidy::add (q.at, o.at); if (b.y == a.y && (level.x == INT_MAX || std::abs (b.x - a.x) < std::abs (level.x - a.x))) level = b; if (b.x == a.x && (plumb.x == INT_MAX || std::abs (b.y - a.y) < std::abs (plumb.y - a.y))) plumb = b; } for (Pt b : { level, plumb }) if (b.x != INT_MAX && tidy::distance (a, b) < 30 && shownLines++ < 4) { g.drawDashedLine ({ screen (a), screen (b) }, dash, 2, 1.f); g.fillEllipse (R (5, 5).withCentre (screen (b))); } }

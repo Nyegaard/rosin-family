@@ -3,6 +3,7 @@ Silk
 * that works with currents instead of voltages. Smooth all the way up.
 * From ARP's patent, US 4,011,466, long run out, with values collected by Yves Usson; drawn anew here.
 .knob "Slope" From four stages (24 dB) down to two (12 dB): where the lead is clipped on
+.ours drive shape
 .tune 0.1u 300u
 .options vntol=1m
 * ---- power

@@ -2,7 +2,9 @@ Howl
 * After the filter of the later KORG MS-20, from the early eighties: two transconductance amplifiers, two capacitors, and six
 * diodes that hold the resonance back when it wants to run. It growls before it whistles.
 * The connections and values were traced by Tim Stinchcombe (2006); drawn anew here, on an LM13700.
-.knob "Low to high" Where the sound goes in. The real one had two of these, one for each end
+.knob res "Peak" How much of what comes out goes back in. Near the top it starts to howl by itself
+.knob "Low to high" Where the sound goes in. The original had two of these filters in a row, one for each end
+.ours drive shape
 .tune 0.1u 2m
 .options vntol=2m
 * ---- power

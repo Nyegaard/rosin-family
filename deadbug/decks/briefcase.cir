@@ -2,7 +2,10 @@ Briefcase
 * After the filter of the EMS VCS3, 1969, by David Cockerell, which later went into a briefcase: a ladder like the famous one,
 * but with diodes in it, so every rung leans on the next. It bubbles where the other one hums.
 * Values collected by Yves Usson; drawn anew here. A knob stands where the real one has a transistor for the resonance.
+.knob cut "Frequency" Where the filter closes
+.knob res "Response" How much of what comes out goes back in. Near the top it sings by itself
 .knob "Slope" Where the lead is clipped on: at the end of the ladder, or already on its second rung
+.ours drive shape
 .tune 0.3u 12m
 .options vntol=1m
 * ---- power

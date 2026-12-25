@@ -2,7 +2,8 @@ Tide
 * After the kind of four-stage filter that made the Roland polysynths of the early eighties: four transconductance amplifiers
 * with a buffer each. Round, even, a little polite, and the reason so many records sound like the sea.
 * The parts and values follow the SMR4 board by Emilie Gillet (CC BY-SA 3.0); drawn anew here.
-.knob "Slope" From four stages (24 dB) down to two (12 dB): where the lead is clipped on
+.knob "Slope" From four stages (24 dB) down to two (12 dB): where the lead is clipped on. The largest of the originals had a switch for it
+.ours drive
 .tune 0.2u 1m
 .options vntol=2m
 * ---- power
@@ -59,7 +60,7 @@ C15 in rc 220n
 R16 rc rp 10k
 R17 rp 0 220
 X5 rp rm br vcc vee s1 LM13700
-Ir vcc br {0.27m*min(res,1.1)+0.01u}
+RV1 vcc br {33k/(min(res,1.1)+0.0001)}
 Gout 0 tap o4 0 {2m/(1+1.5*drive)*(1-shape)}
 Gtwo 0 tap o2 0 {2m/(1+1.5*drive)*shape}
 Rtap tap 0 1k

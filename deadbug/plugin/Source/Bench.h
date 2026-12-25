@@ -15,6 +15,26 @@ std::vector<std::string> family (const std::string& type);               // what
 juce::Colour ledLight (const std::string& model); juce::Colour ledBody (const std::string& model); float ledOn (const spice::Model&, float volts);
 double valueNow (DeadbugProcessor&, const spice::Part&);                 // with the knobs where they are
 
+// A resistor with one of the panel's knobs in its value is a potentiometer: turning either turns both
+int potOf (const spice::Part&);                                          // which knob (a spice::Var), or -1
+int otherHalf (const spice::Deck&, int part);                            // of the same one: they share the wiper, and what one gains the other loses. Or -1
+int paramOf (int var);
+juce::String movedBy (const spice::Deck&, const spice::Part&);            // ". Drive moves it", or nothing
+juce::String knobName (const spice::Deck&, int var);                     // as it is called on this board
+inline bool inHertz (const spice::Deck& d, int var) { return var == spice::vCut && d.clock == 0; }      // on a board whose pitch is the key, there is no cutoff to give in hertz
+constexpr float kDial = 2.356f;                                          // how far it turns to each side
+class Grip                                                               // a hand on a knob, wherever it is drawn. Letting go is one step back for Undo
+{
+public:
+    explicit Grip (DeadbugProcessor& p) : proc (p) {}
+    ~Grip() { let(); }
+    void take (int var); void move (float up, bool fine); void let(); void home (int var); bool on() const { return held != nullptr; }
+    float at (int var) const;                                            // 0 to 1
+    juce::String says() const;                                           // "Tone 640 Hz"
+private:
+    DeadbugProcessor& proc; juce::RangedAudioParameter* held = nullptr; int which = -1; float from = 0;
+};
+
 class Bench : public juce::Component, public Synced
 {
 public:
@@ -26,11 +46,12 @@ public:
     void mouseDown (const juce::MouseEvent&) override; void mouseDrag (const juce::MouseEvent&) override; void mouseUp (const juce::MouseEvent&) override; void mouseDoubleClick (const juce::MouseEvent&) override;
 
     juce::String hint() const { return words; }                          // what is under the mouse, in a sentence
+    std::vector<std::string> partsOf (int part) const;                   // both halves, if it is a potentiometer with two
     juce::Point<float> partAt (const juce::String& name) const;          // for the tests
     juce::Point<float> jointAt (const juce::String& node) const;
     bool solder (const std::string& a, const std::string& b, const std::string& kind, const std::string& value);
     void setPart (const std::string& verb, const std::string& name, const std::string& rest);       // set, swap, cut, bend, tap
-    void unset (const std::string& verb, const std::string& name);
+    void unset (const std::string& verb, const std::vector<std::string>& names); void unset (const std::string& verb, const std::string& name) { unset (verb, std::vector<std::string> { name }); }
     void swap (const std::string& name, const std::string& model);      // another one from the bin
     void putProbe (const std::string& node); void listen (const std::string& node);      // empty: where the drawing says
     std::string probeNode() const;
@@ -45,7 +66,7 @@ private:
     int made = 0;                                                        // one more every time something is somewhere else
 
     struct Pin { int node; juce::Point<float> at, dir; };
-    struct Item { int part; bool cut = false; float x = 0, y = 0; int turn = 0; std::vector<Pin> pins; juce::Rectangle<float> body; juce::String value; };
+    struct Item { int part; bool cut = false; float x = 0, y = 0; int turn = 0; std::vector<Pin> pins; juce::Rectangle<float> body; juce::String value; int knob = -1, mate = -1; juce::Point<float> name; };      // knob: a potentiometer. mate: its other half. name: on which side there is room to write what it is called
     struct Wire { int node; juce::Point<float> a, elbow, b; };
 
     void lay();                                                          // where everything goes
@@ -54,6 +75,9 @@ private:
     void drawPart (juce::Graphics&, const Item&) const;
     juce::String describe (int part) const; juce::String describeNode (int node) const;
     double valueOf (const spice::Part&) const;
+    const Item* itemOf (int part) const;
+    juce::String handWords() const;                                      // what the hand is doing to it right now
+    void paintCap (juce::Graphics&, const Item&) const;                  // the part of a potentiometer that turns
     int partUnder (juce::Point<float>) const; int nodeUnder (juce::Point<float>, float reach = 11.f) const;
     int slotOf (int node) const;                                         // in the circuit that is playing
     juce::Point<float> nearest (int node, juce::Point<float> to) const;
@@ -64,6 +88,6 @@ private:
     DeadbugProcessor& proc; unsigned seen = 0xffffffff; std::shared_ptr<const spice::Circuit> live; spice::Deck base; std::string text, soldered;
     std::vector<Item> items; std::vector<Wire> wires; std::vector<std::vector<juce::Point<float>>> joints; std::vector<char> rail; std::vector<double> railVolts; juce::Image picture, plate; bool stale = true;
     std::vector<float> mean, swing;                                      // of every node, smoothed
-    int overPart = -1, overNode = -1, fromNode = -1, turning = -1; float factor0 = 1, factor = 1; juce::Point<float> downAt, mouseAt; bool wiring = false, holding = false; int held = 0; juce::String words; float phase = 0;
+    int overPart = -1, overNode = -1, fromNode = -1, turning = -1; float factor0 = 1, factor = 1; juce::Point<float> downAt, mouseAt; Grip grip { proc }; bool wiring = false, holding = false; int held = 0; juce::String words; float phase = 0;
 };
 } // namespace dbui

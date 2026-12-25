@@ -2,7 +2,7 @@
 #pragma once
 // What the parts of a circuit look like with depth: in millimetres, z is up, and x runs along whatever has two ends. The way they are built,
 // most of their measurements and the colours are after Kelvin (crates/render/src/model3d/synth), https://github.com/hridaya423/kelvin.
-// Radio valves, metal cans, sockets and the test probe are our own.
+// Radio valves, metal cans, sockets, potentiometers and the test probe are our own.
 #include "Geo.h"
 #include <vector>
 
@@ -49,8 +49,8 @@ std::vector<V3> bent (const std::vector<V3>& corners, float radius);            
 V3 band (int digit);                                                                         // 0 to 9: black, brown, red ...
 std::array<V3, 4> bands (double ohms);                                                       // of a resistor: two digits, how many noughts, five percent
 
-enum Kind { kResistor, kFilm, kDisc, kElectrolytic, kCoil, kGlassDiode, kPlasticDiode, kLed, kTransistor, kCan, kPowerCan, kChip, kNoval, kOctal, kBottle, kModule, kSource, kJack, kSolder, kBlob, kHole, kProbe, kFinger, kSheet, kCurve, kWrap, kKinds };
+enum Kind { kResistor, kFilm, kDisc, kElectrolytic, kCoil, kGlassDiode, kPlasticDiode, kLed, kTransistor, kCan, kPowerCan, kChip, kNoval, kOctal, kBottle, kModule, kSource, kJack, kPot, kCap, kSolder, kBlob, kHole, kProbe, kFinger, kSheet, kCurve, kWrap, kKinds };
 const Shape& shape (Kind);                                                                   // made once. kSheet, kCurve, kWrap: something to print on, one wide and one high; the last two lie around something with a radius of 1, along it and across it
 constexpr float kCurveAngle = 0.9f, kWrapAngle = 1.6f;      // how far around they go
-namespace size { constexpr float filmWide = 5.1f, filmDeep = 3.3f, filmTall = 4.f, chipWide = 6.35f, chipLong = 9.8f, chipTall = 3.3f, moduleWide = 9.1f, moduleDeep = 6.3f, moduleTall = 5.6f, transistorTall = 4.7f, sourceTall = 1.5f, canTall = 4.2f; }
+namespace size { constexpr float filmWide = 5.1f, filmDeep = 3.3f, filmTall = 4.f, chipWide = 6.35f, chipLong = 9.8f, chipTall = 3.3f, moduleWide = 9.1f, moduleDeep = 6.3f, moduleTall = 5.6f, transistorTall = 4.7f, sourceTall = 1.5f, canTall = 4.2f, potWide = 3.3f, potTall = 1.9f; }
 } // namespace solid

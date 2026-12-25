@@ -2,7 +2,8 @@ Frostbite
 * After the filter of the Formanta Polivoks, 1982, by Vladimir Kuzmin: two slow programmable op-amps and no capacitor to speak
 * of. They are so slow that they are the filter themselves. Cheap parts, bad weather, a sound with teeth.
 * The parts and values follow a board by Emilie Gillet (CC BY-SA 3.0); drawn anew here.
-.knob "Low to band" Where the lead is clipped on: behind the second amplifier, or behind the first
+.knob "Low to band" Where the lead is clipped on: behind the second amplifier, or behind the first. A switch on the original: here you can stop in between
+.ours drive
 .tune 5n 40u
 .options vntol=1m
 * ---- power
@@ -41,7 +42,7 @@ E2 lp 0 c2 0 1 RO=300
 R11 bp q 100k
 R10 q 0 2.2k
 X3 q 0 bq vcc vee n LM13700
-Iq vcc bq {90u*max(0,1-res)^2+0.02u}
+RV1 vcc bq {98k/(max(0,1-res)^2+0.0003)}
 Gout 0 tap lp 0 {2m/(1+1.5*drive)*(1-shape)}
 Gband 0 tap bp 0 {2m/(1+1.5*drive)*shape}
 Rtap tap 0 1k

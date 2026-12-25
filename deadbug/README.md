@@ -10,6 +10,7 @@ No board is etched for it: the whole sheet of copper underneath is ground, and o
 
 - Press **Play**. Then **drag a part up or down** on the bench. An orange capacitor is a good one.
 - **Drag from one joint to another** and choose what to solder in. It gets a knob under **Your wires**, so the song can automate it.
+- **Turn a potentiometer** on the bench: it is the same knob as the one on the panel, and both move. Right-click it for a larger or a smaller one.
 - **Hold a joint** to put a finger on it. There is some hum in a finger.
 - **Click a transistor, diode, valve or op-amp** for others from the bin. Germanium in the ladder, for instance.
 - **Right-click a part** to cut it out. **Right-click a joint** to put the probe there, or to listen there instead of at the output.
@@ -64,6 +65,18 @@ Under **Real synths** are eight more, after circuits out of real instruments. Ea
 | Briefcase | EMS VCS3 and Synthi filter | A ladder of diodes where every rung leans on the next |
 | Quake | Roland TR-808 bass drum | No oscillator: a click hits a filter that is always about to sing, and the key says how high |
 
+**Their knobs** have the names they have on the original where those are different: on Quake, Cutoff is **Tone** and Resonance is **Decay**, on Howl it is **Peak**, on
+Briefcase **Frequency** and **Response**. A red dot marks a knob the original doesn't have. **Drive** is one on every board but Quake, where it does what the accent did.
+Your host still uses the names it always had, so nothing you automated moves.
+
+| Quake | On the original | Here |
+|---|---|---|
+| Tone, Decay | The same two knobs | The potentiometers RV5 and RV6 |
+| Level | A knob | Volume |
+| Accent | One for all the drums | Drive |
+| Pitch sinking as it dies | A fixed resistor | Sigh |
+| Pitch | Fixed | The key |
+
 They follow the filter, not the whole synth: the oscillators, the mixer and the amplifier are Deadbug's. Their makers have nothing to do with them. [NOTICE](../NOTICE.md) says where every circuit comes from.
 
 Behind them is one of four pedals, solved the same way: a germanium fuzz, a green overdrive, a valve stage and a four-stage phaser.
@@ -108,11 +121,12 @@ V1   vcc 0  12                    a voltage; I1 is a current
   `CUT` (cutoff, as a current), `KEY` (a push when a key goes down), `SUPPLY`, `LFO` (from -1 to 1, as fast as **LFO speed** says) or `HUM`
   (50 Hz from the mains). For example `Vosca osca 0 OSCA 5`.
 - **Knobs** go in curly brackets: `{100+20k*(1-shape)}`. There are `cut res drive shape wheel`, and `amount tone` for pedals.
+  A resistor with one of them in its value is a potentiometer on the bench. Two that share a joint, where one grows as the other shrinks, are its two halves.
 - **`.out p n 0.25`** is where the sound comes out: between those two joints, a quarter as strong.
 - **`.sense A joint`** makes that joint pitch: one volt is an octave. Also `B` and `CUT`. **`.tap Gout`** is the part whose lead **Listen here** moves.
 - **`.tune 0.05u 1.2m`** says which currents `CUT` may carry. Deadbug tries them out and finds the one for each cutoff. Without it: 0.05u to 2m.
 - **`.clock 62 30u`** makes the whole circuit run faster or slower with the key. As written it goes round 62 times a second, and no step is longer than 30u.
-- **`.knob "Name" what it does`** names the Shape knob. `.model`, `.param` and `.subckt` work as in SPICE. `.tran` and the like are left out.
+- **`.knob "Name" what it does`** names the Shape knob, and `.knob cut "Tone"` the others. **`.ours drive shape`** puts a red dot on those two: the original has none. `.model`, `.param` and `.subckt` work as in SPICE. `.tran` and the like are left out.
 - **`;@ 40 20 1`** after a part puts it at that place on the bench (113 wide, 56 high), turned a quarter.
 
 A mistake is answered with the line it is in and what is wrong with it. The boards themselves are in [decks](decks), written the same way.

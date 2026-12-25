@@ -86,6 +86,7 @@ double Expr::fixed() const
 namespace
 {
 const char* const kKnobs[kVars] = { "res", "drive", "shape", "cut", "amount", "tone", "bend1", "bend2", "bend3", "bend4", "wheel" };
+int knobOf (const std::string& w) { for (int k = 0; k <= vTone; ++k) if (lower (w) == kKnobs[k]) return k; throw std::string ("there is no knob called " + w + ": cut, res, drive, shape, amount or tone"); }
 
 struct Reader       // recursive descent; throws a plain sentence when it doesn't understand
 {
@@ -328,7 +329,8 @@ Deck read (const std::string& text)
                     if (k == ".out") { if (w.size() < 3) throw std::string (".out needs two nodes: .out p n 1"); d.outP = nodeOf (w[1]); d.outN = nodeOf (w[2]); d.outGain = 1; if (w.size() > 3) { const auto g = value (w[3], d.params); if (! g.plain()) throw std::string (".out can't follow a knob: give it a plain number, and put the knob in a part"); d.outGain = g.code[0].x; } }
                     else if (k == ".sense") { if (w.size() < 3) throw std::string (".sense needs A, B or CUT and a node"); const auto t = lower (w[1]); (t == "a" ? d.senseA : t == "b" ? d.senseB : d.senseCut) = nodeOf (w[2]); }
                     else if (k == ".tap") { if (w.size() < 2) throw std::string (".tap needs the name of an E or G part"); tapName = prefix + w[1]; tapLine = l.no; }
-                    else if (k == ".knob") { const auto rest = l.text.substr (5); const auto a = rest.find ('"'), b = rest.find ('"', a + 1); if (a == std::string::npos || b == std::string::npos) throw std::string (".knob needs a name in \"quotes\""); d.knobName = rest.substr (a + 1, b - a - 1); d.knobTip = rest.substr (std::min (rest.size(), rest.find_first_not_of (' ', b + 1))); }
+                    else if (k == ".knob") { const auto rest = l.text.substr (5); const auto a = rest.find ('"'), b = rest.find ('"', a + 1); if (a == std::string::npos || b == std::string::npos) throw std::string (".knob needs a name in \"quotes\""); const auto which = words (rest.substr (0, a)); auto& knob = d.knob[which.empty() ? (int) vShape : knobOf (which[0])]; knob.name = rest.substr (a + 1, b - a - 1); knob.tip = rest.substr (std::min (rest.size(), rest.find_first_not_of (' ', b + 1))); }
+                    else if (k == ".ours") for (size_t i = 1; i < w.size(); ++i) d.knob[knobOf (w[i])].ours = true;
                     else if (k == ".clock") { double x; if (w.size() < 2 || ! number (w[1], x) || x <= 0) throw std::string (".clock needs a frequency"); d.clock = x; if (w.size() > 2) { if (! number (w[2], x) || x < 1e-7) throw std::string (".clock's second number is the longest step it may take, in seconds"); d.longest = x; } }
                     else if (k == ".tune") { double a, b; if (w.size() < 3 || ! number (w[1], a) || ! number (w[2], b) || a <= 0 || b <= a) throw std::string (".tune needs the smallest and the largest current"); d.tuneLo = a; d.tuneHi = b; }
                     else if ((k == ".options" || k == ".option") && w.size() > 1 && w[1].rfind ("vntol=", 0) == 0) { double x; if (! number (w[1].substr (6), x) || x <= 0) throw std::string ("vntol needs a voltage"); d.vntol = std::clamp (x, 1e-9, 0.1); }

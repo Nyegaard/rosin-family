@@ -2,7 +2,9 @@ Rasp
 * After the filter in the first KORG MS-10 and MS-20, 1978. It has no amplifier to be voltage controlled: two transistors
 * stand in as resistors, and a tiny current into their bases says how large. Dirty in the middle, and proud of it.
 * Traced by Tim Stinchcombe (2006); drawn anew here.
-.knob "Low to high" Where the sound goes in: before the two transistors, or underneath the second capacitor, where only the top gets through
+.knob res "Peak" How much of what comes out goes back in. Near the top it starts to scream by itself
+.knob "Low to high" Where the sound goes in: before the two transistors, or underneath the second capacitor, where only the top gets through. The original had two of these filters in a row, one for each end
+.ours drive shape
 .tune 2n 5u
 .options vntol=1m
 * ---- power

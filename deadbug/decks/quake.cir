@@ -3,7 +3,11 @@ Quake
 * it rings. For the first few milliseconds a transistor shorts a resistor, so it starts more than an octave higher.
 * The connections and values are from Werner, Abel and Smith's study of it (2014); drawn anew here.
 * The whole circuit runs faster or slower with the key, so it can be played.
-.knob "Sigh" How far the pitch sinks as it dies
+.knob cut "Tone" How much of the click gets out with the boom
+.knob res "Decay" How long it rings
+.knob drive "Accent" How hard the click hits. On the original this was the accent, a knob for all the drums together
+.knob "Sigh" How far the pitch sinks as it dies. On the original this was a fixed resistor
+.ours shape
 .clock 62 30u
 * ---- power
 Vsup sup 0 SUPPLY 15

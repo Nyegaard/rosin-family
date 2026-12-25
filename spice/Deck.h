@@ -15,7 +15,8 @@
 // Suffixes are SPICE's own: t g meg k m u n p f. So 1M is a thousandth; a million is 1MEG.
 // What isn't SPICE: V and I can carry a signal of the synth (OSCA, OSCB, SUB, NOISE, CUT, AMP, IN, KEY, LFO, HUM, SUPPLY),
 // values in {braces} can use the knobs, and a few dot-lines say where the sound comes out (.out), which node bends the
-// pitch (.sense), how much current CUT may carry (.tune) and what the extra knob is called (.knob).
+// pitch (.sense), how much current CUT may carry (.tune), what the knobs are called here (.knob) and which of them the
+// instrument it follows never had (.ours).
 #include "Simd.h"
 #include <cstdint>
 #include <map>
@@ -64,6 +65,7 @@ struct Part
 };
 
 struct Joint { int node; float x, y; };
+struct Knob { std::string name, tip; bool ours = false; };       // what a knob on the panel is called on this board. ours: the real one had none like it
 struct Complaint { int line; std::string text; };
 
 struct Deck
@@ -79,7 +81,7 @@ struct Deck
     int outP = -1, outN = 0; double outGain = 1;
     int senseA = -1, senseB = -1, senseCut = -1;    // nodes that bend the oscillators and the cutoff, one volt per octave
     int tapFrom = -1;                               // the part (an E or G) whose input is what you hear, so the lead can be moved
-    std::string knobName, knobTip;                  // what the shape knob does here
+    Knob knob[vTone + 1];                           // by Var
     double clock = 0;                               // above 0: the whole circuit runs slower or faster with the key. This many Hz is one round
     double longest = 2.5e-6;                        // and the longest step it may take then, in its own seconds: .clock 2960 2.5u
     double vntol = 3e-4;                            // .options vntol: how near the voltages have to come before a step counts as solved

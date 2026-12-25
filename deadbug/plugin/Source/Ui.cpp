@@ -54,8 +54,15 @@ Knob::Knob (DeadbugProcessor& p, int index, const juce::String& text, const juce
     const auto id = p.param (index)->getParameterID(); slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag); slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 15); slider.setTooltip (tip); slider.setScrollWheelEnabled (true); styleLabel (label, text); addAndMakeVisible (slider); addAndMakeVisible (label);
     slider.hostParam = p.param (index); att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, id, slider); if (auto* r = p.param (index)) slider.setDoubleClickReturnValue (true, r->convertFrom0to1 (r->getDefaultValue()));
 }
-void Knob::resized() { label.setBounds (0, 0, getWidth(), 14); slider.setBounds (1, 14, getWidth() - 2, getHeight() - 15); }
-void Knob::rename (const juce::String& t, const juce::String& tip) { if (label.getText() != t) label.setText (t, juce::dontSendNotification); slider.setTooltip (tip); }
+void Knob::resized() { label.setBounds (ours ? 8 : 0, 0, getWidth() - (ours ? 8 : 0), 14); slider.setBounds (1, 14, getWidth() - 2, getHeight() - 15); }
+void Knob::rename (const juce::String& t, const juce::String& tip, bool isOurs, bool percent)
+{
+    if (label.getText() != t || ours != isOurs) { label.setText (t, juce::dontSendNotification); ours = isOurs; resized(); repaint(); } slider.setTooltip (tip); if (percent == inPercent) return; inPercent = percent;
+    if (textWas == nullptr) { textWas = slider.textFromValueFunction; valueWas = slider.valueFromTextFunction; }
+    if (percent) { slider.textFromValueFunction = [this] (double v) { return juce::String (juce::roundToInt (slider.valueToProportionOfLength (v) * 100)) + "%"; }; slider.valueFromTextFunction = [this] (const juce::String& s) { return slider.proportionOfLengthToValue (juce::jlimit (0.0, 1.0, s.getDoubleValue() / 100)); }; } else { slider.textFromValueFunction = textWas; slider.valueFromTextFunction = valueWas; } slider.updateText();
+}
+static void dot (juce::Graphics& g, float x, float y) { g.setColour (col::red); g.fillEllipse (juce::Rectangle<float> (5.f, 5.f).withCentre ({ x, y })); }
+void Knob::paint (juce::Graphics& g) { if (ours) dot (g, juce::jmax (4.f, 4.f + (float) getWidth() * 0.5f - juce::GlyphArrangement::getStringWidth (label.getFont(), label.getText()) * 0.5f - 6.f), 7.5f); }
 Choice::Choice (DeadbugProcessor& p, int index, const juce::String& text, const juce::String& tip)
 {
     if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (p.param (index))) box.addItemList (c->choices, 1); box.setTooltip (tip); styleLabel (label, text); addAndMakeVisible (box); addAndMakeVisible (label); box.hostParam = p.param (index); att = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, p.param (index)->getParameterID(), box);
@@ -70,7 +77,8 @@ void Toggle::resized() { label.setBounds (0, 0, getWidth(), 14); button.setBound
 void Panel::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat().reduced (0.5f); g.setGradientFill (juce::ColourGradient (col::panel.brighter (0.05f), 0, 0, col::panel.darker (0.05f), 0, b.getBottom(), false)); g.fillRoundedRectangle (b, 4.f); g.setColour (juce::Colours::black.withAlpha (0.5f)); g.drawRoundedRectangle (b, 4.f, 1.f); if (title.isEmpty()) return;
-    g.setColour (stripe); g.fillRect (8.f, 14.f, b.getWidth() - 16.f, 1.6f); const auto f = font (12.f, true); const float w = juce::GlyphArrangement::getStringWidth (f, title) + 10; g.setColour (col::panel); g.fillRect (14.f, 6.f, w, 14.f); g.setColour (stripe); g.setFont (f); g.drawText (title, juce::Rectangle<float> (19.f, 6.f, w, 15.f), juce::Justification::centredLeft);
+    g.setColour (stripe); g.fillRect (8.f, 14.f, b.getWidth() - 16.f, 1.6f); const auto f = font (12.f, true); const float w = juce::GlyphArrangement::getStringWidth (f, title) + 10; g.setColour (col::panel); g.fillRect (14.f, 6.f, w, 14.f); g.setColour (stripe); g.setFont (f); g.drawText (title, juce::Rectangle<float> (19.f, 6.f, w, 15.f), juce::Justification::centredLeft); if (dotMeans.isEmpty()) return;
+    const auto small = font (11.f); const float wide = juce::GlyphArrangement::getStringWidth (small, dotMeans) + 18, x = b.getWidth() - 14 - wide; g.setColour (col::panel); g.fillRect (x, 6.f, wide, 14.f); dot (g, x + 7, 14.f); g.setColour (col::muted); g.setFont (small); g.drawText (dotMeans, juce::Rectangle<float> (x + 13, 6.f, wide, 15.f), juce::Justification::centredLeft);
 }
 void Panel::resized()
 {

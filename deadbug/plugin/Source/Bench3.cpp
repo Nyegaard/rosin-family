@@ -100,13 +100,14 @@ void Bench3::rebuild()
         const auto& it = bench.items[i]; const auto& p = bench.base.parts[(size_t) it.part]; const P mid (it.x * U, it.y * U); const V3 c = at (mid, kAir), x = of (Bench::turnedBy ({ 1, 0 }, it.turn)); const int light = kPartLive + it.part < kLive ? kPartLive + it.part : -1; const bool big = p.model == "2N3055";
         const auto grab = [&] (float w, float low, float high, float d) { boxes.push_back ({ (int) i, V3 { c.x - w, low, c.z - d }, V3 { c.x + w, high, c.z + d } }); }; const float bw = it.body.getWidth() / (2 * U), bd = it.body.getHeight() / (2 * U);
         const float low = kAir, tall = p.kind == 'T' ? (p.model[0] == '3' ? 19.f : p.model == "6SL7" || p.model == "6SN7" ? 16.f : 13.5f) * kMm : isChip (p) ? 0.2f : p.n.size() == 4 ? size::moduleTall * kMm - kAir : p.kind == 'Q' || p.kind == 'J' || p.kind == 'M' ? 3.6f : p.kind == 'D' && bw > 0 ? 1.0f : 1.4f;
-        if (p.kind == 'T') grab (2.3f, low - 0.8f, low + tall, 2.3f); else if (standsLow (p)) grab (std::max (1.7f, bw - 0.3f), 0, low + std::max (0.3f, tall), std::max (1.7f, bd - 0.3f)); else if (p.kind == 'Q' || p.kind == 'J' || p.kind == 'M') grab (1.9f, low, low + tall, 1.9f); else grab (bw * 0.85f, low - 1.0f, low + tall, bd * 0.85f);
+        if (p.kind == 'T') grab (2.3f, low - 0.8f, low + tall, 2.3f); else if (it.knob >= 0) grab (size::potWide * kMm, low - 1.6f, low + 4.9f * kMm, size::potWide * kMm); else if (standsLow (p)) grab (std::max (1.7f, bw - 0.3f), 0, low + std::max (0.3f, tall), std::max (1.7f, bd - 0.3f)); else if (p.kind == 'Q' || p.kind == 'J' || p.kind == 'M') grab (1.9f, low, low + tall, 1.9f); else grab (bw * 0.85f, low - 1.0f, low + tall, bd * 0.85f);
         if (it.cut) continue;
         // legs. Where they leave the part, from left to right as they go
         std::vector<V3> exits (it.pins.size(), c); if ((p.kind == 'Q' || p.kind == 'J' || p.kind == 'M') && it.pins.size() >= 3)
         {
             const V3 row = across (Y, -x); std::vector<size_t> order (it.pins.size()); for (size_t k = 0; k < order.size(); ++k) order[k] = k; std::stable_sort (order.begin(), order.end(), [&] (size_t a, size_t b) { return dot (at (it.pins[a].at, 0) - c, row) < dot (at (it.pins[b].at, 0) - c, row); }); const float step = (big ? 1.8f : 1.27f) * kMm; for (size_t k = 0; k < order.size(); ++k) exits[order[k]] = c + row * (((float) k - 0.5f * (float) (order.size() - 1)) * step) + Y * 0.45f;
         }
+        else if (it.knob >= 0) for (size_t k = 0; k < it.pins.size(); ++k) exits[k] = c + unit (at (it.pins[k].at, kAir) - c) * (2.9f * kMm);
         else if (p.kind == 'T') for (size_t k = 0; k < it.pins.size(); ++k) exits[k] = c + unit (at (it.pins[k].at, kAir) - c) * (1.6f);
         else if (p.kind == 'D') { const auto* m = bench.base.model (p.model); if (m != nullptr && m->get ("LED", 0) > 0 && it.pins.size() == 2) { exits[0] = c - x * 0.6f + Y * 0.3f; exits[1] = c + x * 0.6f + Y * 0.3f; } }
         else if (isChip (p))      // to the nearest leg that nobody has yet
@@ -129,7 +130,7 @@ void Bench3::paintBoard()
 {
     const float z = 20 / U; const R sheet (7, 7, 834, 406); const int w = juce::roundToInt (sheet.getWidth() * z), h = juce::roundToInt (sheet.getHeight() * z); const auto start = [&] (juce::Graphics& g) { g.fillAll (juce::Colours::black); g.addTransform (juce::AffineTransform::translation (-sheet.getX(), -sheet.getY()).scaled (z)); g.setColour (juce::Colours::white); }; const juce::SoftwareImageType plain;
     juce::Image words (juce::Image::RGB, w, h, true, plain); { juce::Graphics g (words); start (g); g.setFont (font (11.5f, true)); const auto say = [&] (const juce::String& t, P c) { g.drawText (t, R (80, 14).withCentre (c), juce::Justification::centred, false); };
-        for (const auto& it : bench.items) { const auto& p = bench.base.parts[(size_t) it.part]; const P c (it.x * U, it.y * U); const bool up = (it.turn & 1) != 0; if (p.kind == 'V' && p.n[1] == 0) say (Bench::jackName (p), { c.x + 4, c.y + 21 }); else if (p.n.size() < 4 && (p.kind == 'I' || p.kind == 'V' || p.kind == 'G' || p.kind == 'E')) { const juce::String t = p.sig == sCut ? "cutoff" : p.sig == sAmp ? "volume" : p.sig == sKey ? "key" : ""; if (t.isNotEmpty()) say (t, up ? P (c.x + 34, c.y + 2) : P (c.x, c.y + 23)); }
+        for (const auto& it : bench.items) { const auto& p = bench.base.parts[(size_t) it.part]; const P c (it.x * U, it.y * U); const bool up = (it.turn & 1) != 0; if (it.knob >= 0) say (knobName (bench.live != nullptr ? bench.live->deck : bench.base, it.knob), c + P (it.name.x * (31 + juce::GlyphArrangement::getStringWidth (font (11.5f, true), knobName (bench.base, it.knob)) / 2), it.name.y > 0 ? 27.f : it.name.y < 0 ? -33.f : -6.f)); else if (p.kind == 'V' && p.n[1] == 0) say (Bench::jackName (p), { c.x + 4, c.y + 21 }); else if (p.n.size() < 4 && (p.kind == 'I' || p.kind == 'V' || p.kind == 'G' || p.kind == 'E')) { const juce::String t = p.sig == sCut ? "cutoff" : p.sig == sAmp ? "volume" : p.sig == sKey ? "key" : ""; if (t.isNotEmpty()) say (t, up ? P (c.x + 34, c.y + 2) : P (c.x, c.y + 23)); }
             if (! it.cut) for (const auto& q : it.pins) if (q.node != 0 && bench.rail[(size_t) q.node]) { const double v = bench.railVolts[(size_t) q.node]; const auto t = (v > 0 ? "+" : "") + juce::String (juce::roundToInt (v)); say (t, q.at + q.dir * (std::abs (q.dir.x) > 0.5f ? 33.f : 26.f)); } }
         g.setFont (font (9.6f, true)); for (const auto& [node, t] : { std::pair<int, const char*> { bench.base.senseA, "pitch A" }, { bench.base.senseB, "pitch B" }, { bench.base.senseCut, "cutoff" } }) if (node > 0 && ! bench.joints[(size_t) node].empty()) say (t, bench.joints[(size_t) node][0] - P (0, 26)); g.setFont (font (11.5f, true)); if (bench.base.outP > 0 && ! bench.joints[(size_t) bench.base.outP].empty()) say ("sound", bench.joints[(size_t) bench.base.outP].back() + P (-24, -6)); }
     // small, and softened: nobody sees the difference
@@ -174,7 +175,11 @@ void Bench3::place (Frame& f, const Bench::Item& it)
     const auto print = [&] (const juce::String& t, V3 where, float high, V3 col) { if (t.isEmpty() || it.cut) return; f.prints.push_back ({ where, X * (4 * high), -Z * high, Y, col, cell (t), kSheet, 1 }); }; const bool upright = std::abs (x.z) > 0.5f; const V3 read = upright ? -Z : X;      // which way a label along the part is read
     switch (p.kind)
     {
-        case 'R': { auto& t = put (kResistor, c, x); const auto b = bands (v); for (int i = 0; i < 4; ++i) tint (t, (Tint) (kBand1 + i), b[(size_t) i]); break; }
+        case 'R': if (it.knob >= 0)
+        {
+            put (kPot, c, X); const float a = kDial * (2 * bench.grip.at (it.knob) - 1); auto& t = put (kCap, c + Y * (size::potTall * k), X * std::cos (a) + Z * std::sin (a)); tint (t, kSkin, bench.live != nullptr && bench.live->deck.knob[(size_t) it.knob].ours ? ink (0xff5a3c) : ink (0xfff4dc)); break;
+        }
+        { auto& t = put (kResistor, c, x); const auto b = bands (v); for (int i = 0; i < 4; ++i) tint (t, (Tint) (kBand1 + i), b[(size_t) i]); break; }
         case 'C':
             if (v >= 0.9e-6) { put (kElectrolytic, c, x); if (! it.cut) { const float r = 1.46f * k; f.prints.push_back ({ c - x * (0.75f * k), read * (4 * r * kCurveAngle), across (Y, read) * r, Y * r, kWhite, cell (text()), kCurve, 1 }); } }
             else if (v < 0.9e-9) { put (kDisc, c, x); if (! it.cut) f.prints.push_back ({ c + (upright ? X : Z) * (0.76f * k), (upright ? -Z : X) * 3.6f, Y * 0.9f, upright ? X : Z, kDarkInk, cell (text()), kSheet, 1 }); }
@@ -233,13 +238,13 @@ void Bench3::paint (juce::Graphics& g)
     if (const auto t = trouble(); t.isNotEmpty() || ! drawing.load()) { g.fillAll (col::desk); if (t.isNotEmpty()) { g.setColour (col::light); g.setFont (font (15.f)); g.drawFittedText ("The bench can't be shown with depth on this computer. " + t + ".\nThe flat one does everything this one does.", getLocalBounds().reduced (80, 40), juce::Justification::centred, 6); } return; }
     const auto tag = [&] (const juce::String& t, P c, juce::Colour edge, juce::Colour ink2, float size) { const auto f = font (size, true); const auto r = R (juce::GlyphArrangement::getStringWidth (f, t) + 12, size + 5).withCentre (c); g.setColour (juce::Colour (0xe01d2527)); g.fillRoundedRectangle (r, 6.f); g.setColour (edge); g.drawRoundedRectangle (r, 6.f, 1.4f); g.setColour (ink2); g.setFont (f); g.drawText (t, r, juce::Justification::centred, false); };
     for (const auto& b : bench.bentWires()) { const V3 a = at (b.a, b.from == 0 ? 0 : kAir), c = at (b.b, b.to == 0 ? 0 : kAir); tag (b.tag, onScreen (mix (a, c, 0.5f) + Y * (5.4f + 0.7f * (float) b.slot + 0.13f * length (c - a))) - P (0, 14), col::bend[(size_t) b.slot], juce::Colours::white, 11.f); }
-    if (bench.turning >= 0) for (const auto& it : bench.items) if (it.part == bench.turning) tag ("x" + juce::String (bench.factor, bench.factor < 10 ? 2 : 0), onScreen (at ({ it.x * U, it.y * U }, kAir + 3)) - P (0, 14), juce::Colours::transparentBlack, col::amber, 13.f);
+    if (const auto t = bench.handWords(); t.isNotEmpty()) for (const auto& it : bench.items) if (it.part == bench.turning) tag (t, onScreen (at ({ it.x * U, it.y * U }, kAir + 3)) - P (0, 14), juce::Colours::transparentBlack, col::amber, 13.f);
     if (! used) { g.setColour (col::light.withAlpha (0.75f)); g.setFont (font (12.5f)); g.drawText ("Drag the copper to turn it, right-drag to move it, wheel to go closer, double-click to go back", getLocalBounds().reduced (12, 8), juce::Justification::bottomLeft, false); g.drawText ("Nothing is etched here: the whole sheet is ground, and the circuit hangs in the air above it", getLocalBounds().reduced (12, 25), juce::Justification::bottomLeft, false); }
 }
 juce::String Bench3::hint() const { return hand == Turning || hand == Sliding ? juce::String() : bench.hint(); }
 
 // ------------------------------------------------------------------ hands
-P Bench3::partAt (const juce::String& name) const { for (const auto& it : bench.items) if (juce::String (bench.base.parts[(size_t) it.part].name).equalsIgnoreCase (name)) return onScreen (at ({ it.x * U, it.y * U }, kAir)); return {}; }
+P Bench3::partAt (const juce::String& name) const { const int i = bench.base.part (name.toStdString()); const auto* it = i >= 0 ? bench.itemOf (i) : nullptr; return it != nullptr ? onScreen (at ({ it->x * U, it->y * U }, it->knob >= 0 ? kAir + 2 : kAir)) : P(); }
 P Bench3::jointAt (const juce::String& node) const { const P p = bench.jointAt (node); return p == P() ? p : onScreen (at (p, kAir)); }
 Bench3::Hit Bench3::under (P px) const
 {

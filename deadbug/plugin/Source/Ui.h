@@ -49,10 +49,11 @@ class Knob : public juce::Component
 public:
     Knob (DeadbugProcessor&, int param, const juce::String& label, const juce::String& tip);
     void resized() override;
-    void rename (const juce::String& label, const juce::String& tip);
+    void rename (const juce::String& label, const juce::String& tip, bool isOurs = false, bool percent = false);      // ours: a red dot says that the instrument this follows has none
+    void paint (juce::Graphics&) override; juce::String name() const { return label.getText(); }
     int param;
 private:
-    fam::HostMenu<juce::Slider> slider; juce::Label label;
+    fam::HostMenu<juce::Slider> slider; juce::Label label; bool ours = false, inPercent = false; std::function<juce::String (double)> textWas; std::function<double (const juce::String&)> valueWas;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> att;
 };
 class Choice : public juce::Component
@@ -81,7 +82,7 @@ public:
     void add (juce::Component* c) { items.push_back (c); addAndMakeVisible (c); }
     void paint (juce::Graphics&) override;
     void resized() override;
-    juce::Colour stripe { col::blue };
+    juce::Colour stripe { col::blue }; juce::String dotMeans;                 // what the red dots in it say, at the right end of its title
 private:
     juce::String title; int cols; std::vector<juce::Component*> items;
 };

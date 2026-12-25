@@ -33,5 +33,5 @@ private:
     DeadbugProcessor& proc; dbui::Look look; juce::TooltipWindow tips { this, 700 };
     fam::PresetBox presetBox; juce::TextButton before { "<" }, after { ">" }, play { "Play" }, undo { "Undo" }, redo { "Redo" }, text { "Circuit text" }, clean { "As drawn" }, view { "Drawing" }, deep { "3D" }; juce::ComboBox phrase;
     std::array<juce::TextButton, 6> boards; juce::TextButton real { "Real synths" }; std::array<juce::TextButton, 2> pages; std::vector<std::unique_ptr<juce::Component>> controls; std::vector<std::unique_ptr<dbui::Panel>> panels; std::vector<int> pageOf; juce::MidiKeyboardComponent keyboard;
-    dbui::Knob* shape = nullptr; std::array<dbui::Knob*, 4> bends {}; int shown = -1, boardShown = -1, viewShown = -1; bool big = false; juce::String line, lineSeen, bendsSeen; std::unique_ptr<juce::Component> warning;
+    std::array<dbui::Knob*, 4> filter {}, bends {}; dbui::Panel* filterPanel = nullptr; int shown = -1, boardShown = -1, viewShown = -1; bool big = false; juce::String line, lineSeen, bendsSeen; std::unique_ptr<juce::Component> warning;
 };

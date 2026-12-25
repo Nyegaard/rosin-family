@@ -26,7 +26,7 @@ static bool tapMoved (const std::string& s) { return s.rfind ("tap ", 0) == 0 ||
 
 Bench::Bench (DeadbugProcessor& p) : proc (p) { setMouseCursor (juce::MouseCursor::NormalCursor); setOpaque (true); }
 Bench::~Bench() { lift(); }
-void Bench::lift() { if (auto* e = proc.engine()) { e->finger = 0; e->fingerSlot = -1; } holding = false; held = 0; }
+void Bench::lift() { grip.let(); if (auto* e = proc.engine()) { e->finger = 0; e->fingerSlot = -1; } holding = false; held = 0; }
 
 // ------------------------------------------------------------------ where everything goes
 static bool isChip (const Part& p) { return p.kind == 'U' || p.kind == 'O' || p.kind == 'N' || p.n.size() == 4; }
@@ -54,21 +54,26 @@ void Bench::lay()
     const Plan* plan = nullptr; int most = 0; for (const auto& [name, pl] : plans()) if (name != "all") { int n = 0; for (const auto& p : base.parts) n += pl.parts.count (lower (p.name)) != 0; if (proc.board() != kOwn && name == aboutBoard (proc.board()).file) n += 1000; if (n > most) { most = n; plan = &pl; } }
     std::vector<R> taken; const auto finish = [&] (Item& it)
     {
-        const auto& p = base.parts[(size_t) it.part]; it.pins.clear(); const auto off = pinsOf (p); for (size_t i = 0; i < p.n.size() && i < off.size(); ++i) if (! (p.kind == 'V' && i == 1 && p.n[1] == 0)) it.pins.push_back ({ p.n[i], P (it.x, it.y) * U + turned (off[i].first, it.turn) * U, turned (off[i].second, it.turn) });
+        const auto& p = base.parts[(size_t) it.part]; it.pins.clear(); if (it.knob >= 0)      // two ends and, if both halves are used, the wiper
+        {
+            int ends[2] { p.n[0], p.n[1] }, wiper = -1; if (it.mate >= 0) { const auto& q = base.parts[(size_t) it.mate]; wiper = p.n[0] == q.n[0] || p.n[0] == q.n[1] ? p.n[0] : p.n[1]; ends[0] = p.n[0] == wiper ? p.n[1] : p.n[0]; ends[1] = q.n[0] == wiper ? q.n[1] : q.n[0]; } const auto pin = [&] (int node, P at2, P dir) { it.pins.push_back ({ node, P (it.x, it.y) * U + turned (at2, it.turn) * U, turned (dir, it.turn) }); };
+            pin (ends[0], { -4, 0 }, { -1, 0 }); pin (ends[1], { 4, 0 }, { 1, 0 }); if (wiper >= 0) pin (wiper, { 0, 4 }, { 0, 1 }); it.body = R (5.2f * U, 5.2f * U).withCentre (P (it.x, it.y) * U); taken.push_back (it.body.expanded (12.f, 8.f)); return;
+        }
+        const auto off = pinsOf (p); for (size_t i = 0; i < p.n.size() && i < off.size(); ++i) if (! (p.kind == 'V' && i == 1 && p.n[1] == 0)) it.pins.push_back ({ p.n[i], P (it.x, it.y) * U + turned (off[i].first, it.turn) * U, turned (off[i].second, it.turn) });
         const bool two = p.n.size() == 2, chip = isChip (p); const float w = two ? 5.4f : chip ? 7.f : 4.8f, h = two ? 2.8f : chip ? 5.4f : 4.8f; const bool up = (it.turn & 1) != 0; it.body = R (w * U, h * U); if (up) it.body = R (h * U, w * U); it.body = it.body.withCentre (P (it.x, it.y) * U); taken.push_back (it.body.expanded (two ? 9.f : 14.f, 8.f));
     };
     std::vector<int> later;
     for (int i = 0; i < (int) base.parts.size(); ++i)
     {
         const auto& p = base.parts[(size_t) i]; bool dull = true; for (int n : p.n) dull = dull && rail[(size_t) n]; if (dull && ! (p.kind == 'V' && p.sig != sSupply)) continue;      // the power supply is under the bench
-        Item it; it.part = i; if (p.x >= 0) { it.x = p.x; it.y = p.y; it.turn = p.turn; } else if (const auto at = plan != nullptr ? plan->parts.find (lower (p.name)) : std::map<std::string, Place>::const_iterator(); plan != nullptr && at != plan->parts.end()) { it.x = at->second.x; it.y = at->second.y; it.turn = at->second.turn; } else { later.push_back (i); continue; }
+        Item it; it.part = i; it.knob = potOf (p); it.mate = otherHalf (base, i); if (it.mate >= 0 && it.mate < i) continue; if (p.x >= 0) { it.x = p.x; it.y = p.y; it.turn = p.turn; } else if (const auto at = plan != nullptr ? plan->parts.find (lower (p.name)) : std::map<std::string, Place>::const_iterator(); plan != nullptr && at != plan->parts.end()) { it.x = at->second.x; it.y = at->second.y; it.turn = at->second.turn; } else { later.push_back (i); continue; }
         finish (it); bool clash = false; for (size_t q = 0; q + 1 < taken.size(); ++q) clash = clash || taken[q].reduced (17.f, 15.f).intersects (it.body); if (clash && p.x < 0 && proc.board() == kOwn) { taken.pop_back(); later.push_back (i); continue; } items.push_back (std::move (it));
     }
     // the rest goes next to what it is joined to, in the first free spot on a widening square
     for (size_t left = later.size(); left > 0; --left)
     {
         size_t pick = 0; int links = -1; P where { 40, 28 }; for (size_t q = 0; q < later.size(); ++q) { P s; int n = 0; for (const auto& it : items) for (const auto& pin : it.pins) if (! rail[(size_t) pin.node]) for (int m : base.parts[(size_t) later[q]].n) if (m == pin.node) { s += pin.at / U; ++n; } if (n > links) { links = n; pick = q; if (n > 0) where = s / (float) n; else where = { 30, 28 }; } }
-        Item it; it.part = later[pick]; later.erase (later.begin() + (long) pick); bool found = false; const auto& p = base.parts[(size_t) it.part]; if (p.kind == 'V' && p.n[1] == 0) where = { 4, 28 };
+        Item it; it.part = later[pick]; it.knob = potOf (base.parts[(size_t) it.part]); it.mate = otherHalf (base, it.part); later.erase (later.begin() + (long) pick); bool found = false; const auto& p = base.parts[(size_t) it.part]; if (p.kind == 'V' && p.n[1] == 0) where = { 4, 28 };
         for (int ring = 0; ring < 60 && ! found; ++ring) for (int s = 0; s < (ring == 0 ? 1 : 16) && ! found; ++s) { const float a = (float) s * 0.3927f; it.x = juce::jlimit (6.f, 107.f, where.x + (float) ring * 1.7f * std::cos (a)); it.y = juce::jlimit (6.f, 50.f, where.y + (float) ring * 1.4f * std::sin (a)); it.turn = p.n.size() == 2 && ((ring + s) & 1) ? 1 : 0; finish (it); const auto me = taken.back(); taken.pop_back(); found = std::none_of (taken.begin(), taken.end(), [&] (const R& r) { return r.intersects (me); }); }
         finish (it); items.push_back (std::move (it));
     }
@@ -90,6 +95,14 @@ void Bench::route()
             on[b] = true; const auto &p = pins[a], &q = pins[b]; const auto says = [] (const Pin& x, P to) { const P d = to - x.at; return x.dir.x * (d.x > 0.5f ? 1.f : d.x < -0.5f ? -1.f : 0.f) + x.dir.y * (d.y > 0.5f ? 1.f : d.y < -0.5f ? -1.f : 0.f); }; const P e1 (p.at.x, q.at.y), e2 (q.at.x, p.at.y); wires.push_back ({ n, p.at, says (p, e1) + says (q, e1) >= says (p, e2) + says (q, e2) ? e1 : e2, q.at });
         }
     }
+    for (auto& it : items) if (it.knob >= 0)      // where a name gets in the way of the least
+    {
+        const P c (it.x * U, it.y * U); const float wide = juce::GlyphArrangement::getStringWidth (font (11.f, true), knobName (base, it.knob)) + 4; float best = 1e9f; for (P side : { P (0, 1), P (0, -1), P (1, 0), P (-1, 0) })
+        {
+            const auto r = R (wide, 12).withCentre (c + P (side.x * (20 + wide / 2), side.y * 25)); float bad = side.y > 0 ? 0.f : 0.5f; if (r.getX() < 12 || r.getRight() > 840 || r.getY() < 12 || r.getBottom() > 405) bad += 20; for (const auto& o : items) if (&o != &it) { if (o.body.intersects (r)) bad += 4; for (const auto& q : o.pins) if (r.contains (q.at)) bad += 2; } for (const auto& q : it.pins) if (R (c, q.at).expanded (2).intersects (r)) bad += 4;
+            for (const auto& w : wires) for (const auto& [a, b] : { std::pair<P, P> { w.a, w.elbow }, { w.elbow, w.b } }) if (R (a, b).expanded (1.5f).intersects (r)) bad += 2; if (bad < best) { best = bad; it.name = side; }
+        }
+    }
 }
 
 // ------------------------------------------------------------------ parts
@@ -101,6 +114,26 @@ static juce::Colour band (int digit) { static const juce::uint32 c[] { 0xff18181
 double valueNow (DeadbugProcessor& proc, const Part& p) { V k[kVars]; auto v = proc.values(); Engine::knobs (v, k); const double x = p.value.at (k) * p.scale; return std::isfinite (x) ? x : 0; }
 double Bench::valueOf (const Part& p) const { return valueNow (proc, p); }
 
+// ------------------------------------------------------------------ knobs that are also on the panel
+int paramOf (int var) { static const int p[] { Res, Drive, Shape, Cutoff, Amount, Tone }; static_assert (vRes == 0 && vDrive == 1 && vShape == 2 && vCut == 3 && vAmount == 4 && vTone == 5); return p[(size_t) var]; }
+int potOf (const Part& p) { if (p.kind != 'R' || p.bend > 0) return -1; const unsigned on = p.value.uses & ((1u << (vTone + 1)) - 1); if (on == 0 || (on & (on - 1)) != 0) return -1; int k = 0; while ((on >> k) != 1) ++k; return k; }
+static double grows (const Part& p, int var) { V k[kVars]; for (auto& x : k) x = 0.0; const double a = p.value.at (k); k[var] = 1.0; return p.value.at (k) - a; }
+int otherHalf (const Deck& d, int part)
+{
+    const auto& p = d.parts[(size_t) part]; const int k = potOf (p); if (k < 0) return -1; for (int i = 0; i < (int) d.parts.size(); ++i)
+    {
+        const auto& q = d.parts[(size_t) i]; if (i == part || potOf (q) != k || grows (p, k) * grows (q, k) >= 0) continue; int same = 0; for (int a : p.n) for (int b : q.n) if (a == b) { if (a == 0) return -1; ++same; } if (same == 1) return i;
+    }
+    return -1;
+}
+juce::String knobName (const Deck& d, int var) { static const char* const own[] { "Resonance", "Drive", "Shape", "Cutoff", "Amount", "Tone" }; const auto& k = d.knob[(size_t) var]; return k.name.empty() ? juce::String (own[(size_t) var]) : juce::String::fromUTF8 (k.name.c_str()); }
+void Grip::take (int var) { let(); which = var; held = proc.param (paramOf (var)); if (held != nullptr) { from = held->getValue(); held->beginChangeGesture(); } }
+void Grip::move (float up, bool fine) { if (held != nullptr) held->setValueNotifyingHost (juce::jlimit (0.f, 1.f, from + up / (fine ? 1400.f : 220.f))); }
+void Grip::let() { if (held != nullptr) std::exchange (held, nullptr)->endChangeGesture(); }
+void Grip::home (int var) { take (var); if (held != nullptr) held->setValueNotifyingHost (held->getDefaultValue()); let(); }
+float Grip::at (int var) const { const auto* p = proc.param (paramOf (var)); return p != nullptr ? p->getValue() : 0.f; }
+juce::String Grip::says() const { const auto c = proc.circuit(); return held == nullptr || c == nullptr ? juce::String() : knobName (c->deck, which) + "  " + (inHertz (c->deck, which) || which != vCut ? held->getCurrentValueAsText() : juce::String (juce::roundToInt (held->getValue() * 100)) + "%"); }
+
 void Bench::drawPart (juce::Graphics& g, const Item& it) const
 {
     const auto& p0 = base.parts[(size_t) it.part]; const int in = live != nullptr ? live->deck.part (p0.name) : -1; const Part& p = in >= 0 ? live->deck.parts[(size_t) in] : p0; const bool up = (it.turn & 1) != 0; const P c (it.x * U, it.y * U); const float alpha = it.cut ? 0.28f : 1.f; const juce::Graphics::ScopedSaveState keep (g); if (it.cut) g.beginTransparencyLayer (alpha);
@@ -108,6 +141,12 @@ void Bench::drawPart (juce::Graphics& g, const Item& it) const
     const auto shadow = [&] (R r, float corner) { g.setColour (juce::Colours::black.withAlpha (0.4f)); g.fillRoundedRectangle (r.translated (3, 6), corner); };
     const auto print = [&] (const juce::String& t, R r, juce::Colour col, float size) { g.setColour (col); g.setFont (font (size, true)); g.drawText (t, r, juce::Justification::centred, false); };
     const auto lying = [&] (float w, float h) { return up ? R (h * U, w * U).withCentre (c) : R (w * U, h * U).withCentre (c); };
+    if (it.knob >= 0)
+    {
+        for (const auto& q : it.pins) leg (q.at, c); const float r = 2.35f * U; const auto b = R (2 * r, 2 * r).withCentre (c); shadow (b, r); juce::ColourGradient m (juce::Colour (0xffd9dedc), c.x - r, c.y - r, juce::Colour (0xff6c7577), c.x + r, c.y + r, false); g.setGradientFill (m); g.fillEllipse (b); g.setColour (juce::Colour (0xff23282a)); g.fillEllipse (b.reduced (1.4f));
+        for (int i = 0; i <= 10; ++i) { const float a = kDial * ((float) i / 5 - 1); const P d (std::sin (a), -std::cos (a)); g.setColour (juce::Colour (0xfff2e4c8).withAlpha (i % 5 == 0 ? 1.f : 0.6f)); g.drawLine ({ c + d * (r - 5.f), c + d * (r - 2.f) }, i % 5 == 0 ? 1.7f : 1.f); }
+        print (knobName (live != nullptr ? live->deck : base, it.knob), R (90, 12).withCentre (c + P (it.name.x * (20 + juce::GlyphArrangement::getStringWidth (font (11.f, true), knobName (base, it.knob)) / 2), it.name.y * (r + 7))), juce::Colour (0xfff2e4c8), 11.f); if (it.cut) { paintCap (g, it); g.endTransparencyLayer(); } return;
+    }
     if (it.pins.size() == 2) { leg (it.pins[0].at, c); leg (it.pins[1].at, c); } else if (p.kind != 'V') for (const auto& q : it.pins) if (q.node != 0 || p.kind == 'Q' || p.kind == 'T' || p.kind == 'J') leg (q.at, isChip (p) ? P (q.at.x - q.dir.x * 2 * U, q.at.y - q.dir.y * 2 * U) : c);
     switch (p.kind)
     {
@@ -153,6 +192,12 @@ void Bench::drawPart (juce::Graphics& g, const Item& it) const
     if (it.cut) g.endTransparencyLayer();
 }
 
+void Bench::paintCap (juce::Graphics& g, const Item& it) const      // cream points to what the original had, red to what is ours
+{
+    const P c (it.x * U, it.y * U); const float r = 1.42f * U, a = kDial * (2 * grip.at (it.knob) - 1); const P d (std::sin (a), -std::cos (a)); g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillEllipse (R (2 * r, 2 * r).withCentre (c + P (1.5f, 3.f))); g.setGradientFill (juce::ColourGradient (juce::Colour (0xff5a5f61), c.x - r * 0.7f, c.y - r * 0.8f, juce::Colour (0xff101213), c.x + r * 0.7f, c.y + r * 0.9f, false)); g.fillEllipse (R (2 * r, 2 * r).withCentre (c));
+    g.setColour (juce::Colours::black.withAlpha (0.5f)); g.drawEllipse (R (1.36f * r, 1.36f * r).withCentre (c), 0.8f); g.setColour (live != nullptr && live->deck.knob[(size_t) it.knob].ours ? juce::Colour (0xffff6a4d) : juce::Colour (0xfffff4dc)); g.drawLine ({ c + d * (0.2f * r), c + d * (r - 0.8f) }, 2.4f);
+}
+
 static void drawPlate (juce::Graphics& g, R all)
 {
     // a cutting mat, and on it a sheet of copper that has seen some years
@@ -191,19 +236,19 @@ void Bench::sync()
     if (const unsigned b = proc.boards.load(); b != seen || proc.circuit() != live)
     {
         seen = b; live = proc.circuit(); const auto t = proc.deck(); if (t != text || items.empty()) { text = t; soldered = "?"; lift(); wiring = false; overPart = overNode = fromNode = turning = -1; lay(); }      // nothing in the hands: it may not be there any more
-        if (const auto s = proc.solder(); s != soldered) { soldered = s; route(); } for (auto& it : items) { const bool cut = live != nullptr && live->deck.part (base.parts[(size_t) it.part].name) < 0; made += cut != it.cut; it.cut = cut; } stale = true;
+        if (const auto s = proc.solder(); s != soldered) { soldered = s; route(); } for (auto& it : items) { bool cut = false; if (live != nullptr) for (const auto& n : partsOf (it.part)) cut = cut || live->deck.part (n) < 0; made += cut != it.cut; it.cut = cut; } stale = true;
         if (base.find (proc.probe) <= 0 || joints[(size_t) base.find (proc.probe)].empty()) { proc.probe.clear(); for (const char* n : { "tap", "x", "out", "c" }) if (const int k = base.find (n); proc.probe.empty() && k > 0 && ! joints[(size_t) k].empty()) proc.probe = n; }
     }
     auto* e = proc.engine(); if (e == nullptr) return; e->seen.probe = slotOf (base.find (proc.probe)); phase += 0.04f;
     const bool ours = e->seen.circuit.load() == live.get(); for (size_t n = 1; n < mean.size(); ++n) { const int s = ours ? slotOf ((int) n) : -1; if (s < 0 || s >= Seen::kNodes) continue; const float lo = e->seen.lo[s].load(), hi = e->seen.hi[s].load(); mean[n] += (0.5f * (lo + hi) - mean[n]) * 0.4f; const float w = hi - lo; swing[n] += (w - swing[n]) * (w > swing[n] ? 0.7f : 0.18f); }
-    if (! stale) for (auto& it : items) { const auto& p = base.parts[(size_t) it.part]; if (p.value.plain() || (p.kind != 'R' && p.kind != 'C')) continue; char t[32]; std::snprintf (t, sizeof t, "%.1e", valueOf (p)); if (it.value != t) { it.value = t; stale = true; } }      // the bands follow the knobs
+    if (! stale) for (auto& it : items) { const auto& p = base.parts[(size_t) it.part]; if (p.value.plain() || it.knob >= 0 || (p.kind != 'R' && p.kind != 'C')) continue; char t[32]; std::snprintf (t, sizeof t, "%.1e", valueOf (p)); if (it.value != t) { it.value = t; stale = true; } }      // the bands follow the knobs
     if (fromNode > 0 && ! wiring && ++held > 7) { holding = true; e->fingerSlot = slotOf (fromNode); e->finger = juce::jmin (1.f, e->finger.load() + 0.035f); }
     if (overNode > 0) words = describeNode (overNode); else if (overPart >= 0) words = describe (overPart); repaint();
 }
 
 void Bench::paint (juce::Graphics& g)
 {
-    if (stale || picture.isNull()) draw(); g.drawImage (picture, getLocalBounds().toFloat()); auto* e = proc.engine(); if (e == nullptr) return; const float power = juce::jlimit (0.f, 1.5f, e->seen.supply.load());
+    if (stale || picture.isNull()) draw(); g.drawImage (picture, getLocalBounds().toFloat()); for (const auto& it : items) if (it.knob >= 0 && ! it.cut) paintCap (g, it); auto* e = proc.engine(); if (e == nullptr) return; const float power = juce::jlimit (0.f, 1.5f, e->seen.supply.load());
     // every joint shows its voltage: red above the copper, blue below, wider when it moves more
     for (size_t n = 1; n < joints.size(); ++n) if (! rail[n] && ! joints[n].empty())
     {
@@ -226,7 +271,7 @@ void Bench::paint (juce::Graphics& g)
     // the probe
     if (const int n = base.find (proc.probe); n > 0 && ! joints[(size_t) n].empty()) { const P j = joints[(size_t) n][0], end = j + P (30, -34); juce::Path lead; lead.startNewSubPath (end); lead.cubicTo (end.x + 30, end.y - 30, (float) getWidth() - 60, 20, (float) getWidth(), 34); g.setColour (juce::Colours::black.withAlpha (0.3f)); g.strokePath (lead, juce::PathStrokeType (3.4f), juce::AffineTransform::translation (3, 6)); g.setColour (juce::Colour (0xff2b2f30)); g.strokePath (lead, juce::PathStrokeType (3.2f)); g.setColour (juce::Colour (0xffc8cfcc)); g.drawLine ({ j, j + (end - j) * 0.35f }, 1.8f); g.setColour (juce::Colour (0xffffd23c)); g.drawLine ({ j + (end - j) * 0.3f, end }, 6.5f); g.setColour (juce::Colour (0xffb98a10)); g.drawLine ({ j + (end - j) * 0.55f, j + (end - j) * 0.62f }, 7.5f); }
     // the hand
-    if (overPart >= 0) for (const auto& it : items) if (it.part == overPart) { g.setColour (col::amber.withAlpha (0.9f)); g.drawRoundedRectangle (it.body.expanded (3), 6.f, 1.6f); if (turning >= 0) { const auto t = "x" + juce::String (factor, factor < 10 ? 2 : 0); const auto b = R (54, 18).withCentre (it.body.getCentre().translated (0, -it.body.getHeight() / 2 - 16)); g.setColour (juce::Colour (0xff1d2527)); g.fillRoundedRectangle (b, 4.f); g.setColour (col::amber); g.setFont (font (13.f, true)); g.drawText (t, b, juce::Justification::centred); } }
+    if (overPart >= 0) for (const auto& it : items) if (it.part == overPart) { g.setColour (col::amber.withAlpha (0.9f)); g.drawRoundedRectangle (it.body.expanded (3), it.knob >= 0 ? it.body.getWidth() / 2 + 3 : 6.f, 1.6f); if (const auto t = handWords(); t.isNotEmpty()) { const auto b = R (juce::jmax (54.f, juce::GlyphArrangement::getStringWidth (font (13.f, true), t) + 14), 18).withCentre (it.body.getCentre().translated (0, -it.body.getHeight() / 2 - 16)); g.setColour (juce::Colour (0xff1d2527)); g.fillRoundedRectangle (b, 4.f); g.setColour (col::amber); g.setFont (font (13.f, true)); g.drawText (t, b, juce::Justification::centred); } }
     if (overNode > 0) for (const auto& j : joints[(size_t) overNode]) { g.setColour (juce::Colours::white.withAlpha (0.9f)); g.drawEllipse (R (15, 15).withCentre (j), 1.8f); }
     if (wiring && fromNode >= 0) { const P a = nearest (fromNode, mouseAt); g.setColour (col::amber); g.strokePath (cable (a, mouseAt, 0.6f), juce::PathStrokeType (3.f)); g.fillEllipse (R (8, 8).withCentre (mouseAt)); }
     if (holding) { const float f = e->finger.load(), r = 16 + 5 * f + std::sin (phase * 8) * f; g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff2b48f).withAlpha (0.92f), mouseAt.x - 5, mouseAt.y - 6, juce::Colour (0xffc07850).withAlpha (0.75f), mouseAt.x + r, mouseAt.y + r, true)); g.fillEllipse (R (2 * r, 2.3f * r).withCentre (mouseAt.translated (0, r * 0.5f))); g.setColour (juce::Colour (0xffffe0cc).withAlpha (0.8f)); g.drawEllipse (R (r, r).withCentre (mouseAt.translated (0, r * 0.3f)), 1.4f); }
@@ -272,14 +317,26 @@ juce::String aboutPart (const Deck& d, int i, double value)
     }
     return t;
 }
+juce::String movedBy (const Deck& d, const Part& p)
+{
+    juce::StringArray k; for (int i : { vCut, vRes, vDrive, vShape, vAmount, vTone }) if ((p.value.uses >> i & 1) != 0) k.add (knobName (d, i)); if ((p.value.uses >> vWheel & 1) != 0) k.add ("the mod wheel"); if (k.isEmpty()) return {}; const auto last = k[k.size() - 1]; k.remove (k.size() - 1); return ". " + (k.isEmpty() ? last + " moves it" : k.joinIntoString (", ") + " and " + last + " move it");
+}
+juce::String Bench::handWords() const { return grip.on() ? grip.says() : turning >= 0 ? "x" + juce::String (factor, factor < 10 ? 2 : 0) : juce::String(); }
+const Bench::Item* Bench::itemOf (int part) const { for (const auto& it : items) if (it.part == part || (part >= 0 && it.mate == part)) return &it; return nullptr; }
+std::vector<std::string> Bench::partsOf (int part) const { std::vector<std::string> n { base.parts[(size_t) part].name }; if (const auto* it = itemOf (part); it != nullptr && it->mate >= 0) n = { base.parts[(size_t) it->part].name, base.parts[(size_t) it->mate].name }; return n; }
 juce::String Bench::describe (int i) const
 {
-    const auto& p0 = base.parts[(size_t) i]; const int in = live != nullptr ? live->deck.part (p0.name) : -1; const auto name = juce::String (p0.name); if (in < 0) return name + " is cut out. Click to put it back"; const auto& p = live->deck.parts[(size_t) in]; auto t = aboutPart (live->deck, in, valueOf (p)); if (! p.model.empty()) t << ". Click for others";
-    const bool knob = ! p.value.plain(); if (std::abs (p.scale - 1) > 1e-3) t += ", " + juce::String (p.scale, 2) + " times what the drawing says"; return name + ": " + t + (p.kind == 'V' && p.sig != sSupply ? "" : juce::String (knob ? ". A knob moves it" : "") + ". Drag up or down to change it, double-click for the drawing's value, right-click for more");
+    const auto& p0 = base.parts[(size_t) i]; const int in = live != nullptr ? live->deck.part (p0.name) : -1; const auto name = juce::String (p0.name); if (in < 0) return name + " is cut out. Click to put it back"; const auto& p = live->deck.parts[(size_t) in]; const auto times = [] (const Part& q) { return std::abs (q.scale - 1) > 1e-3 ? ", " + juce::String (q.scale, 2) + " times what the drawing says" : juce::String(); };
+    if (const auto* it = itemOf (i); it != nullptr && it->knob >= 0)
+    {
+        const auto ohms = [&] (const Part& q) { return juce::String (write (valueOf (q))) + unitOf ('R'); }; const int other = it->mate >= 0 ? live->deck.part (base.parts[(size_t) it->mate].name) : -1; const auto called = knobName (live->deck, it->knob); const auto& kn = live->deck.knob[(size_t) it->knob];
+        return (other >= 0 ? name + " and " + juce::String (live->deck.parts[(size_t) other].name) + ": the two halves of a potentiometer, " + ohms (p) + " and " + ohms (live->deck.parts[(size_t) other]) : name + ": a potentiometer at " + ohms (p)) + times (p) + ". It is the knob " + called + (kn.ours ? ", which the original doesn't have" : "") + ". Drag up or down to turn it, double-click for where it starts, right-click for more";
+    } auto t = aboutPart (live->deck, in, valueOf (p)); if (! p.model.empty()) t << ". Click for others";
+    t += times (p); const auto by = movedBy (live->deck, p); return name + ": " + t + (p.kind == 'V' && p.sig != sSupply ? "" : by + ". Drag up or down to change it, double-click for the drawing's value, right-click for more");
 }
 
 // ------------------------------------------------------------------ hands
-P Bench::partAt (const juce::String& name) const { for (const auto& it : items) if (juce::String (base.parts[(size_t) it.part].name).equalsIgnoreCase (name)) return it.body.getCentre(); return {}; }
+P Bench::partAt (const juce::String& name) const { const int i = base.part (name.toStdString()); const auto* it = i >= 0 ? itemOf (i) : nullptr; return it != nullptr ? it->body.getCentre() : P(); }
 P Bench::jointAt (const juce::String& node) const { const int n = base.find (node.toStdString()); return n > 0 && ! joints[(size_t) n].empty() ? joints[(size_t) n][0] : P(); }
 int Bench::partUnder (P at) const { for (const auto& it : items) if (it.body.expanded (2).contains (at)) return it.part; return -1; }
 int Bench::nodeUnder (P at, float reach) const { int best = -1; for (size_t n = 1; n < joints.size(); ++n) if (! rail[n]) for (const auto& j : joints[n]) if (const float d = j.getDistanceFrom (at); d < reach) { reach = d; best = (int) n; } return best; }
@@ -288,23 +345,24 @@ void Bench::mouseExit (const juce::MouseEvent&) { if (turning < 0 && fromNode < 
 void Bench::mouseDown (const juce::MouseEvent& e)
 {
     mouseMove (e); downAt = e.position; turning = fromNode = -1; wiring = false; held = 0; lift(); if (e.mods.isPopupMenu()) { if (overNode > 0) nodeMenu (overNode); else if (overPart >= 0) partMenu (overPart); return; } if (overNode > 0) { fromNode = overNode; return; } if (overPart < 0) return;
-    const auto& p = base.parts[(size_t) overPart]; if (p.kind == 'V' && p.sig != sSupply) return; for (const auto& it : items) if (it.part == overPart && it.cut) { unset ("cut", p.name); return; } double x = 1; const auto s = Edits::from (proc.solder()).get ("set", p.name); factor0 = factor = ! s.empty() && number (s, x) ? (float) x : 1.f; turning = -2;
+    const auto& p = base.parts[(size_t) overPart]; if (p.kind == 'V' && p.sig != sSupply) return; const auto* it = itemOf (overPart); if (it != nullptr && it->cut) { unset ("cut", partsOf (overPart)); return; } double x = 1; const auto s = Edits::from (proc.solder()).get ("set", p.name); factor0 = factor = ! s.empty() && number (s, x) ? (float) x : 1.f; turning = -2;
 }
 void Bench::mouseDrag (const juce::MouseEvent& e)
 {
     mouseAt = e.position; if (e.mods.isPopupMenu()) return;
     if (fromNode > 0) { if (! wiring && ! holding && e.position.getDistanceFrom (downAt) > 9) wiring = true; if (wiring) { const int n = nodeUnder (e.position, 14.f); overNode = n > 0 && n != fromNode ? n : fromNode; } return; }
-    if (turning == -1 || overPart < 0) return; if (turning == -2) { if (std::abs (e.position.y - downAt.y) < 3) return; proc.pushUndo(); turning = overPart; } factor = juce::jlimit (0.001f, 1000.f, factor0 * std::pow (10.f, (downAt.y - e.position.y) / (e.mods.isShiftDown() ? 700.f : 110.f))); if (std::abs (factor - 1) < 0.03f) factor = 1; proc.turn (base.parts[(size_t) overPart].name, factor); stale = true;
+    if (turning == -1 || overPart < 0) return; if (turning == -2) { if (std::abs (e.position.y - downAt.y) < 3) return; turning = overPart; if (const auto* it = itemOf (overPart); it != nullptr && it->knob >= 0) grip.take (it->knob); else proc.pushUndo(); }
+    if (grip.on()) { grip.move (downAt.y - e.position.y, e.mods.isShiftDown()); return; } factor = juce::jlimit (0.001f, 1000.f, factor0 * std::pow (10.f, (downAt.y - e.position.y) / (e.mods.isShiftDown() ? 700.f : 110.f))); if (std::abs (factor - 1) < 0.03f) factor = 1; proc.turn (base.parts[(size_t) overPart].name, factor); stale = true;
 }
 void Bench::mouseUp (const juce::MouseEvent& e)
 {
     if (wiring && fromNode > 0) { const int n = nodeUnder (e.position, 14.f); const int a = fromNode; if (n > 0 && n != a) askBend (a, n); else if (n < 0 && partUnder (e.position) < 0) askBend (a, 0); }
-    if (turning >= 0) proc.turned(); else if (turning == -2 && overPart >= 0 && ! e.mods.isPopupMenu() && e.getNumberOfClicks() < 2) binMenu (overPart); wiring = false; fromNode = turning = -1; lift(); mouseMove (e);
+    if (grip.on()) grip.let(); else if (turning >= 0) proc.turned(); else if (turning == -2 && overPart >= 0 && ! e.mods.isPopupMenu() && e.getNumberOfClicks() < 2) binMenu (overPart); wiring = false; fromNode = turning = -1; lift(); mouseMove (e);
 }
-void Bench::mouseDoubleClick (const juce::MouseEvent& e) { const int p = partUnder (e.position); if (p >= 0 && nodeUnder (e.position, 8.f) < 0) unset ("set", base.parts[(size_t) p].name); }
+void Bench::mouseDoubleClick (const juce::MouseEvent& e) { const int p = partUnder (e.position); if (p < 0 || nodeUnder (e.position, 8.f) >= 0) return; if (const auto* it = itemOf (p); it != nullptr && it->knob >= 0) { if (! it->cut) grip.home (it->knob); } else unset ("set", partsOf (p)); }
 
 void Bench::setPart (const std::string& verb, const std::string& name, const std::string& rest) { auto e = Edits::from (proc.solder()); e.put (verb, name, rest); proc.rework (e.text()); }
-void Bench::unset (const std::string& verb, const std::string& name) { auto e = Edits::from (proc.solder()); if (e.drop (verb, name)) proc.rework (e.text()); }
+void Bench::unset (const std::string& verb, const std::vector<std::string>& names) { auto e = Edits::from (proc.solder()); bool any = false; for (const auto& n : names) any = e.drop (verb, n) || any; if (any) proc.rework (e.text()); }
 bool Bench::solder (const std::string& a, const std::string& b, const std::string& kind, const std::string& value)
 {
     auto e = Edits::from (proc.solder()); int slot = 0; for (int i = 4; i > 0; --i) if (e.get ("bend", std::to_string (i)).empty()) slot = i; if (slot == 0) { proc.trouble = "All four wires are in use: right-click a joint to take one out"; return false; }
@@ -345,8 +403,12 @@ void Bench::binMenu (int part)
 }
 void Bench::partMenu (int part)
 {
-    const auto name = base.parts[(size_t) part].name; const auto e = Edits::from (proc.solder()); bool cut = false; for (const auto& it : items) if (it.part == part) cut = it.cut; juce::PopupMenu m; m.setLookAndFeel (&getLookAndFeel()); m.addSectionHeader (name); m.addItem (1, cut ? "Put it back" : "Cut it out"); m.addItem (2, "As in the drawing", ! e.get ("set", name).empty() || ! e.get ("swap", name).empty()); if (! base.parts[(size_t) part].model.empty() && ! cut) m.addItem (3, "Another one from the bin...");
-    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [safe = juce::Component::SafePointer<Bench> (this), was = text, name, cut, part] (int i) { if (safe == nullptr || i == 0 || safe->text != was) return; if (i == 1) { if (cut) safe->unset ("cut", name); else safe->setPart ("cut", name, ""); } else if (i == 2) { auto x = Edits::from (safe->proc.solder()); x.drop ("set", name); x.drop ("swap", name); safe->proc.rework (x.text()); } else safe->binMenu (part); });
+    const auto names = partsOf (part); const auto& name = names[0]; const auto e = Edits::from (proc.solder()); const auto* item = itemOf (part); const bool cut = item != nullptr && item->cut, pot = item != nullptr && item->knob >= 0; juce::PopupMenu m; m.setLookAndFeel (&getLookAndFeel()); m.addSectionHeader (names.size() > 1 ? names[0] + " and " + names[1] : name); m.addItem (1, cut ? "Put it back" : "Cut it out"); m.addItem (2, "As in the drawing", ! e.get ("set", name).empty() || ! e.get ("swap", name).empty()); if (! base.parts[(size_t) part].model.empty() && ! cut) m.addItem (3, "Another one from the bin..."); static const float sizes[] { 0.1f, 0.5f, 2.f, 10.f }; if (pot && ! cut) { double x = 1; if (const auto s = e.get ("set", name); s.empty() || ! number (s, x)) x = 1; juce::PopupMenu s; s.setLookAndFeel (&getLookAndFeel()); const char* const words2[] { "A tenth of it", "Half of it", "Twice as big", "Ten times as big" }; for (int i = 0; i < 4; ++i) s.addItem (10 + i, words2[i], true, std::abs (x - sizes[i]) < 1e-4); m.addSubMenu ("Another potentiometer", s); }
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [safe = juce::Component::SafePointer<Bench> (this), was = text, names, cut, part] (int i)
+    {
+        if (safe == nullptr || i == 0 || safe->text != was) return; if (i == 3) { safe->binMenu (part); return; } auto x = Edits::from (safe->proc.solder());
+        for (const auto& n : names) { if (i == 1 && cut) x.drop ("cut", n); else if (i == 1) x.put ("cut", n, ""); else if (i == 2) { x.drop ("set", n); x.drop ("swap", n); } else x.put ("set", n, juce::String (sizes[(size_t) (i - 10)]).toStdString()); } safe->proc.rework (x.text());
+    });
 }
 void Bench::nodeMenu (int node)
 {

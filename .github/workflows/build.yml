@@ -28,7 +28,7 @@ jobs:
       - name: Check the engine
         run: deadbug/plugin/Tools/check.sh build/Release/RenderTest.exe sums tuning clean bends rest hiss wild
       - name: Check the plugin
-        run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest.exe saving bench text window drawing hands shapes round jumps playing
+        run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest.exe saving bench text window knobs drawing hands shapes round jumps playing
       - name: Check the finished file
         run: build/HostTest_artefacts/Release/HostTest.exe build/Deadbug_artefacts/Release/VST3/Deadbug.vst3
       - name: Pack
@@ -53,7 +53,7 @@ jobs:
         run: deadbug/plugin/Tools/check.sh build/RenderTest sums tuning clean bends rest hiss wild
       - name: Check the plugin
         env: { KEEP: checked }
-        run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest saving bench text window drawing hands shapes round jumps playing
+        run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest saving bench text window knobs drawing hands shapes round jumps playing
       - name: Check the finished file
         run: build/HostTest_artefacts/Release/HostTest build/Deadbug_artefacts/Release/VST3/Deadbug.vst3
       - name: Keep what the 3D bench looked like here
@@ -91,7 +91,7 @@ jobs:
       - name: Check the engine
         run: deadbug/plugin/Tools/check.sh ./RenderTest sums tuning clean bends rest hiss wild
       - name: Check the plugin
-        run: deadbug/plugin/Tools/check.sh ./ShotTest_artefacts/Release/ShotTest saving bench text window drawing hands shapes round jumps playing
+        run: deadbug/plugin/Tools/check.sh ./ShotTest_artefacts/Release/ShotTest saving bench text window knobs drawing hands shapes round jumps playing
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

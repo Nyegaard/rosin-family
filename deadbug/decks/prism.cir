@@ -2,7 +2,8 @@ Prism
 * After the filter Nyle Steiner drew for the Steiner-Parker Synthacon, 1974: two strings of diodes with three ways in. Which
 * way the sound goes in decides what comes out: the low end, the middle or the top.
 * Values collected by Yves Usson; drawn anew here.
-.knob "Low, band, high" Where the sound goes in: below, in the middle or above. Low pass, band pass, high pass
+.knob "Low, band, high" Where the sound goes in: below, in the middle or above. Low pass, band pass, high pass. A switch on the original: here you can stop in between
+.ours drive
 .tune 0.5u 80u
 .options vntol=2m
 * ---- power

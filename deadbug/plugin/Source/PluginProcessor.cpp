@@ -19,9 +19,18 @@ static const std::vector<fam::Preset>& listed()
     static const auto all = [] { static const auto ids = defs(); std::vector<fam::Preset> v; for (int i = 0; i < (int) presets().size(); ++i) { const auto& p = presets()[(size_t) i]; fam::Preset q { p.name, p.about, {} }; for (const auto& [k, x] : p.values) q.values.push_back ({ ids[(size_t) k].id, x }); q.values.push_back ({ "volume", levelOf (i) }); v.push_back (q); } return v; }(); return all;
 }
 
+// the solver is written for AVX2 on Intel and AMD, and for NEON on Apple's processors, which all have that
+static bool canSolve()
+{
+   #if defined (__aarch64__)
+    return true;
+   #else
+    return juce::SystemStats::hasAVX2() && juce::SystemStats::hasFMA3();
+   #endif
+}
 DeadbugProcessor::DeadbugProcessor() : Base (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true), "Deadbug", db::defs(), listed())
 {
-    phraseNotes.reserve (32); undos.reserve (64); ownDeck = ownText (0); if (juce::SystemStats::hasAVX2() && juce::SystemStats::hasFMA3()) own = std::make_unique<Engine>();
+    phraseNotes.reserve (32); undos.reserve (64); ownDeck = ownText (0); if (canSolve()) own = std::make_unique<Engine>();
     for (auto* p : getParameters()) p->addListener (this);
     holdUndo = true; setCurrentProgram (0); holdUndo = false; undos.clear(); kept = values(); startTimerHz (25);
 }

@@ -49,9 +49,6 @@ jobs:
         run: cmake --build build --parallel 4 --target Deadbug_VST3 Deadbug_AU Deadbug_Standalone RenderTest ShotTest
       - name: Check the engine, on Apple's processor
         run: deadbug/plugin/Tools/check.sh build/RenderTest sums tuning clean bends wild
-      - name: Check the engine again, as an Intel Mac would run it
-        run: |
-          if arch -x86_64 /usr/bin/true && [ "$(arch -x86_64 /usr/sbin/sysctl -n hw.optional.avx2_0)" = 1 ]; then arch -x86_64 bash deadbug/plugin/Tools/check.sh build/RenderTest sums tuning; else echo "::notice::No Intel mode with AVX2 on this machine, so the Intel half is built but not checked"; fi
       - name: Check the plugin
         run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest saving bench text window drawing hands jumps playing
       - name: Sign for this machine only, and pack
@@ -67,16 +64,35 @@ jobs:
           killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 2; auval -v aumu Dbug Rosn
       - uses: actions/upload-artifact@v7
         with: { name: Deadbug-Mac, path: out/Deadbug-Mac.zip, if-no-files-found: error }
+      - name: Hand the checks to an Intel Mac
+        run: tar -cf checks.tar -C build RenderTest ShotTest_artefacts/Release/ShotTest
+      - uses: actions/upload-artifact@v7
+        with: { name: checks, path: checks.tar, retention-days: 1, if-no-files-found: error }
+
+  # the same files hold a half for Intel: does that one work too?
+  mac-intel:
+    needs: mac
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: checks }
+      - run: tar -xf checks.tar && sysctl -n machdep.cpu.brand_string hw.optional.avx2_0
+      - name: Check the engine
+        run: deadbug/plugin/Tools/check.sh ./RenderTest sums tuning clean bends wild
+      - name: Check the plugin
+        run: deadbug/plugin/Tools/check.sh ./ShotTest_artefacts/Release/ShotTest saving bench text window drawing hands jumps playing
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, mac]
+    needs: [windows, mac, mac-intel]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-        with: { path: files, merge-multiple: true }
+        with: { pattern: 'Deadbug-*', path: files, merge-multiple: true }
       - name: Draft
         env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ github.ref_name }}' }
         run: gh release create "$TAG" files/*.zip --draft --verify-tag --title "Deadbug $TAG" --generate-notes

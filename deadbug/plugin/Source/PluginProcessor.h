@@ -26,7 +26,7 @@ public:
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
-    db::Engine* engine() const { return own.get(); }     // null on a computer without AVX2: then there is only a window that says so
+    db::Engine* engine() const { return own.get(); }     // null on an Intel or AMD processor without AVX2: then there is only a window that says so
     float raw (int p) const { return value (p); }
     void put (int p, float v);                          // a setting, as if by hand
     juce::RangedAudioParameter* param (int p) const { return dynamic_cast<juce::RangedAudioParameter*> (getParameters()[p]); }

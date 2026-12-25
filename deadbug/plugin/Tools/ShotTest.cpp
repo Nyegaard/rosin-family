@@ -32,7 +32,7 @@ static double worked() { timespec t; clock_gettime (CLOCK_THREAD_CPUTIME_ID, &t)
 struct Rig
 {
     std::unique_ptr<DeadbugProcessor> own { std::make_unique<DeadbugProcessor>() }; DeadbugProcessor& proc { *own }; Head head; bool finite = true; double peak = 0, jump = 0; float last = 0; std::vector<float> l, r;
-    Rig() { proc.setPlayHead (&head); proc.setPlayConfigDetails (0, 2, sr, 256); proc.prepareToPlay (sr, 256); }
+    Rig() { if (proc.engine() == nullptr) { std::printf ("FAIL  there is no engine on this processor, so there is nothing to check\n"); std::exit (1); } proc.setPlayHead (&head); proc.setPlayConfigDetails (0, 2, sr, 256); proc.prepareToPlay (sr, 256); }
     void run (double seconds, std::vector<juce::MidiMessage> in = {})
     {
         juce::AudioBuffer<float> buf (2, 256);
@@ -98,7 +98,8 @@ static void storm()
 static void jumps()
 {
     // the sharpest corner in the wave just after the moment, against the sharpest one anywhere else around it
-    const auto corner = [] (const std::vector<float>& x, size_t at, size_t reach) { double here = 0, else2 = 0.002; for (size_t i = at > 14400 ? at - 14400 : 2; i < x.size(); ++i) { const double d = std::abs ((double) x[i] - 2.0 * x[i - 1] + x[i - 2]); (i >= at && i < at + reach ? here : else2) = std::max (i >= at && i < at + reach ? here : else2, d); } return 20 * std::log10 (here / else2 + 1e-9); };
+    const auto corner = [] (const std::vector<float>& x, size_t at, size_t reach) { float loud = 0; for (size_t i = 0; i < std::min (at, x.size()); ++i) loud = std::max (loud, std::abs (x[i])); if (loud < 0.001f) return 99.0;      // silence has no clicks, and proves nothing
+        double here = 0, else2 = 0.002; for (size_t i = at > 14400 ? at - 14400 : 2; i < x.size(); ++i) { const double d = std::abs ((double) x[i] - 2.0 * x[i - 1] + x[i - 2]); (i >= at && i < at + reach ? here : else2) = std::max (i >= at && i < at + reach ? here : else2, d); } return 20 * std::log10 (here / else2 + 1e-9); };
     std::vector<double> serials; std::vector<std::pair<double, juce::String>> hits; const auto judge = [&] (const juce::String& what) { std::sort (hits.begin(), hits.end(), [] (auto& a, auto& b) { return a.first > b.first; }); for (int i = 0; i < std::min (5, (int) hits.size()); ++i) std::printf ("      %.0f dB  %s\n", hits[(size_t) i].first, hits[(size_t) i].second.toRawUTF8()); check (hits[0].first < 8, what); hits.clear(); };
     for (const char* sound : { "Fresh Board", "Hothouse", "Two Transistors, London" }) for (int p = 0; p < kParams; ++p)
     {

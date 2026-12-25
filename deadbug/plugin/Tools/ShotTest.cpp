@@ -54,7 +54,8 @@ struct Mouse
 };
 template <class T> static std::vector<T*> all (juce::Component& c) { std::vector<T*> v; if (auto* t = dynamic_cast<T*> (&c)) v.push_back (t); for (auto* k : c.getChildren()) for (auto* t : all<T> (*k)) v.push_back (t); return v; }
 static juce::TextButton* button (juce::Component& c, const juce::String& text) { for (auto* b : all<juce::TextButton> (c)) if (b->getButtonText() == text) return b; check (false, "no button " + text); return nullptr; }
-static void press (juce::Component& c, const juce::String& text) { if (auto* b = button (c, text)) { b->triggerClick(); pump (60); } }
+struct Heard : juce::Button::Listener { bool yes = false; void buttonClicked (juce::Button*) override { yes = true; } };
+static void press (juce::Component& c, const juce::String& text) { if (juce::Component::SafePointer<juce::TextButton> b = button (c, text)) { Heard h; b->addListener (&h); b->triggerClick(); for (int i = 0; i < 100 && ! h.yes; ++i) pump (20); if (b != nullptr) b->removeListener (&h); pump (40); } }      // a busy computer may take its time
 static int presetNamed (const char* name) { for (int i = 0; i < (int) presets().size(); ++i) if (juce::String (presets()[(size_t) i].name) == name) return i; check (false, juce::String ("no preset ") + name); return 0; }
 static void save (juce::Component& c, const juce::File& f, float scale = 2.f, juce::Rectangle<int> part = {}) { const auto img = c.createComponentSnapshot (part.isEmpty() ? c.getLocalBounds() : part, true, scale); f.deleteFile(); juce::FileOutputStream out (f); juce::PNGImageFormat().writeImageToStream (img, out); }
 
@@ -326,9 +327,23 @@ static void roundBench (const juce::File& to)
     { const auto t0 = juce::Time::getMillisecondCounterHiRes(); for (int i = 0; i < 100; ++i) b.compose(); std::printf ("      getting a picture ready takes %.2f ms\n", (juce::Time::getMillisecondCounterHiRes() - t0) / 100); }
 }
 
+// a sound as a music program plays it: against the clock, on a thread of its own, while the window is open. LIVE="<sound>,<view>,<block>,<rate>,<seconds>"
+static void live()
+{
+    const auto w = juce::StringArray::fromTokens (juce::String (std::getenv ("LIVE") != nullptr ? std::getenv ("LIVE") : "Numbers Station,0,512,48000,8"), ",", ""); const int block = w[2].getIntValue(); const double rate = w[3].getDoubleValue(), seconds = w[4].getDoubleValue();
+    Rig r; r.proc.setPlayConfigDetails (0, 2, rate, block); r.proc.prepareToPlay (rate, block); r.proc.setCurrentProgram (presetNamed (w[0].toRawUTF8())); r.proc.follow(); DeadbugEditor ed (r.proc); std::unique_ptr<Stage> s; if (w[1].getIntValue() >= 0) { s = std::make_unique<Stage> (ed); ed.round.onDrawn = nullptr; ed.showView (w[1].getIntValue()); } std::atomic<bool> stop { false }; std::atomic<int> late { 0 }, blocks { 0 }; std::vector<float> took; std::vector<float> rounds; double peak = 0; r.proc.playOn = true;
+    std::thread audio ([&] {
+       #ifdef _WIN32
+        SetThreadPriority (GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+       #endif
+        juce::AudioBuffer<float> buf (2, block); juce::MidiBuffer midi; const auto begin = std::chrono::steady_clock::now(); for (int k = 0; ! stop; ++k) { std::this_thread::sleep_until (begin + std::chrono::duration<double> (k * block / rate)); const auto t = std::chrono::steady_clock::now(); buf.clear(); r.proc.processBlock (buf, midi); const double d = std::chrono::duration<double> (std::chrono::steady_clock::now() - t).count() * rate / block; took.push_back ((float) d); rounds.push_back (r.proc.engine()->seen.rounds.load()); late += d > 1; peak = std::max (peak, (double) buf.getMagnitude (0, block)); ++blocks; }
+    });
+    float shown = 0; const auto t0 = juce::Time::getMillisecondCounterHiRes(); while (juce::Time::getMillisecondCounterHiRes() - t0 < seconds * 1000) { ed.tick(); pump (15); shown = std::max (shown, r.proc.engine()->seen.load.load()); } stop = true; audio.join(); auto sorted = took; std::sort (sorted.begin(), sorted.end()); std::printf ("%-28s view %d, %4d at %.0f: middle %5.1f%%, 99 of 100 below %5.1f%%, worst %6.1f%%, window says up to %5.1f%%, late %d of %d, rounds up to %.1f, peak %.2f\n", w[0].toRawUTF8(), w[1].getIntValue(), block, rate, 100 * sorted[sorted.size() / 2], 100 * sorted[sorted.size() * 99 / 100], 100 * sorted.back(), 100 * shown, late.load(), blocks.load(), *std::max_element (rounds.begin(), rounds.end()), peak);
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui; const juce::String part (argc > 1 ? argv[1] : ""); const auto to = juce::File::getCurrentWorkingDirectory().getChildFile (argc > 2 ? argv[2] : "."); to.createDirectory();
-    if (part == "playing") playing(); else if (part == "storm") storm(); else if (part == "jumps") jumps(); else if (part == "saving") saving(); else if (part == "bench") bench(); else if (part == "text") text(); else if (part == "window") window(); else if (part == "drawing") drawing(); else if (part == "hands") hands(); else if (part == "sheets") sheets (to); else if (part == "boards") everyBoard (to); else if (part == "shapes") shapes(); else if (part == "round") roundBench (to); else pictures (to);
+    if (part == "playing") playing(); else if (part == "storm") storm(); else if (part == "jumps") jumps(); else if (part == "saving") saving(); else if (part == "bench") bench(); else if (part == "text") text(); else if (part == "window") window(); else if (part == "drawing") drawing(); else if (part == "hands") hands(); else if (part == "sheets") sheets (to); else if (part == "boards") everyBoard (to); else if (part == "live") live(); else if (part == "shapes") shapes(); else if (part == "round") roundBench (to); else pictures (to);
     std::printf (fails == 0 ? "All good\n" : "%d failed\n", fails); return fails == 0 ? 0 : 1;
 }

@@ -39,7 +39,7 @@ void Engine::prepare (double rate, const Values& v)
 {
     sr = rate; os = over (v); space.prepare (rate); left = 0; sag = 0; level = -1; gate = 1; hush = 0; fading = catching = false; now = want = v; voices = {}; heldNotes.clear(); heldNotes.reserve (64); pedalDown = false; for (auto& l : lanes) l = Lanes {}; dcX = dcY = {};
     if (! helper.thread.joinable()) { try { helper.thread = std::thread ([this] { help(); }); } catch (...) {} }      // without it everything still plays, on one core
-    for (int b = 0; b < kBatches; ++b) { std::uint64_t s[2][4]; for (int i = 0; i < 2; ++i) { std::uint64_t x = 88172645463325252ull + (std::uint64_t) (2 * b + i) * 7919; for (auto& y : s[i]) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; y = x; } } noise[b].seed (s[0], s[1]); }
+    for (int b = 0; b < kBatches; ++b) { std::uint64_t s[2][4]; for (int i = 0; i < 2; ++i) { std::uint64_t x = 88172645463325252ull + (std::uint64_t) (2 * b + i) * 7919; for (auto& y : s[i]) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; y = x; } } noise[b].seed (s[0], s[1]); dull[b][0] = dull[b][1] = 0.0; }
     const int taps = 48 * os + 1; fir.assign ((size_t) taps, 0.f); double total = 0; const auto bessel = [] (double x) { double t = 1, s = 1; for (int k = 1; k < 30; ++k) { t *= x * x / (4.0 * k * k); s += t; } return s; };
     for (int i = 0; i < taps; ++i) { const double x = i - (taps - 1) * 0.5, y = 2.0 * x / (taps - 1), c = 0.462 / os, w = bessel (8.6 * std::sqrt (std::max (0.0, 1 - y * y))) / bessel (8.6), f = x == 0 ? 2 * c : std::sin (6.283185307179586 * c * x) / (3.14159265358979 * x); fir[(size_t) i] = (float) (f * w); total += f * w; }
     for (auto& f : fir) f = (float) (f / total); for (auto& h : hist) h.assign ((size_t) taps * 2, 0.f); histAt = 0; for (auto& x : low) x = 0.0; for (auto& x : high) x = 0.0;
@@ -207,6 +207,8 @@ void Engine::batch (int b, float* outL, float* outR, int steps)
     V sig[kSigs]; for (auto& x : sig) x = 0.0; sig[sOne] = 1.0; sig[sSupply] = supplyNow; const int wa = (int) now[WaveA], wb = (int) now[WaveB]; const bool sync = now[Sync] > 0.5f; const V la (now[LevelA] * now[LevelA]), lb (now[LevelB] * now[LevelB]), ls (now[SubP] * now[SubP]), ln (now[NoiseP] * now[NoiseP] * std::sqrt (os * sr / 48000.0) * 0.8);
     const bool watch = newest / kLanes == b; const int lane = newest % kLanes, nodes = std::min (Seen::kNodes, live->circuit->slots), probe = seen.probe.load(); Noise hiss = noise[b]; double lfo = lfoWas + (lfoNow - lfoWas) * per * first * os, mains = humWas + (humNow - humWas) * per * first * os; const double dL = (lfoNow - lfoWas) * per, dH = (humNow - humWas) * per;
     const V fade (std::exp (-1.0 / (0.004 * sr * os))), knock (std::exp (-1.0 / (0.001 * sr * os)));
+    // hiss ends where hearing does, as from a real one. What lies above would only make the circuit jump at every step, and cost five times as much
+    const double ng = std::tan (3.14159265358979 * std::min (16000.0 / (sr * os), 0.3)), n1 = 1 / (1 + ng * (ng + 1.41421356)), n2 = ng * n1, n3 = ng * n2; V d1 = dull[b][0], d2 = dull[b][1];
     for (int i = 0; i < steps; ++i)
     {
         a += dA; bb += dB; amps += dC; amp += dE; width += dW; V ta = a, tb = bb, cut = amps;
@@ -216,7 +218,7 @@ void Engine::batch (int b, float* outL, float* outR, int steps)
         if (live->senseCut >= 0) { const V x = board.voltage (live->senseCut); if (bits (gt (vabs (x), 1e-7)) != 0) cut = clampv (amps * vexp2 (clampv (x, -8.0, 8.0)), 1e-10, 0.05); }
         V wrap, since; const V ya = osc (l.a, wa, ta, width, &wrap, &since, nullptr, nullptr), yb = osc (l.b, wb, tb, width, nullptr, nullptr, sync ? &wrap : nullptr, sync ? &since : nullptr);
         const V flipped = sel (wrap, -l.sub, l.sub), d = clampv (since, 0.0, 1.0), e = 1.0 - d, h = flipped - l.sub, ys = l.subLast + both (wrap, h * d * d * 0.5); l.subLast = flipped - both (wrap, h * e * e * 0.5); l.sub = flipped;
-        const V n = hiss.next(); lfo += dL; mains += dH;
+        const V v3 = hiss.next() - d2, v1 = d1 * n1 + v3 * n2, n = d2 + d1 * n2 + v3 * n3; d1 = v1 * 2.0 - d1; d2 = n * 2.0 - d2; lfo += dL; mains += dH;
         sig[sOscA] = ya * la; sig[sOscB] = yb * lb; sig[sSub] = ys * ls; sig[sNoise] = n * ln; sig[sCut] = cut; sig[sAmp] = amp; sig[sIn] = ya * la + yb * lb; sig[sKey] = l.key; l.key = l.key * knock; sig[sLfo] = lfo; sig[sHum] = mains;
         for (int k = 0; k < l.often; ++k) board.step (sig);
         V y = board.out(); const V fine = lt (vabs (y), 1e3);
@@ -229,7 +231,7 @@ void Engine::batch (int b, float* outL, float* outR, int steps)
             if (i % os == os - 1) { const int at = seen.head.load (std::memory_order_relaxed); seen.trace[at] = probe > 0 && probe < nodes ? (float) board.voltage (probe)[lane] : 0.f; seen.phase[at] = (float) l.a.ph[lane]; seen.head.store ((at + 1) & (Seen::kScope - 1), std::memory_order_release); }
         }
     }
-    noise[b] = hiss; if (left * os == steps) { l.dtA = l.dtA1; l.dtB = l.dtB1; l.amps = l.amps1; l.amp = l.amp1; l.width = l.width1; }
+    noise[b] = hiss; dull[b][0] = d1; dull[b][1] = d2; if (left * os == steps) { l.dtA = l.dtA1; l.dtB = l.dtB1; l.amps = l.amps1; l.amp = l.amp1; l.width = l.width1; }
     if (watch && (lookAt += steps) > (int) (0.02 * sr * os)) { lookAt = 0; for (int q = 1; q < nodes; ++q) { const V x = board.voltage (q); seen.lo[q] = (float) low[(size_t) q][lane]; seen.hi[q] = (float) high[(size_t) q][lane]; low[(size_t) q] = high[(size_t) q] = x; } seen.rounds = (float) ((double) board.total / std::max (1LL, board.steps)); board.total = board.steps = 0; }
 }
 

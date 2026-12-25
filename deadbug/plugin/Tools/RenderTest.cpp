@@ -8,7 +8,7 @@
 #endif
 #include <ctime>
 // Offline check of the solver and the engine, without JUCE.
-// Usage: RenderTest [sums] [tuning] [clean] [bends] [wild] [speed] [levels <part> <of>] [demo <folder> <part> <of>]     no words: everything but the last two
+// Usage: RenderTest [sums] [tuning] [clean] [bends] [rest] [hiss] [wild] [speed] [cost <part> <of> <sound>] [vary <sound> <key> <knob> <value>...] [levels <part> <of>] [demo <folder> <part> <of>]     no words: everything but the last two
 #include "../Source/Engine.h"
 #include "../Source/Presets.h"
 #include <chrono>
@@ -233,6 +233,21 @@ static void levels (int part, int of)
     }
 }
 
+static void cost (int part, int of, const std::string& only)      // what a sound asks of the computer at its worst: single keys from low to high, and eight at once
+{
+    for (int i = part; i < (int) presets().size(); i += of)
+    {
+        if (! only.empty() && std::string (presets()[(size_t) i].name).find (only) == std::string::npos) continue; const auto* name = presets()[(size_t) i].name; double dear = 0; float most = 0; int where = 0; const auto look = [&] (std::vector<int> keys) { Rig q (i); q.e.alone = true; for (int k : keys) q.e.noteOn (k, 0.9f); double t2 = 0; float r2 = 0; for (int k = 0; k < 10; ++k) { const auto t = std::chrono::steady_clock::now(); q.run (0.2); const double s = std::chrono::duration<double> (std::chrono::steady_clock::now() - t).count() / 0.2; t2 = std::max (t2, s); r2 = std::max (r2, q.e.seen.rounds.load()); } if (! only.empty()) std::printf ("      %-22s %zu from %3d: worst %5.1f%% of one core, %.1f rounds a step\n", name, keys.size(), keys[0], t2 * 100, r2); if (r2 > most) { most = r2; where = keys[0]; } dear = std::max (dear, t2); };
+        for (int k = 24; k <= 108; k += 12) look ({ k }); look ({ 36, 43, 48, 52, 55, 60, 64, 67 }); look ({ 60, 64, 67, 71, 74, 79, 83, 88 }); check (most < 6, "%-22s at its worst %5.1f%% of one core, %4.1f rounds a step (key %d)", name, dear * 100, most, where);
+    }
+}
+
+static void hiss()      // noise at full must not choke any circuit, and what one hears of it is as even as it should be
+{
+    for (int b = 0; b < kBoards; ++b) { Rig q (with ({ { BoardP, b }, { NoiseP, 1 }, { LevelA, 0 }, { LevelB, 0 }, { Cutoff, 4000 }, { Res, 0.5 }, { SustainA, 1 } })); q.e.noteOn (60, 0.8f); float most = 0; for (int i = 0; i < 10; ++i) { q.run (0.1); most = std::max (most, q.e.seen.rounds.load()); } check (most < (b == kOwn ? 7 : 4.5f), "%-20s full of hiss: %.1f rounds a step", read (deckText (b)).title.c_str(), most); }
+    for (double rate : { 44100.0, 48000.0, 96000.0 }) { Rig q (with ({ { BoardP, kOwn }, { NoiseP, 0.4 }, { LevelA, 0 }, { LevelB, 0 }, { Cutoff, 18000 }, { Drive, 0 }, { Res, 0 }, { SustainA, 1 } }), "", rate); q.e.noteOn (60, 0.8f); q.run (0.2); q.clear(); q.run (2); const auto band = [&] (double from, double to) { double p = 0; int n = 0; for (double f = from; f < to; f *= 1.03, ++n) p += std::pow (tone (q.l, f, rate, 0, q.l.size()), 2); return 10 * std::log10 (p / n); }; const double low = band (300, 900); std::printf ("      at %.0f Hz: 0.3 to 0.9 kHz %.1f dB, 3 to 6 kHz %+.1f, 10 to 15 kHz %+.1f\n", rate, low, band (3000, 6000) - low, band (10000, 15000) - low); }
+}
+
 static void rest()      // every circuit, in every corner of its knobs: it comes to rest somewhere sensible, and the first steps from there are solved
 {
     std::vector<std::pair<std::string, std::string>> all; for (int b = 0; b < kBoards; ++b) all.push_back ({ aboutBoard (b).name, deckText (b) }); for (int i = 0; i < (int) presets().size(); ++i) if ((int) valuesOf (i)[BoardP] == kOwn) all.push_back ({ presets()[(size_t) i].name, ownText (presets()[(size_t) i].deck) }); for (int p = 1; p < kPedals; ++p) all.push_back ({ "pedal " + std::to_string (p), pedalText (p) });
@@ -252,8 +267,19 @@ int main (int argc, char** argv)
 {
     noTinyNumbers(); std::vector<std::string> want (argv + 1, argv + argc); const auto has = [&] (const char* w) { return want.empty() || std::find (want.begin(), want.end(), w) != want.end(); };
     if (! want.empty() && want[0] == "levels") { levels (want.size() > 1 ? std::stoi (want[1]) : 0, want.size() > 2 ? std::stoi (want[2]) : 1); return fails ? 1 : 0; }
+    if (want.size() > 2 && want[0] == "vary")      // vary <sound> <key> [<knob> <value>]...: every fifth of a second of one note
+    {
+        static const std::vector<std::string> ids {
+#define X(e, id, name, a, b, d, m, k, c) id,
+            DB_PARAMS
+#undef X
+        };
+        for (size_t go = 3; go <= want.size(); go += 2) { int i = 0; while (std::string (presets()[(size_t) i].name).find (want[1]) == std::string::npos) ++i; Values v = valuesOf (i); std::string what = "as it is"; if (go > 3) { const auto& id = want[go - 2]; for (size_t p = 0; p < ids.size(); ++p) if (ids[p] == id) { v[p] = std::stof (want[go - 1]); what = id + " " + want[go - 1]; } } Rig q (v, presets()[(size_t) i].solder, 48000, i); q.e.alone = true; q.e.noteOn (std::stoi (want[2]), 0.9f); std::printf ("%-18s", what.c_str()); for (int k = 0; k < 12; ++k) { const auto t = std::chrono::steady_clock::now(); q.run (0.2); std::printf (" %5.1f", std::chrono::duration<double> (std::chrono::steady_clock::now() - t).count() * 500); } std::printf ("   %.2f rounds a step\n", q.e.seen.rounds.load()); }
+        return 0;
+    }
+    if (! want.empty() && want[0] == "cost") { cost (want.size() > 1 ? std::stoi (want[1]) : 0, want.size() > 2 ? std::stoi (want[2]) : 1, want.size() > 3 ? want[3] : ""); std::printf (fails == 0 ? "All good\n" : "%d failed\n", fails); return fails ? 1 : 0; }
     if (! want.empty() && want[0] == "takes") { takes (want.size() > 1 ? std::stoi (want[1]) : 0, want.size() > 2 ? std::stoi (want[2]) : 1, want.size() > 3 ? want[3] : "", want.size() > 4 ? std::stod (want[4]) : -1); return 0; }
     if (want.size() > 1 && want[0] == "demo") { const int part = want.size() > 2 ? std::stoi (want[2]) : 0, of = want.size() > 3 ? std::stoi (want[3]) : 1; for (int i = part; i < (int) presets().size(); i += of) { Rig q (i); q.play (presets()[(size_t) i].phrase, 16); q.run (2.5); char name[300]; std::snprintf (name, sizeof name, "%s/%02d %s.wav", want[1].c_str(), i + 1, presets()[(size_t) i].name); writeWav (name, q.l, q.r, 48000); } return 0; }
-    if (has ("sums")) sums(); if (has ("tuning")) tuning(); if (has ("clean")) clean(); if (has ("bends")) bends(); if (has ("rest")) rest(); if (has ("wild")) wild(); if (has ("speed")) speed();
+    if (has ("sums")) sums(); if (has ("tuning")) tuning(); if (has ("clean")) clean(); if (has ("bends")) bends(); if (has ("rest")) rest(); if (has ("hiss")) hiss(); if (has ("wild")) wild(); if (has ("speed")) speed();
     std::printf (fails == 0 ? "All good\n" : "%d failed\n", fails); return fails == 0 ? 0 : 1;
 }

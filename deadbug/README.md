@@ -136,5 +136,5 @@ Mac, with Xcode's free command line tools and CMake (VST3, AU and a program of i
 cmake -S plugin -B plugin/build && cmake --build plugin/build --parallel
 ```
 
-`RenderTest` checks the solver and the engine (`sums tuning clean bends rest wild speed`), `SpiceCheck` lays every circuit next to ngspice (`SpiceCheck ngspice <ngspice_con.exe> <work folder>`, or `bin` for every part in the bin), and `ShotTest` the plugin and its window
+`RenderTest` checks the solver and the engine (`sums tuning clean bends rest hiss wild speed`), `SpiceCheck` lays every circuit next to ngspice (`SpiceCheck ngspice <ngspice_con.exe> <work folder>`, or `bin` for every part in the bin), and `ShotTest` the plugin and its window
 (`playing storm jumps saving bench drawing hands text window shapes round pictures sheets boards`). Both are built with `cmake --build plugin\build --config Release --target RenderTest` (or `ShotTest`).

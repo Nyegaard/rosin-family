@@ -2,6 +2,7 @@
 
 A synth where the filter, the mixer and the amplifier are real circuits: each voice is a board of its own with its own slightly wrong parts,
 and you can put your hands in it. "Dead bug" is what people call a circuit soldered together in the air with the chips on their backs.
+No board is etched for it: the whole sheet of copper underneath is ground, and only what belongs to ground is soldered down to it.
 
 ![The bench, with three wires soldered in](bench.png)
 
@@ -13,9 +14,12 @@ and you can put your hands in it. "Dead bug" is what people call a circuit solde
 - **Click a transistor, diode, valve or op-amp** for others from the bin. Germanium in the ladder, for instance.
 - **Right-click a part** to cut it out. **Right-click a joint** to put the probe there, or to listen there instead of at the output.
 - **As drawn** takes everything off again. **Undo** works for all of it.
+- **3D** shows the bench with depth. Drag the copper to turn it, right-drag to move it, use the wheel to go closer. Valves glow, and the rings on a resistor change while you drag its value.
 - **Drawing** shows the same circuit as a schematic you can rebuild.
 
 The glow at every joint is its voltage: red above the copper, blue below, wider when it moves more.
+
+![The same bench with depth: radio valves on twelve hundred volts](bench3d.png)
 
 ## The drawing
 
@@ -133,4 +137,4 @@ cmake -S plugin -B plugin/build && cmake --build plugin/build --parallel
 ```
 
 `RenderTest` checks the solver and the engine (`sums tuning clean bends rest wild speed`), `SpiceCheck` lays every circuit next to ngspice (`SpiceCheck ngspice <ngspice_con.exe> <work folder>`, or `bin` for every part in the bin), and `ShotTest` the plugin and its window
-(`playing storm jumps saving bench drawing hands text window pictures sheets boards`). Both are built with `cmake --build plugin\build --config Release --target RenderTest` (or `ShotTest`).
+(`playing storm jumps saving bench drawing hands text window shapes round pictures sheets boards`). Both are built with `cmake --build plugin\build --config Release --target RenderTest` (or `ShotTest`).

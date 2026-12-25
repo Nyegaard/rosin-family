@@ -5,13 +5,14 @@ Rosin is Copyright (C) 2026 Nyegaard, and free software. Unless a file says othe
 
 ## Kelvin, and KiCad behind it
 
-The files in [drawing](drawing) are under the [GNU General Public License, version 3 or later](LICENSES/GPL-3.0-or-later.txt), because
-they stand on [Kelvin](https://github.com/hridaya423/kelvin), Copyright (C) 2026 the Kelvin authors:
+The files in [drawing](drawing), and `Shapes.h` and `Shapes.cpp` in [solid](solid), are under the
+[GNU General Public License, version 3 or later](LICENSES/GPL-3.0-or-later.txt), because they stand on [Kelvin](https://github.com/hridaya423/kelvin), Copyright (C) 2026 the Kelvin authors:
 
 | Here | Comes from Kelvin, at commit 8db0db8d386928904eb5a286b69a5334e600c4b8 |
 |---|---|
 | `drawing/Tidy.h`, `drawing/Tidy.cpp` | `crates/engine/src/core/sch_tidy/world.rs`, `layout.rs`, `layout/flank.rs`: how parts are placed and wires are led |
 | `labelMarks` and `powerMarks` in `drawing/Schema.cpp` | `crates/engine/src/core/sch_tidy/shapes.rs`: how a name or a power symbol may stand on its wire |
+| `solid/Shapes.h`, `solid/Shapes.cpp` | `crates/render/src/model3d/synth`: how resistors, capacitors, diodes, transistors and chips are built up, their measurements and colours, and the rings that tell a resistor's value. The radio valves, metal cans, sockets, blue bricks, solder and the probe are our own |
 | The look of Deadbug's Drawing view | Its "Cold" colours, the small arcs where wires cross, and the "Connects" sign at the end of a wire |
 
 They were translated from Rust to C++ on 25 December 2026 and changed since; the top of each file says what is new. Anything wrong with them

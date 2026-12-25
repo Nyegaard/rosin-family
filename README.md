@@ -7,6 +7,7 @@ while you play. Take a resistor out and you hear what happens when that resistor
 |---|---|
 | [Deadbug](deadbug/README.md) | An eight-voice synth soldered together in the air over a sheet of copper. Five boards of its own, eight after the filters of real synths, four pedals, and one you write yourself |
 | [spice](spice) | The solver they share, and a bin of 74 real parts. Plain C++, no JUCE |
+| [solid](solid) | Parts, wires and glass with depth, drawn by the graphics card. The shapes are after [Kelvin](https://github.com/hridaya423/kelvin). Needs JUCE only to reach OpenGL |
 | [drawing](drawing) | Lays out and wires a circuit the way an engineer draws it, and edits it with your hands. Built on [Kelvin](https://github.com/hridaya423/kelvin). Plain C++, no JUCE |
 
 ## Get it
@@ -43,6 +44,6 @@ Left out on purpose: the transistors' own capacitance below 20 pF. Never done: l
 ## Licence and thanks
 
 Free software: the [GNU AGPL, version 3 or later](LICENSE), as is the open-source edition of [JUCE](https://juce.com), which it is built on.
-The files in [drawing](drawing) are under the [GNU GPL, version 3 or later](LICENSES/GPL-3.0-or-later.txt), because they stand on
+The files in [drawing](drawing), and the shapes in [solid](solid), are under the [GNU GPL, version 3 or later](LICENSES/GPL-3.0-or-later.txt), because they stand on
 [Kelvin](https://github.com/hridaya423/kelvin) by hridaya423, which in turn grew out of [KiCad](https://www.kicad.org). [NOTICE.md](NOTICE.md) says exactly
 what comes from where. The music you make with it is yours.

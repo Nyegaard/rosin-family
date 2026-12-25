@@ -31,7 +31,8 @@ set(DRAWING ../../drawing/Tidy.cpp ../../drawing/Schema.cpp)
 # whatever they share with the fast ones (a string, a list) is taken from here
 set(ENGINE ../../spice/Deck.cpp Source/Boards.cpp Source/Presets.cpp)
 set(FAST ../../spice/Board.cpp Source/Live.cpp Source/Engine.cpp)
-set(WINDOW Source/Ui.cpp Source/Bench.cpp Source/Drawing.cpp Source/Instruments.cpp Source/Curve.cpp ${DRAWING})
+set(SOLID ../../solid/Shapes.cpp ../../solid/Render.cpp)
+set(WINDOW Source/Ui.cpp Source/Bench.cpp Source/Bench3.cpp Source/Drawing.cpp Source/Instruments.cpp Source/Curve.cpp ${DRAWING} ${SOLID})
 
 # The solver works on four voices at once: with AVX2, which every PC since about 2014 has, or NEON, which is in every 64-bit ARM processor
 if(MSVC)
@@ -77,7 +78,7 @@ target_compile_definitions(Deadbug PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_link_libraries(Deadbug
-    PRIVATE DeadbugDecks juce::juce_audio_utils
+    PRIVATE DeadbugDecks juce::juce_audio_utils juce::juce_opengl
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
 # Offline check of the solver against sums done another way, and of the engine: tuning, false tones, bends, wild settings and speed
@@ -91,7 +92,7 @@ target_sources(ShotTest PRIVATE Tools/ShotTest.cpp Source/PluginProcessor.cpp So
 rosin_fast(ShotTest)
 target_compile_definitions(ShotTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Deadbug" JUCE_MODAL_LOOPS_PERMITTED=1)
 target_link_libraries(ShotTest
-    PRIVATE DeadbugDecks juce::juce_audio_utils
+    PRIVATE DeadbugDecks juce::juce_audio_utils juce::juce_opengl
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 # The solver against ngspice, and against itself done with care. Only on Windows so far: it counts the processor's own ticks

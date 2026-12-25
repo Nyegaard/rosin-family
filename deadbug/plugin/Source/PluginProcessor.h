@@ -66,7 +66,7 @@ public:
     bool canUndo() const { return ! undos.empty(); }
     bool canRedo() const { return ! redos.empty(); }
 
-    std::atomic<int> page { 0 }, scopeMode { 0 }, view { 0 }; std::string probe;                   // the window's own: which page, how the scope looks, bench or drawing, where the probe is
+    std::atomic<int> page { 0 }, scopeMode { 0 }, view { 0 }; std::string probe;                   // the window's own: which page, how the scope looks, bench (0), drawing (1) or bench with depth (2), where the probe is
     void follow (bool rendering = false);                                                              // builds what the knobs ask for, if it isn't there yet
 
 private:

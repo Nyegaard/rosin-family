@@ -37,6 +37,13 @@ public:
     int partsDrawn() const { return (int) items.size(); }
 
 private:
+    friend class Bench3;                                                 // the same with depth: it shows what is here, and passes on what hands do
+    struct Bent { int slot, from, to; juce::Point<float> a, b; juce::String tag; };      // something soldered in by hand
+    std::vector<Bent> bentWires() const; std::vector<std::pair<juce::Point<float>, juce::Point<float>>> tapWires() const;
+    float ledNow (const std::string& part) const;                                       // how brightly it shines
+    static juce::Point<float> turnedBy (juce::Point<float>, int turn); static juce::String jackName (const spice::Part&); static juce::Colour jackColour (const spice::Part&);
+    int made = 0;                                                        // one more every time something is somewhere else
+
     struct Pin { int node; juce::Point<float> at, dir; };
     struct Item { int part; bool cut = false; float x = 0, y = 0; int turn = 0; std::vector<Pin> pins; juce::Rectangle<float> body; juce::String value; };
     struct Wire { int node; juce::Point<float> a, elbow, b; };

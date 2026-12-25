@@ -1,0 +1,108 @@
+Hand Clap
+* After the hand clap of the Roland TR-808, 1980: four comparators open a gate three times in a row and then once for longer, like a few
+* people who don't quite clap together, and a second, slower gate under it is the room.
+.knob tone "Tone" How high the noise sits. The original has a fixed resistor here
+.knob shape "Spread" How far apart the hands are. The original has fixed resistors here
+.knob res "Room" How long the slow gate stays open. The original has a fixed resistor here
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone shape res
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+Vhalf half 0 SUPPLY -7.5
+* ---- the trigger: KEY is pulled down for a millisecond, and Q29 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R106 key kb 10k
+R105 kb acc 4.7k
+Q29 trig kb acc 2SA733
+* ---- the noise, narrowed to where hands are
+Vnoise wn 0 NOISE 1
+R332 wn a1 27k
+C127 wn a1 1.8n
+R333 a1 0 {10k*9^(1-2*tone)}
+C128 a1 a2 4.7n
+C129 a1 band 4.7n
+R334 a2 band 100k
+X21b 0 a2 vcc vee band RC4558
+* ---- a window of thirty milliseconds: the first comparator empties C140, R350 fills it again
+R360 trig t1 27k
+R361 t1 vee 22k
+R351 r1 vee 4.7k
+R352 r1 r2 4.7k
+R353 r2 0 4.7k
+E23c k1 half r1 t1 300 LIM=7.6 RO=20
+D23c w1 k1 BAT41
+C140 w1 0 27n
+R350 w1 0 {1Meg*3^(2*shape-1)}
+E23b k2 half w1 r2 300 LIM=7.6 RO=20
+D23b w2 k2 BAT41
+R355 w2 w3 2.7k
+R354 w3 0 5.6k
+* ---- inside the window, a saw: C144 fills through R365, and Q73 empties it whenever the third comparator says so
+E23d k4 half r2 w2 300 LIM=7.6 RO=20
+D23d s1 k4 BAT41
+R365 s1 0 {82k*3^(2*shape-1)}
+D71 s1 saw 1N4148
+C144 saw 0 0.47u
+Rleak saw vee 47Meg
+R356 saw c1 1Meg
+E23a k3 half c1 w3 300 LIM=7.6 RO=20
+D23a c2 k3 BAT41
+C142 c2 c1 220p
+R359 c2 0 10k
+R358 c2 q1 68k
+C141 w2 q2 1n
+D70 vee q2 1N4148
+R357 q1 q2 68k
+Q73 q3 q1 vee 2SC945
+R367 saw q3 330
+* ---- the saw turns into a current, and the current is how far the gate is open
+R368 q3 v1 470k
+R371 v1 0 15k
+R366 vcc v2 15k
+Q72 v3 v1 v2 2SA733
+Q71 vee v4 v2 2SA733
+R364 v4 0 2.2k
+R370 v4 half 49.5k
+R374 v3 v5 10k
+C136 band g1 22n
+R372 g1 g2 39k
+R382 g2 0 1k
+R381 g3 0 1k
+X22 g3 g2 v5 vcc vee g4 CA3080
+R383 g4 0 82k
+E22 g5 0 g4 0 1
+C150 g5 g6 1n
+R378 g6 m1 100k
+* ---- the room: a slow gate of its own
+Q69 vcc trig u1 2SC945
+D68 u1 u2 1N4148
+C143 u2 0 1u
+R362 u2 v4 330k
+D69 u1 u3 1N4148
+C139 u3 0 18n
+R348 u3 u4 {1Meg*4^(2*res-1)}
+C138 u4 0 47n
+R349 u4 u5 1Meg
+R342 band u6 15k
+R346 u6 0 680
+C137 u6 u5 33n
+Q70 u7 u5 u8 2SC945
+R369 u8 0 330
+R200 u8 vee 10k
+R363 vcc u7 10k
+C146 u7 0 18n
+C152 u7 u9 4.7n
+R376 u9 m1 47k
+* ---- the way out, with the level knob
+R373 p1 0 47k
+X19b p1 m1 vcc vee out RC4558
+R375 m1 out 470k
+C149 m1 out 220p
+RV17 m1 l1 {20+100k*amount^2.5}
+C145 l1 out 33u
+.out out 0 0.35
+.calm X21b
+.options vntol=2m predict=0
+.end

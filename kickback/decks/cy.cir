@@ -1,0 +1,141 @@
+Cymbal
+* After the cymbal of the Roland TR-808, 1980: six square waves, two filters, and three gates that close at different speeds: the hit, the
+* body and the shimmer. From Roland's service notes, and from Werner, Abel and Smith's study of it (2014).
+.knob tone "Tone" From the body to the shimmer
+.knob res "Decay" How long the body goes on
+.knob amount "Level" The volume knob of this drum, on its own circuit
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q6 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R10 key kb 22k
+R15 kb acc 4.7k
+Q6 trig kb acc 2SA733
+R83 trig 0 22k
+R84 trig t1 10k
+Q19 vcc t1 t2 2SC945
+* ---- three envelopes
+D8 t2 e1 1N4148
+C41 e1 0 1u
+R93 e1 e2 470k
+RV2 e2 0 {2Meg*res+100}
+Q20 vcc e1 e3 2SC945
+R105 e3 e4 33k
+C45 e4 0 2.2u
+R104 e4 e5 22k
+R92 e3 e6 33k
+R89 e6 0 10k
+D7 t2 e7 1N4148
+C40 e7 0 1u
+R88 e7 e8 33k
+C39 e8 0 0.47u
+D6 t2 e9 1N4148
+C38 e9 0 1u
+R87 e9 e10 22k
+C37 e10 0 2.2u
+* ---- six square waves that have nothing to do with each other
+Vsq1 q1 0 SQ1 4.8
+Vsq2 q2 0 SQ2 4.8
+Vsq3 q3 0 SQ3 4.8
+Vsq4 q4 0 SQ4 4.8
+Vsq5 q5 0 SQ5 4.8
+Vsq6 q6 0 SQ6 4.8
+R35 q1 hum 120k
+R37 q2 hum 120k
+R39 q3 hum 120k
+R46 q4 hum 120k
+R48 q5 hum 120k
+R50 q6 hum 120k
+R53 hum 0 1k
+* ---- 3.4 kHz and 7.1 kHz, cut out of them
+C10 hum x1 3.3n
+R52 x1 x2 33k
+R56 x3 0 560
+C13 x2 x3 6.8n
+C14 x3 lo 6.8n
+R57 x2 lo 82k
+X3a 0 x2 vcc vee lo RC4558
+C11 hum y1 1n
+R55 y1 y2 22k
+R58 y3 0 560
+C15 y2 y3 3.3n
+C16 y3 hi 3.3n
+R59 y2 hi 82k
+X3b 0 y2 vcc vee hi RC4558
+* ---- three gates
+R102 vcc g1 1Meg
+R103 g1 g2 1Meg
+C46 lo g2 22n
+Q18 g3 g2 g4 2SC945
+R101 g4 0 100
+D12 e5 g3 1N4148
+R100 vcc h1 1Meg
+R99 h1 h2 1Meg
+C44 hi h2 22n
+Q17 h3 h2 h4 2SC945
+R98 h4 0 100
+R90 e8 h5 33k
+R91 e6 h5 33k
+D11 h5 h3 1N4148
+C43 h3 0 1.5n
+C50 h5 0 1.5n
+R96 vcc i1 1Meg
+R97 i1 i2 1Meg
+C42 hi i2 22n
+Q16 i3 i2 i4 2SC945
+R95 i4 0 100
+R94 e9 i5 39k
+D5 i5 i3 1N4148
+C36 i3 0 1.5n
+C47 i5 0 1.5n
+* ---- each through a filter of its own
+C49 i5 j1 3.3n
+R106 j1 0 6.8k
+C53 j1 j2 1n
+C54 j2 j3 1n
+R109 j3 0 18k
+R108 j2 j4 18k
+R110 j4 j5 39k
+R111 j5 0 22k
+X5a j3 j5 vcc vee j4 RC4558
+C51 h5 k1 1n
+C52 k1 k2 1n
+R113 k2 0 18k
+R107 k1 k3 18k
+R114 k3 k4 39k
+R115 k4 0 39k
+X5b k2 k4 vcc vee k3 RC4558
+C48 e5 l1 1.5n
+C59 l1 l2 1.5n
+R127 l2 0 82k
+Q25 vcc l2 l3 2SC945
+R124 l3 l1 22k
+R126 l3 vee 22k
+C58 l3 l4 10n
+R123 l4 l5 100k
+C57 l5 0 3.3n
+* ---- mixed: the tone knob holds down one side or the other
+R121 l5 m1 10k
+C56 k3 m3 10n
+R120 m3 m1 10k
+C55 j4 m4 10n
+R112 m4 m2 22k
+R125 m1 m5 2.2k
+RV4a m5 0 {20+20k*tone}
+RV4b m2 0 {20+20k*(1-tone)}
+R129 m1 m6 15k
+R119 m2 m6 22k
+* ---- the way out, with the level knob
+C90 m6 m7 10n
+R118 p1 0 47k
+X6b p1 m7 vcc vee out RC4558
+R128 m7 out 470k
+C77 m7 out 220p
+RV6 m7 l6 {20+100k*amount^2.5}
+C78 l6 out 33u
+.out out 0 0.6
+.calm X3a X3b X5a X5b
+.options vntol=2m predict=0
+.end

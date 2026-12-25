@@ -1,0 +1,66 @@
+Mid Tom
+* After the toms of the Roland TR-808, 1980: a bell whose pitch bends while it is loud, because two old diodes only conduct for loud
+* things, and a little dark noise behind it for the room it stands in.
+.knob tone "Tuning" The pitch
+.knob res "Decay" How long it rings. The original has a fixed resistor here
+.knob shape "Skin" The noise behind it. The original has a fixed resistor here
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res shape
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q51 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R213 key kb 10k
+R214 kb acc 4.7k
+Q51 trig kb acc 2SA733
+R215 trig 0 4.7k
+C73 trig a1 2.7n
+D56 0 a1 1N4148
+R226 a1 a2 22k
+R225 a2 0 6.8k
+* ---- the bell
+X15b a2 b1 vcc vee bell RC4558
+R228 b1 bell 820k
+C76 b1 t 35.2n
+C77 t bell 39n
+* ---- tuning, and the two germanium diodes that sharpen it while it is loud
+R231 t w 1k
+RV11a w d1 {5+500*tone}
+RV11b w 0 {5+500*(1-tone)}
+D80 t d1 1N34A
+D81 d1 t 1N34A
+* ---- turned over and handed back, so that it rings
+R229 bell i1 33k
+X15a 0 i1 vcc vee inv RC4558
+R227 i1 inv 33k
+R230 inv t {820k/(1.94*res+0.03)}
+R233 inv m1 100k
+* ---- the skin: dark noise through a transistor that the trigger opens
+D55 trig e1a 1N4148
+R219 e1a e1 4.7k
+C72 e1 0 33n
+R218 e1 e2 2.2Meg
+Vpink pn 0 PINK 1
+R216 pn n1 15k
+R217 n1 0 3.3k
+C71 n1 e2 47n
+R220 e2 e3 33k
+Q52 n2 e3 0 2SC945
+R221 vcc n2 4.7k
+C74 n2 n3 33n
+R223 n3 0 22k
+R222 n3 n4 22k
+C75 n4 0 15n
+R232 n4 m1 {100k/(0.001+2*shape)}
+* ---- the way out, with the level knob
+C81 m1 m2 39n
+R234 p1 0 47k
+X13b p1 m2 vcc vee out RC4558
+R235 m2 out 470k
+C83 m2 out 1n
+RV10 m2 l1 {20+100k*amount^2.5}
+C82 l1 out 33u
+.out out 0 0.35
+.end

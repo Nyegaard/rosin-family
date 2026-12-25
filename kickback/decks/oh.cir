@@ -1,0 +1,89 @@
+Open Hat
+* After the open hi-hat of the Roland TR-808, 1980: the cymbal's six square waves and its upper filter, a gate, and an envelope that waits
+* and then lets go. The closed hat cuts it off, as the foot does.
+.knob res "Decay" How long it waits before it lets go
+.knob amount "Level" The volume knob of this drum, on its own circuit
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q7 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R12 key kb 22k
+R17 kb acc 4.7k
+Q7 trig kb acc 2SA733
+R13 trig 0 22k
+* ---- the hit fills C62. It also empties C60, and when that has filled again through the decay knob, Q22 lets C62 go
+R135 trig b1 10k
+Q24 c1 b1 env 2SC945
+R137 vcc c1 570
+C62 env 0 0.47u
+R139 env 0 1Meg
+R131 trig b2 22k
+R130 b2 0 10k
+Q21 c2 b2 0 2SC945
+RV3 vcc c3 {2Meg*res^2+100}
+R132 c3 c2 100k
+C60 c2 0 10u
+R133 c2 b3 10k
+Q22 c4 b3 0 2SC945
+R134 env c4 100k
+* ---- the closed hat's envelope lets it go too
+Vchoke ck 0 CHOKE 1
+R173 ck b4 330k
+Q23 c4 b4 0 2SC945
+R140 env b5 33k
+Q29 vcc b5 e1 2SC945
+R143 e1 0 33k
+R144 e1 g5 33k
+* ---- six square waves that have nothing to do with each other
+Vsq1 q1 0 SQ1 4.8
+Vsq2 q2 0 SQ2 4.8
+Vsq3 q3 0 SQ3 4.8
+Vsq4 q4 0 SQ4 4.8
+Vsq5 q5 0 SQ5 4.8
+Vsq6 q6 0 SQ6 4.8
+R35 q1 hum 120k
+R37 q2 hum 120k
+R39 q3 hum 120k
+R46 q4 hum 120k
+R48 q5 hum 120k
+R50 q6 hum 120k
+R53 hum 0 1k
+* ---- 7.1 kHz, cut out of them
+C11 hum y1 1n
+R55 y1 y2 22k
+R58 y3 0 560
+C15 y2 y3 3.3n
+C16 y3 hi 3.3n
+R59 y2 hi 82k
+X3b 0 y2 vcc vee hi RC4558
+* ---- the gate
+R148 vcc g1 1Meg
+R149 g1 g2 1Meg
+C67 hi g2 22n
+Q27 g3 g2 g4 2SC945
+R145 g4 0 100
+D13 g5 g3 1N4148
+C64 g5 0 1.5n
+C65 g3 0 1.5n
+* ---- only the top of it
+C66 g5 f1 1.5n
+C68 f1 f2 1.5n
+R146 f2 0 68k
+Q26 vcc f2 f3 2SC945
+R147 f3 f1 2.7k
+R156 f3 vee 22k
+C80 f3 f4 470p
+R160 f4 m1 39k
+* ---- the way out, with the level knob
+R158 p1 0 47k
+X7a p1 m1 vcc vee out RC4558
+R159 m1 out 470k
+C79 m1 out 220p
+RV7 m1 l1 {20+100k*amount^2.5}
+C81 l1 out 33u
+.out out 0 0.6
+.calm X3b
+.options vntol=2m predict=0
+.end

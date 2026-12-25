@@ -1,0 +1,62 @@
+Cow Bell
+* After the cow bell of the Roland TR-808, 1980: two of the six square waves that the cymbal is made of, 540 and 800 Hz, each chopped
+* by a transistor and all sent through one filter.
+.knob res "Length" How long it goes on: a box of capacitors. The original has one fixed one
+.knob tone "Clank" How narrow the filter is. The original has a fixed resistor here
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res tone
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q5 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R9 key kb 22k
+R14 kb acc 4.7k
+Q5 trig kb acc 2SA733
+* ---- the envelope: a fast one, and a slow one behind it
+R122 trig e1 1k
+D2 e1 env 1N4148
+C9 env 0 0.47u
+R82 env e2 33k
+C34 e2 0 {1u*5^(2*res-1)}
+* ---- two of the six squares, each switching a transistor
+Vsq5 q5 0 SQ5 4.8
+Vsq6 q6 0 SQ6 4.8
+R62 q6 a1 33k
+R63 a1 0 2.2k
+C32 a1 a2 10u
+R30 vcc a2 470k
+Q15 a4 a2 a3 2SC945
+R31 a3 0 100
+R28 env a5 100k
+D3 a5 a4 1N4148
+R64 q5 b1 33k
+R65 b1 0 2.2k
+C33 b1 b2 10u
+R32 vcc b2 470k
+Q14 b4 b2 b3 2SC945
+R33 b3 0 100
+R29 env b5 100k
+D4 b5 b4 1N4148
+* ---- the bell itself: one filter
+R26 a5 a6 10k
+C30 a6 f1 2.2n
+R27 b5 b6 10k
+C31 b6 f1 2.2n
+R24 f1 0 2.2k
+C28 f1 f2 10n
+C29 f1 bell 3.3n
+R25 f2 bell {470k*9^(2*tone-1)}
+X2b 0 f2 vcc vee bell RC4558
+* ---- the way out, with the level knob
+C75 bell l1 1u
+R116 l1 l2 8.2k
+RV5a l2 l3 {10+5k*(1-amount^2.5)}
+RV5b l3 0 {10+5k*amount^2.5}
+C76 l3 l4 22n
+R117 l4 0 22k
+X2a l4 out vcc vee out RC4558
+.out out 0 0.35
+.options vntol=2m predict=0
+.end

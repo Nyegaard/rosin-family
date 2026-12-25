@@ -1,0 +1,52 @@
+Claves
+* After the claves of the Roland TR-808, 1980: one bell, turned over and handed back to itself, so that it rings a little longer than it
+* would by itself. With the values as printed it never stops: whoever tuned the real ones had to pick the parts.
+.knob res "Ring" How much of it comes back. The original has a fixed resistor here
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q60 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R298 key kb 10k
+R299 kb acc 4.7k
+Q60 trig kb acc 2SA733
+R300 trig 0 22k
+C114 trig h1 1n
+R306 h1 0 22k
+D64 h1 h2 1N4148
+R310 h2 h3 33k
+R311 h3 0 10k
+* ---- the bell
+X20a h3 h4 vcc vee high RC4558
+C117 high h5 2.2n
+C119 h5 h4 2.2n
+R312 h5 0 1k
+R308 high h4 820k
+* ---- turned over and handed back
+R314 high i1 33k
+X20b 0 i1 vcc vee inv RC4558
+R309 i1 inv 33k
+R313 inv h5 {390k*(1.1+1.9*(1-min(res,1))^4.2)}
+R319 inv m1 220k
+* ---- a gate that only opens for a moment, so that the hum stays inside: Q61 empties C113, and the JFET lets go of the output
+C112 trig g1 22n
+R304 g1 vee 47k
+Q61 g2 g1 vee 2SC945
+C113 g2 0 47n
+R305 g2 0 1Meg
+J74 out g2 l1 2SK30A
+R327 out g2 470k
+* ---- the way out, with the level knob
+C125 m1 m2 10n
+R326 m2 m3 10k
+R331 p1 0 47k
+X19a p1 m3 vcc vee out RC4558
+R330 m3 out 470k
+C153 m3 out 22p
+RV16 l1 out {20+100k*amount^2.5}
+C126 m3 l1 33u
+.out out 0 0.35
+.end

@@ -13,10 +13,12 @@
 //   X5 + - vcc vee out LM3900                  an amplifier that compares two currents, not two voltages (a Norton amplifier)
 //
 // Suffixes are SPICE's own: t g meg k m u n p f. So 1M is a thousandth; a million is 1MEG.
-// What isn't SPICE: V and I can carry a signal of the synth (OSCA, OSCB, SUB, NOISE, CUT, AMP, IN, KEY, LFO, HUM, SUPPLY),
+// What isn't SPICE: V and I can carry a signal of the synth (OSCA, OSCB, SUB, NOISE, CUT, AMP, IN, KEY, LFO, HUM, SUPPLY) or
+// of the drum machine (ACCENT, PINK, SQ1 to SQ6, CHOKE, and WIRE1 to WIRE4 for what is soldered to another drum),
 // values in {braces} can use the knobs, and a few dot-lines say where the sound comes out (.out), which node bends the
-// pitch (.sense), how much current CUT may carry (.tune), what the knobs are called here (.knob) and which of them the
-// instrument it follows never had (.ours).
+// pitch (.sense), how much current CUT may carry (.tune), what the knobs are called here (.knob), which of them the
+// instrument it follows never had (.ours), which node other circuits hear as CHOKE (.send), and which op-amps never come
+// near their rails (.calm), so that they can be solved as straight lines.
 #include "Simd.h"
 #include <cstdint>
 #include <map>
@@ -25,7 +27,7 @@
 
 namespace spice
 {
-enum Sig { sOne, sSupply, sOscA, sOscB, sSub, sNoise, sCut, sAmp, sIn, sKey, sLfo, sHum, kSigs };
+enum Sig { sOne, sSupply, sOscA, sOscB, sSub, sNoise, sCut, sAmp, sIn, sKey, sLfo, sHum, sAccent, sPink, sSq1, sSq2, sSq3, sSq4, sSq5, sSq6, sChoke, sWire1, sWire2, sWire3, sWire4, kSigs };
 enum Var { vRes, vDrive, vShape, vCut, vAmount, vTone, vBend1, vBend2, vBend3, vBend4, vWheel, kVars };
 
 struct Expr                                 // a value with knobs in it, as a small program for a stack
@@ -80,11 +82,15 @@ struct Deck
 
     int outP = -1, outN = 0; double outGain = 1;
     int senseA = -1, senseB = -1, senseCut = -1;    // nodes that bend the oscillators and the cutoff, one volt per octave
+    int sendFrom = -1;                              // the node that other circuits hear as CHOKE
+    std::vector<std::string> calm;                  // op-amps that never come near their rails
+    void straighten();                              // makes plain amplifiers of those: a good deal quicker, and the same as long as it is true
     int tapFrom = -1;                               // the part (an E or G) whose input is what you hear, so the lead can be moved
     Knob knob[vTone + 1];                           // by Var
     double clock = 0;                               // above 0: the whole circuit runs slower or faster with the key. This many Hz is one round
     double longest = 2.5e-6;                        // and the longest step it may take then, in its own seconds: .clock 2960 2.5u
     double vntol = 3e-4;                            // .options vntol: how near the voltages have to come before a step counts as solved
+    double predict = 1;                             // .options predict: 1 guesses that a voltage goes on the way it went, 0 that it stays. Hiss goes nowhere
     double tuneLo = 0, tuneHi = 0;                  // the range of the CUT current, in amps; 0 = the deck doesn't use it
 
     int node (const std::string& name);             // makes it if it isn't there

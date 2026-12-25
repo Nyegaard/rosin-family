@@ -1,0 +1,56 @@
+Maracas
+* After the maracas of the Roland TR-808, 1980: nothing but hiss, only the top of it, that swells for a moment before it stops. The
+* swell is what makes it beads and not steam.
+.knob res "Length" How long until it stops. The original has a fixed resistor here
+.knob shape "Swell" How slowly it comes up. The original has a fixed resistor here
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res shape
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q29 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R106 key kb 10k
+R105 kb acc 4.7k
+Q29 trig kb acc 2SA733
+* ---- the gate: the trigger fills C135, and Q67 keeps C134 emptying while there is something in it
+D67 trig e1 1N4148
+C135 e1 0 0.1u
+R345 e1 0 {150k*3^(2*res-1)}
+R344 e1 e2 220k
+Q67 e3 e2 0 2SC945
+R343 vcc e3 100k
+D66 e3 e4 1N4148
+C134 e4 0 33n
+R341 e3 e4 {470k*4^(2*shape-1)}
+Q66 0 e4 e5 2SA733
+R337 e5 h2 10k
+* ---- the hiss
+Vnoise wn 0 NOISE 1
+R335 wn n1 6.8k
+C130 n1 n2 47n
+R336 n2 0 1Meg
+Q65 h1 n2 vcc 2SA733
+D65 h1 h2 1N4148
+* ---- only the top of it
+C131 h2 f1 10n
+R338 f1 0 15k
+C132 f1 f2 1n
+C133 f2 f3 1n
+R340 f3 0 68k
+Q68 vcc f3 f4 2SC945
+R339 f4 f2 3.3k
+R347 f4 vee 22k
+C151 f4 f5 10n
+R377 f5 m1 100k
+* ---- the way out, with the level knob
+R373 p1 0 47k
+X19b p1 m1 vcc vee out RC4558
+R375 m1 out 470k
+C149 m1 out 220p
+RV17 m1 l1 {20+100k*amount^2.5}
+C145 l1 out 33u
+.out out 0 0.35
+.options vntol=2m predict=0
+.end

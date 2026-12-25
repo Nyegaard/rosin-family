@@ -1,0 +1,78 @@
+Snare Drum
+* After the snare drum of the Roland TR-808, 1980: two bells an octave apart for the skin, and hiss through an envelope for the wires.
+.knob tone "Tone" From the low bell to the high one
+.knob shape "Snappy" How loud the wires are
+.knob res "Rattle" How long the wires go on. The original has a fixed capacitor here
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q46 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R182 key kb 10k
+R183 kb acc 4.7k
+Q46 trig kb acc 2SA733
+* ---- the low bell
+C57 trig a1 6.8n
+R189 trig a1 100k
+R190 a1 0 680
+X14a a1 a2 vcc vee bell1 RC4558
+C58 a2 a3 27n
+C59 a3 bell1 27n
+R196 a3 0 680
+R197 a2 bell1 820k
+* ---- the high bell
+R191 trig h1 8.2k
+R192 h1 0 220
+X14b h1 h2 vcc vee bell2 RC4558
+C60 h2 h3 6.8n
+C61 h3 bell2 6.8n
+R195 h3 0 2.2k
+R198 h2 bell2 1Meg
+* ---- tone: a knob between the two
+C63 bell1 s1 0.47u
+R200 bell2 s2 47k
+C62 s2 s3 0.47u
+RV8a s1 tap {100+100k*tone}
+RV8b tap s3 {100+100k*(1-tone)}
+R204 tap sum 100k
+* ---- the wires: the trigger fills C51, and what is in it lets the hiss through
+R199 w0 0 1k
+RV9a w0 w1 {20+10k*shape}
+RV9b w1 trig {20+10k*(1-shape)}
+R186 w1 w2 33k
+Q47 w3 w2 w4 2SC945
+R187 vcc w3 330
+C51 w4 0 0.47u
+R184 w4 w5 {60k*(res+0.001)^2+15}
+C52 w5 0 0.1u
+R185 w5 w6 15k
+C53 w6 0 1n
+D54 w6 w7 1N4148
+C54 w7 0 2.7n
+Vnoise wn 0 NOISE 1
+C56 wn w8 22n
+R194 vcc w8 2.2Meg
+Q48 w7 w8 w9 2SC945
+R188 w9 0 100
+* ---- only the top of the hiss
+C66 w6 f1 1.8n
+C67 f1 f2 1.8n
+R202 f2 0 47k
+Q49 vcc f2 f3 2SC945
+R201 f3 f1 22k
+R203 f3 vee 22k
+C69 f3 f4 10n
+R205 f4 sum 27k
+* ---- the mixer, with the level knob
+R206 p1 0 47k
+X13a p1 sum vcc vee out RC4558
+R210 sum out 470k
+C70 sum out 220p
+RV7 sum l1 {20+100k*amount^2.5}
+C68 l1 out 33u
+.out out 0 0.25
+.options vntol=2m predict=0
+.end

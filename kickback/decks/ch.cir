@@ -1,0 +1,74 @@
+Closed Hat
+* After the closed hi-hat of the Roland TR-808, 1980: the same six square waves through the same filter, and a gate that hardly opens.
+.knob res "Decay" How long the gate stays open: a box of capacitors. The original has one fixed one
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q8 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R11 key kb 22k
+R16 kb acc 4.7k
+Q8 trig kb acc 2SA733
+R13 trig 0 22k
+* ---- the envelope
+R141 trig b1 33k
+Q28 c1 b1 env 2SC945
+R138 vcc c1 1040
+C63 env 0 {0.47u*6^(2*res-1)}
+R173 env 0 330k
+R142 env g5 33k
+.send env
+* ---- six square waves that have nothing to do with each other
+Vsq1 q1 0 SQ1 4.8
+Vsq2 q2 0 SQ2 4.8
+Vsq3 q3 0 SQ3 4.8
+Vsq4 q4 0 SQ4 4.8
+Vsq5 q5 0 SQ5 4.8
+Vsq6 q6 0 SQ6 4.8
+R35 q1 hum 120k
+R37 q2 hum 120k
+R39 q3 hum 120k
+R46 q4 hum 120k
+R48 q5 hum 120k
+R50 q6 hum 120k
+R53 hum 0 1k
+* ---- 7.1 kHz, cut out of them
+C11 hum y1 1n
+R55 y1 y2 22k
+R58 y3 0 560
+C15 y2 y3 3.3n
+C16 y3 hi 3.3n
+R59 y2 hi 82k
+X3b 0 y2 vcc vee hi RC4558
+* ---- the gate
+R151 vcc g1 1Meg
+R150 g1 g2 1Meg
+C71 hi g2 22n
+Q30 g3 g2 g4 2SC945
+R152 g4 0 100
+D14 g5 g3 1N4148
+C69 g5 0 1.5n
+C70 g3 0 1.5n
+* ---- only the top of it
+C72 g5 f1 1n
+C73 f1 f2 1n
+R155 f2 0 68k
+Q31 vcc f2 f3 2SC945
+R153 f3 f1 2.7k
+R154 f3 vee 22k
+C74 f3 f4 470p
+R162 f4 m1 33k
+* ---- the way out, with the level knob
+R157 p1 0 47k
+X7b p1 m1 vcc vee out RC4558
+R161 m1 out 470k
+C82 m1 out 220p
+RV8 m1 l1 {20+100k*amount^2.5}
+C83 l1 out 33u
+.out out 0 0.6
+.calm X3b
+.options vntol=2m predict=0
+.end

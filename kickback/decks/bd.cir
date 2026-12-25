@@ -1,0 +1,67 @@
+Bass Drum
+* After the bass drum of the Roland TR-808, 1980: no oscillator in it. A click hits a filter that is always about to sing, and
+* it rings. For the first few milliseconds a transistor shorts a resistor, so it starts more than an octave higher.
+.knob tone "Tone" How much of the click gets out with the boom
+.knob res "Decay" How long it rings
+.knob shape "Sigh" How far the pitch sinks as it dies. The original has a fixed resistor here
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours shape
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q40 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R154 key kb 10k
+R155 kb acc 4.7k
+Q40 trig kb acc 2SA733
+C40 trig up 15n
+R163 trig up 100k
+R162 up 0 4.7k
+D53 0 up 1N4148
+* ---- the bell: an op-amp with a bridged T around it
+X12a up n vcc vee bt RC4558
+R167 bt n 1Meg
+C41 n mid 15n
+C42 mid bt 15n
+R166 mid low 6.8k
+R165 low 0 47k
+* ---- higher at first: Q43 shorts R165 for as long as C38 takes to fill
+R157 trig b1 8.2k
+R158 b1 0 2.7k
+Q41 c1 b1 0 2SC945
+R156 vcc c1 1Meg
+C38 c1 0 0.1u
+Q42 env c1 0 2SC945
+R160 vcc env 22k
+R159 env b3 100k
+Q43 low b3 0 2SC945
+* ---- and a second, softer push when that is over; it leaks away and the pitch sighs with it
+C39 env rp 33n
+D52 rp 0 1N4148
+R161 rp mid {250k+3Meg*(1-shape)^2}
+* ---- how long it rings: the second op-amp hands a little of it back
+R164 bt m2 47k
+R168 p2x 0 22k
+X12b p2x m2 vcc vee fb RC4558
+R169 m2 fb 47k
+RV6 m2 vr {500k*res+100}
+C43 vr fb 33u
+R170 fb mid 470k
+* ---- tone and level
+R171 bt t1 220
+RV5 t1 t2 {1/(1/(20+10k*tone)+1/10k)}
+C45 t2 0 0.1u
+C47 t2 l1 0.47u
+RV4a l1 l2 {100+100k*(1-amount)}
+RV4b l2 0 {100+100k*amount}
+C49 l2 l3 0.47u
+R177 l3 b4 82k
+R176 b4 0 100k
+Q44 vcc b4 e4 2SC945
+R173 e4 vee 6.8k
+C48 e4 0 220p
+C50 e4 o1 1u
+R174 o1 0 100k
+.out o1 0 0.2
+.end

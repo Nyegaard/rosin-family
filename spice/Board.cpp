@@ -481,7 +481,8 @@ void Batch::step (const V* sig)
     for (auto& o : nortons) { const V hi = volt[o.top] - o.head, lo = volt[o.p.slot[3]] + o.low; o.mid = (hi + lo) * 0.5; o.swing = vmax ((hi - lo) * 0.5, 0.05); const V g = h / o.c, k = 1.0 / (1.0 + g * o.leak); o.gain = g * k; o.hist = (o.x + g * o.leak * o.mid) * k; const V i = (o.iq + vmax (o.hist - o.mid + o.swing * 4.0, 0.0) / o.gain) / o.bf; o.edge = o.vt * vlog (i * o.bf / o.is + 1.0); o.gmost = i * o.a + kGmin; }      // Euler's way for its own small capacitor: the trapezoid would ring there, step after step, and every step would need a second round
     for (int k = 0; k < S; ++k) { const auto& p = piv[k]; const V bk = b[k]; for (const Row *q = row + p.first, *end = q + p.count; q != end; ++q) b[q->row] = fnma (g0[q->ik], bk, b[q->row]); }
 
-    for (int k = K + S; k < K + N; ++k) { const V now = volt[k]; volt[k] = now + now - was[k]; was[k] = now; }      // most likely it goes on the way it went
+    if (const double on = c->deck.predict; on == 1) for (int k = K + S; k < K + N; ++k) { const V now = volt[k]; volt[k] = now + now - was[k]; was[k] = now; }
+    else for (int k = K + S; k < K + N; ++k) { const V now = volt[k]; volt[k] = now + (now - was[k]) * on; was[k] = now; }      // most likely it goes on the way it went
     rounds = newton(); total += rounds; ++steps;
 
     V* const __restrict x = volt + K;

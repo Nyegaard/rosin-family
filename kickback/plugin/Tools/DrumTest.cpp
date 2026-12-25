@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The drums without a window: what each one plays, how long, and what it costs. "all", or the names of some drums; "wav <folder>" also writes them down.
+#include "../Source/Engine.h"
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <map>
+using namespace kb;
+static bool bad = false;
+static void check (bool good, const char* what, const std::string& more = {}) { std::printf ("%s %s%s\n", good ? "ok  " : "BAD ", what, more.empty() ? "" : (": " + more).c_str()); bad = bad || ! good; }
+static void wav (const std::string& file, const std::vector<float>& L, const std::vector<float>& R, int rate)
+{
+    std::ofstream o (file, std::ios::binary); const auto put = [&] (std::uint32_t v, int bytes) { for (int i = 0; i < bytes; ++i) o.put ((char) (v >> (8 * i))); }; const auto bytes = (std::uint32_t) L.size() * 6;
+    o << "RIFF"; put (36 + bytes, 4); o << "WAVEfmt "; put (16, 4); put (1, 2); put (2, 2); put ((std::uint32_t) rate, 4); put ((std::uint32_t) rate * 6, 4); put (6, 2); put (24, 2); o << "data"; put (bytes, 4);
+    for (size_t i = 0; i < L.size(); ++i) for (float x : { L[i], R[i] }) { const int v = (int) std::lround (std::max (-1.f, std::min (1.f, x)) * 8388607); put ((std::uint32_t) v, 3); }
+}
+struct Rig
+{
+    Engine e; Values v = defaults(); double sr = 48000;
+    Rig() { v[Room] = 0; for (int i = 0; i < kDrums; ++i) v[(size_t) at (i, Pan)] = 0; e.alone = true; }
+    bool start() { bool good = true; e.prepare (sr, v); for (int i = 0; i < kDrums; ++i) good = build (i) && good; return good; }
+    bool build (int i, const std::string& edits = {}) { spice::V k[spice::kVars]; Engine::knobs (v, i, k); std::string why; auto b = Board::make (deckText (i), edits, i, e.step (v), Engine::world (v), k, {}, &why); if (b == nullptr) { check (false, drum (i).name, why); return false; } e.insert (std::move (b)); return true; }
+    void play (double seconds, std::vector<float>& L, std::vector<float>& R, Clock c = {}, bool seq = false) { const int n = (int) (seconds * sr), from = (int) L.size(); L.resize ((size_t) (from + n)); R.resize ((size_t) (from + n)); for (int i = 0; i < n;) { const int m = std::min (512, n - i); e.render (&L[(size_t) (from + i)], &R[(size_t) (from + i)], m, v, c, seq); c.beat += m * c.bpm / 60 / sr; i += m; } }
+};
+static double pitchOf (const std::vector<float>& x, double sr, int from, int to) { double first = -1, last = -1; int waves = 0; for (int i = std::max (1, from); i < to && i < (int) x.size(); ++i) if (x[(size_t) i - 1] < 0 && x[(size_t) i] >= 0) { const double at = i - x[(size_t) i] / (x[(size_t) i] - x[(size_t) i - 1]); if (first < 0) first = at; else ++waves; last = at; } return waves > 0 ? waves * sr / (last - first) : 0; }
+
+// every joint's voltage before, during and after a hit
+static void nodes (int d, float velocity)
+{
+    Rig r; r.start(); r.e.chosen = d; std::vector<float> L, R; r.play (0.05, L, R); const auto& c = *r.e.circuit (d); std::vector<std::vector<std::pair<float, float>>> seen; const double at[] { 0.02, 0.022, 0.03, 0.05, 0.1, 0.3 }; r.e.hit (d, 0, 0, 0); r.play (0.021, L, R);
+    for (double t : at) { if (seen.size() == 1) r.e.hit (d, velocity, 0, 0); r.play (t, L, R); seen.emplace_back(); for (int s = 0; s < c.slots; ++s) seen.back().push_back ({ r.e.seen.lo[s].load(), r.e.seen.hi[s].load() }); }
+    for (size_t n = 1; n < c.deck.nodes.size(); ++n) { const int s = c.slot[n]; std::printf ("%-6s", c.deck.nodes[n].c_str()); for (const auto& x : seen) std::printf ("  %8.3f..%-8.3f", x[(size_t) s].first, x[(size_t) s].second); std::printf ("\n"); }
+}
+
+int main (int argc, char** argv)
+{
+    if (argc > 2 && ! std::strcmp (argv[1], "nodes")) { spice::noTinyNumbers(); for (int d = 0; d < kDrums; ++d) if (! std::strcmp (argv[2], drum (d).id)) nodes (d, argc > 3 ? (float) std::atof (argv[3]) : 0.19f); return 0; }
+    spice::noTinyNumbers(); std::string folder; std::vector<int> who; float volts = 0.19f, decay = -1, tone = -1, extra = -1;
+    for (int i = 1; i < argc; ++i) { if (! std::strcmp (argv[i], "wav")) { folder = argv[++i]; continue; } if (! std::strcmp (argv[i], "vel")) { volts = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "decay")) { decay = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "tone")) { tone = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "extra")) { extra = (float) std::atof (argv[++i]); continue; } for (int d = 0; d < kDrums; ++d) if (! std::strcmp (argv[i], drum (d).id) || ! std::strcmp (argv[i], "all")) who.push_back (d); }
+    Rig r; if (! r.start()) return 1; for (int d : who) { if (decay >= 0) r.v[(size_t) at (d, Decay)] = decay; if (tone >= 0) r.v[(size_t) at (d, Tone)] = tone; if (extra >= 0) r.v[(size_t) at (d, Extra)] = extra; }
+    std::printf ("%-12s %5s %5s %7s %7s %7s %8s %8s %7s %7s %6s\n", "drum", "parts", "nodes", "peak", "rms", "pitch", "-20 dB", "-60 dB", "sleeps", "cpu %", "rounds");
+    for (int d : who)
+    {
+        const auto& c = *r.e.circuit (d); std::vector<float> L, R; r.play (0.05, L, R); r.e.hit (d, volts, 0, 0); const auto t0 = std::chrono::steady_clock::now(); double busy = 0; L.clear(); R.clear(); double asleep = -1; r.e.chosen = d; float rounds = 0;
+        while (L.size() < 5 * 48000) { const auto a = std::chrono::steady_clock::now(); r.play (0.02, L, R); if (r.e.sounding()) { busy += std::chrono::duration<double> (std::chrono::steady_clock::now() - a).count(); rounds = std::max (rounds, r.e.seen.rounds.load()); } else if (asleep < 0) { asleep = (double) L.size() / 48000; break; } }
+        (void) t0; float peak = 0; double e = 0; for (float x : L) { peak = std::max (peak, std::abs (x)); } for (size_t i = 0; i < 4800; ++i) e += L[i] * L[i]; const auto below = [&] (double db) { const double lim = peak * std::pow (10, db / 20); size_t last = 0; for (size_t i = 0; i < L.size(); ++i) if (std::abs (L[i]) > lim) last = i; return last / 48.0; };
+        std::printf ("%-12s %5d %5d %7.3f %7.3f %7.1f %7.0fms %7.0fms %6.2fs %7.1f %6.2f  smoke %d\n", drum (d).name, (int) c.deck.parts.size(), c.unknown, peak, std::sqrt (e / 4800), pitchOf (L, 48000, (int) (below (-20) * 48 * 0.3), (int) std::min (9600.0, below (-20) * 48 * 1.6)), below (-20), below (-60), asleep, 100 * busy / (asleep > 0 ? asleep : 5), rounds, r.e.seen.smoke.load());
+        if (! folder.empty()) wav (folder + "/" + drum (d).id + ".wav", L, R, 48000); r.e.silence(); std::vector<float> a, b; r.play (0.3, a, b);
+    }
+    return bad;
+}

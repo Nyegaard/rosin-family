@@ -153,7 +153,8 @@ std::vector<std::string> words (const std::string& s)
 struct Line { int no; std::string text, note; };
 struct Sub { std::vector<std::string> ports; std::vector<Line> lines; };
 
-const std::pair<const char*, int> kSignals[] = { { "SUPPLY", sSupply }, { "OSCA", sOscA }, { "OSCB", sOscB }, { "SUB", sSub }, { "NOISE", sNoise }, { "CUT", sCut }, { "AMP", sAmp }, { "IN", sIn }, { "KEY", sKey }, { "LFO", sLfo }, { "HUM", sHum } };
+const std::pair<const char*, int> kSignals[] = { { "SUPPLY", sSupply }, { "OSCA", sOscA }, { "OSCB", sOscB }, { "SUB", sSub }, { "NOISE", sNoise }, { "CUT", sCut }, { "AMP", sAmp }, { "IN", sIn }, { "KEY", sKey }, { "LFO", sLfo }, { "HUM", sHum },
+    { "ACCENT", sAccent }, { "PINK", sPink }, { "SQ1", sSq1 }, { "SQ2", sSq2 }, { "SQ3", sSq3 }, { "SQ4", sSq4 }, { "SQ5", sSq5 }, { "SQ6", sSq6 }, { "CHOKE", sChoke }, { "WIRE1", sWire1 }, { "WIRE2", sWire2 }, { "WIRE3", sWire3 }, { "WIRE4", sWire4 } };
 } // namespace
 
 // ------------------------------------------------------------------ the parts bin
@@ -177,12 +178,14 @@ const std::vector<Model>& bin()
         make ("TIP31", "NPN", { { "IS", 1.5e-12 }, { "BF", 60 }, { "BR", 4 }, { "VAF", 100 }, { "CJE", 3e-10 }, { "CJC", 1.2e-10 } }),
         make ("2N3055", "NPN", { { "IS", 4.66e-12 }, { "BF", 90 }, { "BR", 2 }, { "VAF", 100 }, { "CJE", 5e-10 }, { "CJC", 3e-10 } }),
         make ("AC127", "NPN", { { "IS", 1.5e-6 }, { "BF", 85 }, { "BR", 18 }, { "VAF", 45 }, { "EG", 0.67 }, { "CJE", 1e-10 }, { "CJC", 7e-11 } }),
+        make ("2SC945", "NPN", { { "IS", 3.51e-14 }, { "BF", 222 }, { "BR", 1 }, { "VAF", 315 }, { "CJE", 2e-11 }, { "CJC", 6.4e-12 } }),
         make ("2N1308", "NPN", { { "IS", 1.2e-6 }, { "BF", 140 }, { "BR", 15 }, { "VAF", 35 }, { "EG", 0.67 }, { "CJE", 2.5e-11 }, { "CJC", 1.5e-11 } }),
         // transistors, PNP
         make ("2N3906", "PNP", { { "IS", 1.41e-15 }, { "BF", 180 }, { "BR", 4.98 }, { "VAF", 18.7 }, { "CJE", 8e-12 }, { "CJC", 9.7e-12 } }),
         make ("2N2907A", "PNP", { { "IS", 1e-14 }, { "BF", 200 }, { "BR", 3.6 }, { "VAF", 115 }, { "CJE", 2e-11 }, { "CJC", 1.5e-11 } }),
         make ("BC557B", "PNP", { { "IS", 2e-14 }, { "BF", 290 }, { "BR", 12 }, { "VAF", 40 }, { "CJE", 1.2e-11 }, { "CJC", 6e-12 } }),
         make ("2N5087", "PNP", { { "IS", 6.7e-15 }, { "BF", 350 }, { "BR", 4.7 }, { "VAF", 45 }, { "CJE", 6e-12 }, { "CJC", 4e-12 } }),
+        make ("2SA733", "PNP", { { "IS", 5.59e-14 }, { "BF", 205 }, { "BR", 2.05 }, { "VAF", 135 }, { "CJE", 3.5e-11 }, { "CJC", 1.3e-11 } }),
         make ("BD140", "PNP", { { "IS", 1.5e-13 }, { "BF", 110 }, { "BR", 10 }, { "VAF", 80 }, { "CJE", 9e-11 }, { "CJC", 4e-11 } }),
         make ("AC128", "PNP", { { "IS", 1.8e-6 }, { "BF", 95 }, { "BR", 18 }, { "VAF", 45 }, { "EG", 0.67 }, { "CJE", 1e-10 }, { "CJC", 1e-10 } }),
         make ("OC44", "PNP", { { "IS", 2.029e-6 }, { "NF", 1.062 }, { "BF", 108.1 }, { "BR", 8.602 }, { "EG", 0.67 }, { "CJE", 4.1e-10 }, { "CJC", 1e-11 } }),
@@ -243,6 +246,7 @@ const std::vector<Model>& bin()
         make ("OP07", "OPAMP", { { "GBW", 6e5 }, { "RO", 60 }, { "HEAD", 2.0 }, { "SLEW", 3e5 } }),
         make ("NE5532", "OPAMP", { { "GBW", 1e7 }, { "RO", 50 }, { "HEAD", 2.0 } }),
         make ("OPA2134", "OPAMP", { { "GBW", 8e6 }, { "RO", 30 }, { "HEAD", 1.0 } }),
+        make ("LM339", "OPAMP", { { "GBW", 2e7 }, { "RO", 60 }, { "HEAD", 0.2 } }),      // a comparator. Its output can only pull down: put a diode behind it
         // amplifiers whose strength is a current: what flows into the bias pin, through N junctions, is the most that can come out.
         // The LM4250 is an op-amp with such a pin; its own small capacitor and its output stage have to be put next to it
         make ("LM13700", "OTA", { { "IS", 6e-15 }, { "N", 2 }, { "HEAD", 0.5 } }),
@@ -258,6 +262,13 @@ const std::vector<Model>& bin()
 int Deck::find (const std::string& name) const { const auto l = lower (name); if (l == "gnd") return 0; for (size_t i = 0; i < nodes.size(); ++i) if (nodes[i] == l) return (int) i; return -1; }
 int Deck::node (const std::string& name) { const int i = find (name); if (i >= 0) return i; nodes.push_back (lower (name)); return (int) nodes.size() - 1; }
 int Deck::part (const std::string& name) const { const auto l = lower (name); for (size_t i = 0; i < parts.size(); ++i) if (lower (parts[i].name) == l) return (int) i; return -1; }
+void Deck::straighten()
+{
+    for (const auto& name : calm) if (const int i = part (name); i >= 0 && parts[(size_t) i].kind == 'U')      // + - vcc vee out becomes out 0 + -
+    {
+        auto& p = parts[(size_t) i]; const auto n = p.n; const auto* m = model (p.model); p.kind = 'E'; p.n = { n[0], 0, n[1], n[2] }; p.value = Expr (1e5); p.ro = m != nullptr ? m->get ("RO", 75) : 75; p.lim = 0; p.model.clear();
+    }
+}
 const Model* Deck::model (const std::string& name) const
 {
     const auto i = models.find (upper (name)); if (i != models.end()) return &i->second;
@@ -328,12 +339,18 @@ Deck read (const std::string& text)
                 {
                     if (k == ".out") { if (w.size() < 3) throw std::string (".out needs two nodes: .out p n 1"); d.outP = nodeOf (w[1]); d.outN = nodeOf (w[2]); d.outGain = 1; if (w.size() > 3) { const auto g = value (w[3], d.params); if (! g.plain()) throw std::string (".out can't follow a knob: give it a plain number, and put the knob in a part"); d.outGain = g.code[0].x; } }
                     else if (k == ".sense") { if (w.size() < 3) throw std::string (".sense needs A, B or CUT and a node"); const auto t = lower (w[1]); (t == "a" ? d.senseA : t == "b" ? d.senseB : d.senseCut) = nodeOf (w[2]); }
+                    else if (k == ".send") { if (w.size() < 2) throw std::string (".send needs a node"); d.sendFrom = nodeOf (w[1]); }
+                    else if (k == ".calm") for (size_t i = 1; i < w.size(); ++i) d.calm.push_back (prefix + w[i]);
                     else if (k == ".tap") { if (w.size() < 2) throw std::string (".tap needs the name of an E or G part"); tapName = prefix + w[1]; tapLine = l.no; }
                     else if (k == ".knob") { const auto rest = l.text.substr (5); const auto a = rest.find ('"'), b = rest.find ('"', a + 1); if (a == std::string::npos || b == std::string::npos) throw std::string (".knob needs a name in \"quotes\""); const auto which = words (rest.substr (0, a)); auto& knob = d.knob[which.empty() ? (int) vShape : knobOf (which[0])]; knob.name = rest.substr (a + 1, b - a - 1); knob.tip = rest.substr (std::min (rest.size(), rest.find_first_not_of (' ', b + 1))); }
                     else if (k == ".ours") for (size_t i = 1; i < w.size(); ++i) d.knob[knobOf (w[i])].ours = true;
                     else if (k == ".clock") { double x; if (w.size() < 2 || ! number (w[1], x) || x <= 0) throw std::string (".clock needs a frequency"); d.clock = x; if (w.size() > 2) { if (! number (w[2], x) || x < 1e-7) throw std::string (".clock's second number is the longest step it may take, in seconds"); d.longest = x; } }
                     else if (k == ".tune") { double a, b; if (w.size() < 3 || ! number (w[1], a) || ! number (w[2], b) || a <= 0 || b <= a) throw std::string (".tune needs the smallest and the largest current"); d.tuneLo = a; d.tuneHi = b; }
-                    else if ((k == ".options" || k == ".option") && w.size() > 1 && w[1].rfind ("vntol=", 0) == 0) { double x; if (! number (w[1].substr (6), x) || x <= 0) throw std::string ("vntol needs a voltage"); d.vntol = std::clamp (x, 1e-9, 0.1); }
+                    else if ((k == ".options" || k == ".option") && w.size() > 1 && w[1].rfind ("vntol=", 0) == 0)
+                    {
+                        double x; if (! number (w[1].substr (6), x) || x <= 0) throw std::string ("vntol needs a voltage"); d.vntol = std::clamp (x, 1e-9, 0.1);
+                        if (w.size() > 2 && w[2].rfind ("predict=", 0) == 0 && number (w[2].substr (8), x)) d.predict = std::clamp (x, 0.0, 1.0);
+                    }
                     else if (k != ".model" && k != ".param") d.notes.push_back ({ l.no, k + " is left out: this one only ever plays in time" });
                 }
                 catch (const std::string& s) { wrong (l.no, s); }

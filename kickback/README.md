@@ -1,0 +1,64 @@
+# Kickback
+
+A drum machine where all sixteen drums are real circuits, solved part by part while they play. They follow the drums of Roland's TR-808 from 1980.
+There are no samples in it: a hit pulls a transistor down for a thousandth of a second, and what you hear is what the rest of the board does about it.
+
+![The bass drum, with two wires to other drums](bench.png)
+
+## Try this first
+
+- Press **Play**, and step through the kits with the arrows.
+- **Click a drum's name** to hear it and to see its circuit. Everything on the bench can be dragged, swapped, cut and soldered, as on [Deadbug](../deadbug/README.md).
+- On the bass drum, drag an orange capacitor by the big chip up or down: that is the pitch.
+- **Right-click a joint** and choose *Take a wire from here to another drum*. Click the other drum, right-click a joint there and solder it. The kits **Crossed Wires** and **Sympathy** begin with a few.
+- **Machines** puts up to four of them side by side, each with its own slightly wrong parts. **Serial no.** picks which ones.
+- **Supply** and **Celsius** are for all the drums at once. Try half the voltage, or minus forty.
+
+## The grid
+
+- **Click** a step for a hit, drag to paint. **Shift-click** makes it accented, **Alt-click** soft.
+- The **wheel** over a hit tunes that one hit, in semitones. **Right-click** it for how often it plays and how many hits are in it.
+- **M** silences a drum, **Shift** and **M** all the others. **Right-click a drum's name** to fill, shift, copy or clear its steps.
+- **A** to **H** are eight patterns, of up to 32 steps. **Keep these** holds on to them while you change kits.
+- **Drag as notes** takes the pattern to your music program as MIDI.
+- **Record** writes what you play on the keys into the pattern.
+- Keys: **space** plays and stops, **up** and **down** choose a drum, **Ctrl+Z** and **Ctrl+Y** undo and redo, **Esc** drops a wire you are holding.
+
+**Keys** says what notes mean: the General MIDI drum map, sixteen in a row, or one drum played by pitch. **Outputs** gives each drum a channel of its own.
+
+## The drums
+
+| Drum | What makes the sound |
+|---|---|
+| Bass drum, toms, congas | A bell: a few resistors and capacitors round an amplifier that is always about to sing |
+| Snare | Two bells, and hiss through a gate |
+| Rim shot, claves | Two short bells, cut off by a transistor |
+| Hand clap | Hiss through a gate that opens three times in a row, and once more slowly for the room |
+| Hats, cymbal, cow bell | Six square waves that never agree, through filters and gates. The six are shared, as on the original |
+| Maracas | Hiss with everything low taken out |
+
+A **red dot** marks a knob the original doesn't have. The ones without a dot are its own, with the names they had.
+**Dirt** is how much of a drum goes through the pedal, **Send** how much goes to echo and room.
+
+The closed hat stops the open one, as on the original. Here it does so a chunk of 32 samples late, so that the two can be worked out side by side.
+
+## How close is it?
+
+- Against **ngspice**, the free modern SPICE, with the same parts, the same hit and the same hiss: loudness is within 0.2 dB for twelve of the drums. As it plays, the closed hat is 0.7, the maracas 0.9
+  and the hand clap 1.3 dB louder, and the claves 0.6 dB softer; with steps eight times finer all sixteen are within 0.2 dB. The waves then lie 26 to 64 dB apart, once the few op-amps the plugin takes for plain amplifiers are solved in full as well.
+- Against **a real TR-808**: never done. The circuits are from published studies and values, and the loudness of the drums against each other was set by measurements.
+
+## Build and check
+
+`build.ps1` builds the VST3 and a program that runs by itself. The tests are built along with them:
+
+| | |
+|---|---|
+| `DrumTest all` | Pitch, length, level and speed of each drum. `kits` does the kits, `sweep` how hard to soft sounds, `join bd.bt:lc.t:68k` what a wire does |
+| `WindowTest <part>` | The plugin with a pretend host and mouse: `beat saving steps solder across outputs export storm pictures drawings round kits` |
+| `HostTest <Kickback.vst3>` | The finished file, loaded as a music program does, and timed |
+| `SpiceDrums <ngspice_con.exe> <folder>` | The drums against ngspice |
+
+It needs a processor with AVX2 (most since 2013), or one of Apple's. On an eight-core PC from 2018 the busiest kit keeps up to three cores at work for about 40% of the time, a plain one for 20%.
+
+What comes from where is in [NOTICE](../NOTICE.md). Roland and TR-808 are the names of their owner, who has nothing to do with this.

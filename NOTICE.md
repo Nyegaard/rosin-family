@@ -52,6 +52,18 @@ changed so that it plays in tune.
 | Briefcase | EMS VCS3 and Synthi, by David Cockerell | Values collected by [Yves Usson](http://yusynth.net) |
 | Quake | Roland TR-808, the bass drum | Kurt James Werner, Jonathan S. Abel and Julius O. Smith, [A Physically-Informed, Circuit-Bendable, Digital Model of the Roland TR-808 Bass Drum Circuit](https://www.dafx14.fau.de/papers/dafx14_kurt_james_werner_a_physically_informed,_ci.pdf), DAFx 2014 |
 
+### The drums in Kickback
+
+All sixteen follow the drums of the Roland TR-808. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
+drums and the layout on the bench are our own.
+
+| Drums | Source |
+|---|---|
+| All | Connections, values and the pitches to aim for: Roland's TR-808 Service Notes, 15 June 1981. Facts only: no drawing or text from it is in here |
+| All | Reiner Prokein, [yocto_tr808_ngspice](https://github.com/ReinerBforartists/yocto_tr808_ngspice), a netlist of the voices for ngspice, under the [MIT License](LICENSES/MIT-yocto_tr808_ngspice.txt). Read side by side with Roland's notes; where the two differ, Roland's value is used |
+| Cymbal, hats, cow bell | Kurt James Werner, Jonathan S. Abel and Julius O. Smith, [The TR-808 Cymbal: a Physically-Informed, Circuit-Bendable, Digital Model](https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf), ICMC 2014, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): the frequencies of the square waves, and how the parts divide |
+| Bass drum | The same authors' study from DAFx 2014, in the table above |
+
 KORG, ARP, Roland, EMS, Formanta and Steiner-Parker are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
 Rosin, has approved it or has heard it, and none of these boards claims to sound the same as the instrument.
 - Results are checked against [ngspice](https://ngspice.sourceforge.io). It isn't part of this repository.

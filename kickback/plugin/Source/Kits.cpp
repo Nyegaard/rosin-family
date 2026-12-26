@@ -167,7 +167,7 @@ cp ....x.......x...
 ch x.x.x.x.x.x.x.x.
 oh ..............x.)" } },
 
-        { "Nearly Flat", "Half the supply is gone. Circuits that starve bend first, and then forget what they were doing",
+        { "Nearly Flat", "Half the supply is gone. A starving circuit bends first, and then forgets",
           { { Tempo, 84 }, { Supply, 0.46 }, { Tolerance, 0.5 }, { Serial, 77 }, { at (bd, Decay), 0.7 }, { at (sd, Extra), 0.65 }, { at (cy, Decay), 0.7 }, { Room, 0.2 }, { RoomSize, 1.4 }, { Swing, 0.3 } },
           { R"(length 16
 bd X......x..X.....
@@ -299,7 +299,7 @@ lt ......................x.x.......
 ht ....................x...........
 cb ....o...........................)" } },
 
-        { "Crossed Wires", "Somebody ran three wires from drum to drum. Hit the bass drum and a conga answers, hit the snare and the hat opens. Pull them out one by one to hear who does what",
+        { "Crossed Wires", "Three wires from drum to drum: the bass drum wakes a conga, the snare opens the hat",
           { { Tempo, 116 }, { at (bd, Decay), 0.45 }, { at (bd, Level), 0.6 }, { at (lc, Decay), 0.6 }, { at (cb, Level), 0.45 }, { at (sd, Extra), 0.65 }, { Swing, 0.1 }, { Room, 0.16 } },
           { R"(length 16
 bd X.....x.x..x....
@@ -317,7 +317,7 @@ bd@11 +5
 bd@27 +3)" },
           {}, "bd.bt lc.t 68k\nsd.w4 ch.env 100k\ncb.a5 bd.bt 100k\n" },
 
-        { "Sympathy", "The bass drum's bell is wired to a tom and a conga. They are never hit in pattern A: they only listen, and hum along",
+        { "Sympathy", "A tom and a conga that nobody hits. They are wired to the bass drum, and hum along",
           { { Tempo, 88 }, { at (bd, Decay), 0.72 }, { at (bd, Tone), 0.3 }, { at (bd, Level), 0.5 }, { at (lt, Decay), 0.85 }, { at (mc, Decay), 0.85 }, { at (rs, Send), 0.7 }, { Room, 0.3 }, { RoomSize, 1.8 }, { Swing, 0.22 } },
           { R"(length 32
 bd X.........x.....X.....x...x.....
@@ -336,7 +336,7 @@ ch x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.
 cy X...............................)" },
           {}, "bd.bt lt.t 150k\nbd.bt mc.t 150k\n" },
 
-        { "Wrong Parts", "Built in a hurry, from the wrong drawer. A diode across the bass drum, lamps in the tom, a saw in the hand clap that takes its time. Look for the red dots",
+        { "Wrong Parts", "Built from the wrong drawer: a diode across the bass drum, lamps in the tom",
           { { Tempo, 126 }, { at (bd, Decay), 0.5 }, { at (sd, Extra), 0.6 }, { at (cp, Decay), 0.6 }, { Tolerance, 0.7 }, { Serial, 13 }, { Room, 0.12 } },
           { R"(length 16
 bd X..x..X...x..x..

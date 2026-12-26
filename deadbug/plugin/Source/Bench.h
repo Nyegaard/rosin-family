@@ -78,6 +78,7 @@ private:
     const Item* itemOf (int part) const;
     int inLive (int part) const;                                         // its number in the circuit that plays, or -1. An op-amp that is solved as a plain amplifier (.calm) is still shown as what it is: then it is -1 too
     bool isCalm (int part) const;
+    juce::Point<float> besideSound() const;                                           // where the word "sound" stands without lying on a part
     juce::String handWords() const;                                      // what the hand is doing to it right now
     void paintCap (juce::Graphics&, const Item&) const;                  // the part of a potentiometer that turns
     int partUnder (juce::Point<float>) const; int nodeUnder (juce::Point<float>, float reach = 11.f) const;

@@ -134,6 +134,14 @@ float Grip::at (int var) const { const auto* p = proc.knob (var); return p != nu
 juce::String Grip::says() const { const auto c = proc.circuit(); return held == nullptr || c == nullptr ? juce::String() : knobName (c->deck, which) + "  " + (inHertz (c->deck, which) || which != vCut ? held->getCurrentValueAsText() : juce::String (juce::roundToInt (held->getValue() * 100)) + "%"); }
 
 bool Bench::isCalm (int part) const { const auto& p = base.parts[(size_t) part]; const int in = live != nullptr ? live->deck.part (p.name) : -1; return in >= 0 && p.kind == 'U' && live->deck.parts[(size_t) in].kind == 'E'; }
+P Bench::besideSound() const
+{
+    const P j = joints[(size_t) base.outP].back(); for (const P off : { P (-22, -4), P (24, -4), P (0, -14), P (0, 15), P (-22, 12), P (24, 12) })
+    {
+        const auto word = R (40, 12).withCentre (j + off); bool clear = true; for (const auto& it : items) { const bool up = (it.turn & 1) != 0; clear = clear && ! word.intersects (R (up ? 2.2f * U : 4.6f * U, up ? 4.6f * U : 2.2f * U).withCentre ({ it.x * U, it.y * U })); } if (clear) return j + off;
+    }
+    return j + P (-22, -4);
+}
 int Bench::inLive (int part) const { return live == nullptr || isCalm (part) ? -1 : live->deck.part (base.parts[(size_t) part].name); }
 void Bench::drawPart (juce::Graphics& g, const Item& it) const
 {
@@ -224,7 +232,7 @@ void Bench::draw()
     for (size_t n = 1; n < joints.size(); ++n) if (! rail[n]) for (const auto& j : joints[n]) { g.setGradientFill (juce::ColourGradient (juce::Colours::white, j.x - 2, j.y - 2.4f, juce::Colour (0xff818b8c), j.x + 3, j.y + 3, true)); g.fillEllipse (R (7.4f, 7.4f).withCentre (j)); }
     // what a hand can do here
     g.setColour (juce::Colour (0xfff2e4c8)); g.setFont (font (11.f)); for (const auto& [node, t] : { std::pair<int, const char*> { base.senseA, "pitch A" }, { base.senseB, "pitch B" }, { base.senseCut, "cutoff" } }) if (node > 0 && ! joints[(size_t) node].empty()) { const auto j = joints[(size_t) node][0]; g.drawText (t, R (50, 12).withCentre (j - P (0, 11)), juce::Justification::centred, false); }
-    if (base.outP > 0 && ! joints[(size_t) base.outP].empty()) { const auto j = joints[(size_t) base.outP].back(); g.drawText ("sound", R (40, 12).withCentre (j + P (-22, -4)), juce::Justification::centred, false); } stale = false;
+    if (base.outP > 0 && ! joints[(size_t) base.outP].empty()) g.drawText ("sound", R (40, 12).withCentre (besideSound()), juce::Justification::centred, false); stale = false;
 }
 
 // ------------------------------------------------------------------ alive

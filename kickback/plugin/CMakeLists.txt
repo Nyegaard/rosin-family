@@ -103,3 +103,8 @@ target_sources(HostTest PRIVATE Tools/HostTest.cpp ${ENGINE})
 rosin_fast(HostTest)
 target_compile_definitions(HostTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1)
 target_link_libraries(HostTest PRIVATE KickbackDecks juce::juce_audio_processors PUBLIC juce::juce_recommended_config_flags)
+
+# The drums against ngspice, which has to be there already (see SpiceDrums.cpp)
+add_executable(SpiceDrums Tools/SpiceDrums.cpp ${ENGINE})
+target_link_libraries(SpiceDrums PRIVATE KickbackDecks)
+rosin_fast(SpiceDrums)

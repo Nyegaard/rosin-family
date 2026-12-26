@@ -13,7 +13,7 @@
 
 namespace kb
 {
-inline constexpr int kLanes = 4, kWires = 4, kChunk = 32, kMost = 8;      // kWires: how many a drum can have to other drums. kMost: hits a drum can take in one chunk
+inline constexpr int kLanes = 4, kWires = 4, kChunk = 32, kMost = 8; inline constexpr float kSoft = 0.4f;      // kSoft: a soft step, as a velocity. kWires: how many a drum can have to other drums. kMost: hits a drum can take in one chunk
 
 struct Clock { double bpm = 120, beat = 0; bool running = false; };
 
@@ -33,9 +33,9 @@ inline constexpr double kLine = 5000;                // a wire is a line that is
 
 struct Seen                                          // for the window: what the chosen drum is doing
 {
-    static constexpr int kNodes = 192, kScope = 8192;
+    static constexpr int kNodes = 192, kScope = 32768;
     std::atomic<float> lo[kNodes] {}, hi[kNodes] {}; std::atomic<int> board { -1 }; std::atomic<const void*> circuit { nullptr };
-    std::atomic<int> probe { -1 }; std::atomic<float> trace[kScope] {}, phase[kScope] {}; std::atomic<int> head { 0 };
+    std::atomic<int> probe { -1 }; std::atomic<float> trace[kScope] {}, phase[kScope] {}; std::atomic<int> head { 0 };      // phase: 1 where it was struck
     std::atomic<float> supply { 1 }, load { 0 }, rounds { 0 }, loud { 0 }; std::atomic<int> voices { 0 }, smoke { 0 };
     std::atomic<float> glow[kDrums] {};              // how loud each drum is
     std::atomic<unsigned> hits[kDrums] {};           // counts
@@ -67,7 +67,8 @@ public:
     // ---- audio thread
     struct Outs { float* L = nullptr; float* R = nullptr; };
     void render (float* L, float* R, int n, const Values&, Clock, bool sequence, const Outs* outs = nullptr);      // outs: drums with an output of their own
-    void hit (int drum, float velocity, float tune, int when);      // when: samples into the next block. A key hit at 100 of 127 is a little more than a plain step
+    static float voltsOf (float velocity); static float velocityOf (float volts); static float touchOf (float velocity) { return std::min (1.f, velocity / 0.6f); }      // below 3.6 V half of these circuits don't answer at all, so a softer touch than that also turns the drum down
+    void hit (int drum, float velocity, float tune, int when) { push (drum, voltsOf (velocity), touchOf (velocity), tune, when); } void push (int drum, float volts, float touch, float tune, int when);      // when: samples into the next block. A key hit at 100 of 127 is a little more than a plain step
     void silence();
     void skip (int drum, long long step) { skipped[(size_t) drum] = step; }      // that step of the pattern has just been played by hand
     bool sounding() const;
@@ -76,33 +77,34 @@ public:
     Patterns patterns; Seen seen;
 
 private:
-    struct Hit { int when; float volts, tune; };
+    struct Hit { int when; float volts, touch, tune; };
     struct Squares { spice::V ph[6], last[6]; };
     struct Drum
     {
         std::unique_ptr<Board> board; std::atomic<Board*> next { nullptr }; bool awake = false, moved = true; double quiet = 0, tune = 0; float gate = 1; enum { Stays, Swaps, Stops, Sleeps }; int ending = Stays;      // why it is on its way out
         std::array<Hit, kMost> hits; int count = 0; spice::V since { 1.0 }, volts { 4.0 }, late { 0.0 }; spice::Noise noise; spice::V dull { 0.0 }, dark1 { 0.0 }, dark2 { 0.0 }, dc { 0.0 };
-        Squares squares; spice::V wave[kWires]; spice::V k[spice::kVars]; spice::V left { 0.5 }, right { 0.5 }; bool fresh = true;
+        Squares squares; spice::V wave[kWires]; spice::V k[spice::kVars]; spice::V left { 0.5 }, right { 0.5 }; bool fresh = true; double touch = 1, touchTo = 1;
         float l[kChunk * 32], r[kChunk * 32]; float peak = 0; float slept = 0;
     };
     struct Down { std::array<std::vector<float>, 2> hist; int at = 0; std::array<float, 2> x {}, y {}; };      // back to the host's rate
 
     void chunk (float* L, float* R, int n, const Clock&, bool sequence, const Outs*, int offset);
-    void sequence (int n, const Clock&); void strike (int drum, int when, float volts, float tune);
+    void sequence (int n, const Clock&); void strike (int drum, const Hit&);
     void swap(); void ready (Drum&, int drum, int n);
     void run (const int* who, int count, int n);
     void down (Down&, const float* l, const float* r, float* L, float* R, int n);
     void pedal (float* l, float* r, int steps);
     void wakeUp (Drum&, int drum);
 
-    double sr = 48000; int os = 2; Values now {}; spice::World worldNow; db::Space space; float level = -1; std::vector<Hit> waiting[kDrums]; std::uint32_t dice = 0x2345671; std::array<long long, kDrums> skipped {}; bool fine = false;
+    double sr = 48000; int os = 2; Values now {}; spice::World worldNow; db::Space space; float level = -1; std::vector<Hit> waiting[kDrums]; static constexpr int kPast = kChunk * 64; spice::V choke[kPast]; long long ticks = 0;      // choke: what the closed hat told the open one, read back exactly one chunk late, so that the two can be worked out side by side
+     std::uint32_t dice = 0x2345671; std::array<long long, kDrums> skipped {}; bool fine = false;
     std::array<Drum, kDrums> drums; std::array<std::shared_ptr<const spice::Circuit>, kDrums> shown; std::array<Board*, kDrums> latest {};
     std::unique_ptr<Board> pedalBoard; std::atomic<Board*> nextPedal { nullptr }; int pedalNow = 0; float pedalIn = 0; double pedalPhase = 0; std::array<std::atomic<Board*>, 48> done {};
     std::vector<float> fir; Down clean, dirty; std::array<Down, kDrums> own; spice::V low[Seen::kNodes], high[Seen::kNodes]; int lookAt = 0; float hertz[6] {}; spice::V pitch[6];
     std::vector<float> wetL, wetR;
 
     // More hands: whoever is free takes the next drum, so the audio never waits for a thread that hasn't woken up. The sound is the same either way
-    struct Job { int who[kDrums]; int count = 0; }; Job jobs[kDrums]; int jobCount = 0, jobLength = 0;
+    struct Job { int who[kDrums]; int count = 0, weight = 0; }; Job jobs[kDrums]; int jobCount = 0, jobLength = 0;
     std::vector<std::thread> helpers; std::atomic<unsigned> bell { 0 }; std::atomic<bool> open { false }, quit { false }; std::atomic<std::uint64_t> ticket { 0 }; std::atomic<int> finished { 0 };
     void help(); bool takeOne(); void together();
 };

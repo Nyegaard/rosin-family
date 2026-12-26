@@ -35,9 +35,9 @@ R198 h2 bell2 1Meg
 C63 bell1 s1 0.47u
 R200 bell2 s2 47k
 C62 s2 s3 0.47u
-RV8a s1 tap {100+100k*tone}
-RV8b tap s3 {100+100k*(1-tone)}
-R204 tap sum 100k
+RV8a s1 pick {100+100k*tone}
+RV8b pick s3 {100+100k*(1-tone)}
+R204 pick sum 100k
 * ---- the wires: the trigger fills C51, and what is in it lets the hiss through
 R199 w0 0 1k
 RV9a w0 w1 {20+10k*shape}

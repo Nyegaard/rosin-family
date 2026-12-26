@@ -45,6 +45,7 @@ public:
     void mouseDown (const juce::MouseEvent&) override; void mouseDrag (const juce::MouseEvent&) override; void mouseUp (const juce::MouseEvent&) override; void mouseDoubleClick (const juce::MouseEvent&) override;
 
     juce::String hint() const { return words; }                          // what is under the mouse, in a sentence
+    std::function<void (juce::PopupMenu&, const std::string& node)> more;      // what else a plugin has for the menu of a joint
     std::vector<std::string> partsOf (int part) const;                   // both halves, if it is a potentiometer with two
     juce::Point<float> partAt (const juce::String& name) const;          // for the tests
     juce::Point<float> jointAt (const juce::String& node) const;
@@ -75,6 +76,8 @@ private:
     juce::String describe (int part) const; juce::String describeNode (int node) const;
     double valueOf (const spice::Part&) const;
     const Item* itemOf (int part) const;
+    int inLive (int part) const;                                         // its number in the circuit that plays, or -1. An op-amp that is solved as a plain amplifier (.calm) is still shown as what it is: then it is -1 too
+    bool isCalm (int part) const;
     juce::String handWords() const;                                      // what the hand is doing to it right now
     void paintCap (juce::Graphics&, const Item&) const;                  // the part of a potentiometer that turns
     int partUnder (juce::Point<float>) const; int nodeUnder (juce::Point<float>, float reach = 11.f) const;

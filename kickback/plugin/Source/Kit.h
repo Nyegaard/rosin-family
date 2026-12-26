@@ -10,8 +10,8 @@
 
 namespace kb
 {
-enum { kDrums = 16, kPedals = 5, kPatterns = 8, kSteps = 32 };
-enum DrumParam { Level, Tone, Decay, Extra, Tune, Pan, Dirt, Send, Mute, kPerDrum };
+inline constexpr int kDrums = 16, kPedals = 5, kPatterns = 8, kSteps = 32, kPerDrum = 9;
+enum DrumParam { Level, Tone, Decay, Extra, Tune, Pan, Dirt, Send, Mute };
 
 //   X (name in the code, id, name for people, lowest, highest, start, middle of the knob or 0, kind, choices)
 #define KB_PARAMS \

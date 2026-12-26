@@ -3,7 +3,7 @@
 #include "../../../drawing/Schema.h"
 using namespace kb;
 
-static const std::vector<fam::Def>& defs()
+static const std::vector<fam::Def>& settings()
 {
     static const auto all = []
     {
@@ -19,9 +19,9 @@ static const std::vector<fam::Preset>& listed()
 {
     static const auto all = [] { std::vector<fam::Preset> v; for (int i = 0; i < (int) kits().size(); ++i) { const auto& p = kits()[(size_t) i]; fam::Preset q { p.name, p.about, {} }; for (const auto& [k, x] : p.values) q.values.push_back ({ paramList()[(size_t) k].id.c_str(), x }); q.values.push_back ({ "volume", levelOf (i) }); v.push_back (q); } return v; }(); return all;
 }
-static juce::AudioProcessor::BusesProperties outputs()      // one for everything, and one for each drum, for whoever wants to mix them by hand
+juce::AudioProcessor::BusesProperties KickbackProcessor::outputs()      // one for everything, and one for each drum, for whoever wants to mix them by hand
 {
-    auto b = juce::AudioProcessor::BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true); for (int i = 0; i < kDrums; ++i) b = b.withOutput (drum (i).name, juce::AudioChannelSet::stereo(), false); return b;
+    auto b = BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true); for (int i = 0; i < kDrums; ++i) b = b.withOutput (drum (i).name, juce::AudioChannelSet::stereo(), false); return b;
 }
 
 // the solver is written for AVX2 on Intel and AMD, and for NEON on Apple's processors, which all have that
@@ -33,7 +33,7 @@ static bool canSolve()
     return juce::SystemStats::hasAVX2() && juce::SystemStats::hasFMA3();
    #endif
 }
-KickbackProcessor::KickbackProcessor() : Base (outputs(), "Kickback", defs(), listed())
+KickbackProcessor::KickbackProcessor() : Base (outputs(), "Kickback", settings(), listed())
 {
     undos.reserve (64); if (canSolve()) own = std::make_unique<Engine>(); for (auto* p : getParameters()) p->addListener (this);
     holdUndo = true; setCurrentProgram (0); holdUndo = false; undos.clear(); kept = values(); startTimerHz (25);
@@ -128,20 +128,23 @@ void KickbackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 }
 juce::MidiFile KickbackProcessor::midi (int p) const
 {
-    juce::MidiMessageSequence s; const auto& all = own != nullptr ? own->patterns : spare; const int n = all.length[(size_t) p]; const double tick = 960, swing = raw (Swing) * 0.125; const auto velocity = [] (float volts) { return juce::jlimit (0.05f, 1.f, std::pow (juce::jmax (0.f, volts - 3.6f) / 10.4f, 0.25f)); };
+    juce::MidiMessageSequence s; const auto& all = own != nullptr ? own->patterns : spare; const int n = all.length[(size_t) p]; const double tick = 960, swing = raw (Swing) * 0.125;
     for (int d = 0; d < kDrums; ++d) for (int i = 0; i < n; ++i)
     {
-        const auto x = all.get (p, d, i); if (x.hit == 0) continue; const double at2 = i * 0.25 + (i & 1 ? swing : 0), len = 0.25 / x.rolls; const float v = velocity (x.hit == 1 ? 3.8f : x.hit == 2 ? 5.5f : 5.5f + 8.5f * raw (AccentP));
+        const auto x = all.get (p, d, i); if (x.hit == 0) continue; const double at2 = i * 0.25 + (i & 1 ? swing : 0), len = 0.25 / x.rolls; const float v = x.hit == 1 ? kSoft : Engine::velocityOf (x.hit == 2 ? 5.5f : 5.5f + 8.5f * raw (AccentP));
         for (int r = 0; r < x.rolls; ++r) { s.addEvent (juce::MidiMessage::noteOn (1, drum (d).key, v), (at2 + r * len) * tick); s.addEvent (juce::MidiMessage::noteOff (1, drum (d).key), (at2 + (r + 0.9) * len) * tick); }
     }
     s.sort(); s.updateMatchedPairs(); s.addEvent (juce::MidiMessage::endOfTrack(), n * 0.25 * tick); juce::MidiFile f; f.setTicksPerQuarterNote ((int) tick); f.addTrack (s); return f;
 }
 
 // ------------------------------------------------------------------ settings, kits, undo
-void KickbackProcessor::put (int p, float v)
+void KickbackProcessor::put (const std::vector<std::pair<int, float>>& all)
 {
-    auto* prm = param (p); if (prm == nullptr) return; const float to = prm->convertTo0to1 (v); if (std::abs (prm->getValue() - to) < 1e-7f) return;
-    const bool was = holdUndo; if (! was) pushUndo(); holdUndo = true; prm->beginChangeGesture(); prm->setValueNotifyingHost (to); prm->endChangeGesture(); holdUndo = was;
+    const bool was = holdUndo; bool first = true; for (const auto& [p, v] : all)
+    {
+        auto* prm = param (p); if (prm == nullptr) continue; const float to = prm->convertTo0to1 (v); if (std::abs (prm->getValue() - to) < 1e-7f) continue;
+        if (first && ! was) pushUndo(); first = false; holdUndo = true; prm->beginChangeGesture(); prm->setValueNotifyingHost (to); prm->endChangeGesture(); holdUndo = was;
+    }
 }
 juce::String KickbackProcessor::about() const { return userPresetName.isNotEmpty() ? "Your own: " + userPresetName : juce::String::fromUTF8 (kits()[(size_t) juce::jlimit (0, (int) kits().size() - 1, current)].about); }
 KickbackProcessor::Snapshot KickbackProcessor::snapshot() const

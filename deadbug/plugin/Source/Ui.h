@@ -25,6 +25,7 @@ namespace col
 }
 juce::Font font (float size, bool bold = false);
 juce::Font mono (float size);
+juce::Rectangle<float> tube (juce::Graphics&, juce::Rectangle<float>, juce::Colour glow); void glass (juce::Graphics&, juce::Rectangle<float>); void beam (juce::Graphics&, const juce::Path&, juce::Colour);      // an oscilloscope: its screen, what lies over it, and what it draws
 
 class Look : public juce::LookAndFeel_V4
 {

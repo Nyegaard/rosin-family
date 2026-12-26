@@ -9,6 +9,7 @@ namespace kb
 {
 using namespace spice;
 static constexpr double kEchoBeats[] { 1.5, 1, 2.0 / 3, 0.75, 0.5, 1.0 / 3, 0.25, 2 };
+static constexpr int kWeight[kDrums] { 12, 27, 10, 10, 11, 25, 34, 20, 28, 41, 17, 12, 7, 7, 9, 38 };      // what each circuit takes, in percent of one core as measured once: the heaviest is begun first
 static constexpr double kSquares[6] { 205.4, 369.7, 304.4, 522.7, 540.0, 800.0 };      // Werner, Abel and Smith for the first four; the last two have trimmers, and Roland's service notes say what to set them to
 static float decibels (float x) { return std::exp2 (x / 6.0206f); }
 
@@ -49,7 +50,7 @@ std::unique_ptr<Board> Board::make (const std::string& text, const std::string& 
     b->batch = std::make_unique<Batch> (b->circuit, 0); b->batch->setStep (step); b->batch->refresh (vars, world, b->scales.get()); b->batch->settle (sig); b->batch->steps = b->batch->total = b->batch->troubled = 0;
     if (metal)      // the squares never stop, so what they go into has long found its balance
     {
-        double ph[6] {}; for (int i = 0, n = (int) (0.3 / step); i < n; ++i) { for (int q = 0; q < 6; ++q) { ph[q] += kSquares[q] * step; ph[q] -= std::floor (ph[q]); sig[sSq1 + q] = ph[q] < 0.5 ? 1.0 : 0.0; } b->batch->step (sig); } b->batch->steps = b->batch->total = b->batch->troubled = 0;
+        double ph[6] {}; for (int i = 0, many = (int) (0.3 / step); i < many; ++i) { for (int q = 0; q < 6; ++q) { ph[q] += kSquares[q] * step; ph[q] -= std::floor (ph[q]); sig[sSq1 + q] = ph[q] < 0.5 ? 1.0 : 0.0; } b->batch->step (sig); } b->batch->steps = b->batch->total = b->batch->troubled = 0;
     }
     for (int l = 0; l < kLanes; ++l) if (! std::isfinite (b->batch->out()[l])) return fail ("it has no resting point: something in it goes to infinity"); b->rest = std::make_unique<Batch> (*b->batch); return b;
 }
@@ -102,8 +103,10 @@ void Engine::swap()
 }
 
 // ------------------------------------------------------------------ who hits what, and when
-void Engine::strike (int d, int when, float volts, float tune) { auto& x = drums[(size_t) d]; if (x.count == kMost) return; int i = x.count++; while (i > 0 && x.hits[(size_t) i - 1].when > when) { x.hits[(size_t) i] = x.hits[(size_t) i - 1]; --i; } x.hits[(size_t) i] = { when, volts, tune }; seen.hits[d].fetch_add (1, std::memory_order_relaxed); }
-void Engine::hit (int d, float velocity, float tune, int when) { if (d >= 0 && d < kDrums && waiting[d].size() < waiting[d].capacity()) waiting[d].push_back ({ when, 3.6f + 10.4f * std::pow (std::clamp (velocity, 0.f, 1.f), 4.f), tune }); }
+void Engine::strike (int d, const Hit& h) { auto& x = drums[(size_t) d]; if (x.count == kMost) return; int i = x.count++; while (i > 0 && x.hits[(size_t) i - 1].when > h.when) { x.hits[(size_t) i] = x.hits[(size_t) i - 1]; --i; } x.hits[(size_t) i] = h; seen.hits[d].fetch_add (1, std::memory_order_relaxed); }
+float Engine::voltsOf (float v) { return 3.6f + 10.4f * std::pow (std::clamp (v, 0.f, 1.f), 4.f); }
+float Engine::velocityOf (float volts) { return std::clamp (std::pow (std::max (0.f, volts - 3.6f) / 10.4f, 0.25f), 0.05f, 1.f); }
+void Engine::push (int d, float volts, float touch, float tune, int when) { if (d >= 0 && d < kDrums && waiting[d].size() < waiting[d].capacity()) waiting[d].push_back ({ when, volts, touch, tune }); }
 void Engine::silence() { for (auto& w : waiting) w.clear(); for (auto& d : drums) { d.count = 0; if (d.awake && d.ending == Drum::Stays) d.ending = Drum::Stops; } }
 
 void Engine::sequence (int n, const Clock& c)
@@ -118,7 +121,7 @@ void Engine::sequence (int n, const Clock& c)
             for (int r = 0; r < x.rolls; ++r)
             {
                 const auto when = std::llround ((t + long2 * r / x.rolls - c.beat) / per); if (when < 0 || when >= n) continue; if (r == 0) { dice = dice * 1664525 + 1013904223; } if (x.chance < 4 && (int) (dice >> 28 & 3) >= x.chance) continue;
-                const float top = 5.5f + 8.5f * now[AccentP], volts = x.hit == 1 ? 3.8f : x.hit == 2 ? 5.5f : top; strike (d, (int) when, r == 0 ? volts : volts * 0.85f, (float) x.tune);
+                const float top = 5.5f + 8.5f * now[AccentP], volts = x.hit == 1 ? voltsOf (kSoft) : x.hit == 2 ? 5.5f : top; strike (d, { (int) when, r == 0 ? volts : std::max (3.6f, volts * 0.85f), x.hit == 1 ? touchOf (kSoft) : 1.f, (float) x.tune });
             }
         }
     }
@@ -135,12 +138,12 @@ void Engine::wakeUp (Drum& d, int i)
 
 void Engine::ready (Drum& d, int i, int n)      // the knobs, once a chunk
 {
-    V to[kVars]; knobs (now, i, to); const double slow = 1 - std::exp (-n / (0.012 * sr)); if (d.fresh) { for (int q = 0; q < kVars; ++q) d.k[q] = to[q]; d.fresh = false; d.moved = true; }
+    V to[kVars]; knobs (now, i, to); const double slow = 1 - std::exp (-n / (0.012 * sr)); const bool first = d.fresh; if (d.fresh) { for (int q = 0; q < kVars; ++q) d.k[q] = to[q]; d.fresh = false; d.moved = true; }
     else for (int q = 0; q < kVars; ++q) { const V off = to[q] - d.k[q]; d.k[q] = d.k[q] + sel (lt (vabs (off), 1e-4), off, off * slow); }
     d.board->batch->refresh (d.k, worldNow, d.board->scales.get());
     // four machines, side by side
     const int m = (int) now[Machines]; const float pan = now[(size_t) at (i, Pan)], wide = now[Spread], loud = drum (i).gain * (now[(size_t) at (i, Mute)] > 0.5f ? 0.f : 1.f) / std::sqrt ((float) m); static constexpr float place[4][4] { { 0, 0, 0, 0 }, { -1, 1, 0, 0 }, { 0, -1, 1, 0 }, { -0.35f, 0.35f, -1, 1 } };
-    for (int l = 0; l < kLanes; ++l) { const float x = std::clamp (pan + wide * place[m - 1][l], -1.f, 1.f), a = (x + 1) * 0.785398f, on = l < m ? loud * 1.41421f : 0.f; d.left.set (l, std::cos (a) * on); d.right.set (l, std::sin (a) * on); d.late.set (l, m > 1 ? wide * 0.0035 * l * (0.6 + 0.4 * std::abs (bell2 ((std::uint64_t) (i * 4 + l)))) : 0.0); }
+    V left (0.0), right (0.0); for (int l = 0; l < kLanes; ++l) { const float x = std::clamp (pan + wide * place[m - 1][l], -1.f, 1.f), a = (x + 1) * 0.785398f, on = l < m ? loud * 1.41421f : 0.f; left.set (l, std::cos (a) * on); right.set (l, std::sin (a) * on); d.late.set (l, m > 1 ? wide * 0.0035 * l * (0.6 + 0.4 * std::abs (bell2 ((std::uint64_t) (i * 4 + l)))) : 0.0); } const double near2 = first ? 1.0 : slow; d.left = d.left + (left - d.left) * near2; d.right = d.right + (right - d.right) * near2;
 }
 
 static SPICE_INLINE V square (V& ph, V& last, V inc)      // 0 to 1, with its corners rounded so that they don't fold back
@@ -160,12 +163,12 @@ void Engine::run (const int* who, int count, int n)
         auto& q = x[c]; q.d = &drums[(size_t) who[c]]; q.b = q.d->board->batch.get(); q.metal = drum (who[c]).metal; ready (*q.d, who[c], n); for (auto& s : q.sig) s = 0.0; q.sig[sOne] = 1.0; q.sig[sSupply] = (double) now[Supply]; speed (q, who[c], (float) q.d->tune); std::fill_n (q.d->l, n * os, 0.f); std::fill_n (q.d->r, n * os, 0.f);
     }
     // hiss of 130 millivolts that ends at 7.2 kHz, as the original's amplifier for it does; and the dark version for the toms, below 273 Hz
-    const double a1 = 1 - std::exp (-6.283185307 * 7200 * base), hiss = 0.13 * std::sqrt (3.0) * std::sqrt ((2 - a1) / a1), g = std::tan (3.14159265 * 273 * base), k1 = 1 / 0.736, d1 = 1 / (1 + g * (g + k1)), d2 = g * d1, d3 = g * d2, dcs = 1 - std::exp (-6.283185307 * 5 * base);
+    const double a1 = 1 - std::exp (-6.283185307 * 7200 * base), hiss = 0.13 * std::sqrt (3.0) * std::sqrt ((2 - a1) / a1), g = std::tan (3.14159265 * 273 * base), k1 = 1 / 0.736, d1 = 1 / (1 + g * (g + k1)), d2 = g * d1, d3 = g * d2, dcs = 1 - std::exp (-6.283185307 * 5 * base), tck = 1 - std::exp (-base / 0.002);
     for (int i = 0; i < n; ++i)
     {
-        for (int c = 0; c < count; ++c)
+        bool struck = false; for (int c = 0; c < count; ++c)
         {
-            auto& q = x[c]; while (q.next < q.d->count && q.d->hits[(size_t) q.next].when <= i) { const auto& h = q.d->hits[(size_t) q.next++]; if (h.tune != q.d->tune) speed (q, who[c], h.tune); q.d->since = -q.d->late; q.d->volts = (double) h.volts; q.d->quiet = 0; if (q.d->ending == Drum::Sleeps) { q.d->ending = Drum::Stays; q.d->gate = 1; } }
+            auto& q = x[c]; while (q.next < q.d->count && q.d->hits[(size_t) q.next].when <= i) { const auto& h = q.d->hits[(size_t) q.next++]; if (h.tune != q.d->tune) speed (q, who[c], h.tune); struck = struck || who[c] == eye; const bool was = q.d->peak > 1e-3f; q.d->since = -q.d->late; q.d->volts = (double) h.volts; q.d->touchTo = (double) h.touch; if (! was) q.d->touch = q.d->touchTo; q.d->quiet = 0; if (q.d->ending == Drum::Sleeps) { q.d->ending = Drum::Stays; q.d->gate = 1; } }
         }
         for (int o = 0; o < os; ++o)
         {
@@ -178,7 +181,7 @@ void Engine::run (const int* who, int count, int n)
                 for (int c = 0; c < count; ++c)
                 {
                     auto& q = x[c]; auto& d = *q.d; const V down2 = lt (d.since, 0.0), on = lt (d.since, tk); q.sig[sKey] = sel (down2, d.volts, sel (on, 0.0, d.volts)); d.since = d.since + q.h; if (q.metal) for (int z = 0; z < 6; ++z) q.sig[sSq1 + z] = square (d.squares.ph[z], d.squares.last[z], q.inc[z]);
-                    if (who[c] == 8) { const auto& ch = drums[7]; q.sig[sChoke] = ch.awake && ch.board != nullptr && ch.board->send >= 0 ? ch.board->batch->voltage (ch.board->send) : V (0.0); }
+                    if (who[c] == 8) q.sig[sChoke] = choke[(ticks + i * os + o - kChunk * os) & (kPast - 1)];
                     for (int w = 0; w < kWires; ++w) q.sig[sWire1 + w] = d.wave[w];
                 }
                 for (int c = 0; c < count; ++c) x[c].b->step (x[c].sig);
@@ -192,12 +195,12 @@ void Engine::run (const int* who, int count, int n)
             }
             for (int c = 0; c < count; ++c)
             {
-                auto& q = x[c]; auto& d = *q.d; V y = q.b->out(); const V good = lt (vabs (y), 1e3); if (bits (good) != 15) { y = both (good, y); for (int l = 0; l < kLanes; ++l) if ((bits (good) >> l & 1) == 0) q.b->restart (l, *d.board->rest); ++seen.smoke; }      // the magic smoke got out: that machine gets a new board
-                d.dc = d.dc + (y - d.dc) * dcs; y = y - d.dc; const V mag = vabs (y); q.peak = std::max (q.peak, (float) std::max (std::max (mag[0], mag[1]), std::max (mag[2], mag[3]))); d.l[i * os + o] = (float) sum (y * d.left); d.r[i * os + o] = (float) sum (y * d.right);
+                auto& q = x[c]; auto& d = *q.d; V y = q.b->out(); if (who[c] == 7 && d.board->send >= 0) choke[(ticks + i * os + o) & (kPast - 1)] = q.b->voltage (d.board->send); const V good = lt (vabs (y), 1e3); if (bits (good) != 15) { y = both (good, y); for (int l = 0; l < kLanes; ++l) if ((bits (good) >> l & 1) == 0) q.b->restart (l, *d.board->rest); ++seen.smoke; }      // the magic smoke got out: that machine gets a new board
+                d.dc = d.dc + (y - d.dc) * dcs; y = y - d.dc; const V mag = vabs (y); q.peak = std::max (q.peak, (float) std::max (std::max (mag[0], mag[1]), std::max (mag[2], mag[3]))); d.touch += (d.touchTo - d.touch) * tck; d.l[i * os + o] = (float) (sum (y * d.left) * d.touch); d.r[i * os + o] = (float) (sum (y * d.right) * d.touch);
                 if (looking && who[c] == eye)
                 {
                     const int nodes = std::min (Seen::kNodes, d.board->circuit->slots); if ((o & 1) == 0) for (int z = 1; z < nodes; ++z) { const V v = q.b->voltage (z); low[z] = vmin (low[z], v); high[z] = vmax (high[z], v); }
-                    if (o == os - 1) { const int probe = seen.probe.load (std::memory_order_relaxed), to = seen.head.load (std::memory_order_relaxed); seen.trace[to] = probe > 0 && probe < nodes ? (float) q.b->voltage (probe)[0] : 0.f; seen.head.store ((to + 1) & (Seen::kScope - 1), std::memory_order_release); }
+                    if (o == os - 1) { const int probe = seen.probe.load (std::memory_order_relaxed), to = seen.head.load (std::memory_order_relaxed); seen.trace[to] = probe > 0 && probe < nodes ? (float) q.b->voltage (probe)[0] : 0.f; seen.phase[to] = struck ? 1.f : 0.f; seen.head.store ((to + 1) & (Seen::kScope - 1), std::memory_order_release); }
                 }
             }
         }
@@ -251,16 +254,16 @@ void Engine::chunk (float* L, float* R, int n, const Clock& c, bool play, const 
     swap(); worldNow = world (now);
     for (int q = 0; q < 6; ++q) for (int l = 0; l < kLanes; ++l) pitch[q].set (l, kSquares[q] * std::exp2 (now[Metal] / 12.0) * (1 + worldNow.tolerance * 0.045 * bell2 ((std::uint64_t) worldNow.serial * 64 + (std::uint64_t) (q * 4 + l))) * (1 - (worldNow.celsius - 27) * 0.0004) / sr);
     if (play && c.running) sequence (n, c);
-    for (int i = 0; i < kDrums; ++i) { auto& w = waiting[i]; size_t kept = 0; for (auto& h : w) { if (h.when < offset + n) strike (i, std::max (0, h.when - offset), h.volts, h.tune); else w[kept++] = h; } w.resize (kept); }
+    for (int i = 0; i < kDrums; ++i) { auto& w = waiting[i]; size_t kept = 0; for (auto& h : w) { if (h.when < offset + n) strike (i, { std::max (0, h.when - offset), h.volts, h.touch, h.tune }); else w[kept++] = h; } w.resize (kept); }
     // who is awake. A drum that is soldered to one that is, is too
-    unsigned up = 0; for (int i = 0; i < kDrums; ++i) { auto& d = drums[(size_t) i]; if (d.board == nullptr) { d.count = 0; continue; } if (d.awake && d.ending == Drum::Swaps) { for (int h = 0; h < d.count; ++h) if (waiting[i].size() < waiting[i].capacity()) waiting[i].push_back ({ offset + n, d.hits[(size_t) h].volts, d.hits[(size_t) h].tune }); d.count = 0; } if (d.count > 0) wakeUp (d, i); if (d.awake) up |= 1u << i; else d.slept += (float) n; }
-    unsigned left = 0xffff; jobCount = 0; const int length = n * os;
+    unsigned up = 0; for (int i = 0; i < kDrums; ++i) { auto& d = drums[(size_t) i]; if (d.board == nullptr) { d.count = 0; continue; } if (d.awake && d.ending == Drum::Swaps) { for (int h = 0; h < d.count; ++h) if (waiting[i].size() < waiting[i].capacity()) waiting[i].push_back ({ offset + n, d.hits[(size_t) h].volts, d.hits[(size_t) h].touch, d.hits[(size_t) h].tune }); d.count = 0; } if (d.count > 0) wakeUp (d, i); if (d.awake) up |= 1u << i; else d.slept += (float) n; }
+    if ((up >> 7 & 1) == 0) for (int q = 0; q < n * os; ++q) choke[(ticks + q) & (kPast - 1)] = 0.0; unsigned left = 0xffff; jobCount = 0; const int length = n * os;
     if (up != 0) for (int i = 0; i < kDrums; ++i) if (left >> i & 1)
     {
-        unsigned group = 1u << i, before = 0; while (group != before) { before = group; for (int q = 0; q < kDrums; ++q) if (group >> q & 1) group |= wires[q].load (std::memory_order_relaxed) & 0xffff; if (group >> 8 & 1 || group >> 7 & 1) if (up >> 7 & 1 && up >> 8 & 1) group |= 3u << 7; } left &= ~group; if ((group & up) == 0) continue;
-        auto& j = jobs[jobCount++]; j.count = 0; for (int q = 0; q < kDrums; ++q) if (group >> q & 1 && drums[(size_t) q].board != nullptr) { wakeUp (drums[(size_t) q], q); j.who[j.count++] = q; }
+        unsigned group = 1u << i, before = 0; while (group != before) { before = group; for (int q = 0; q < kDrums; ++q) if (group >> q & 1) group |= wires[q].load (std::memory_order_relaxed) & 0xffff; } left &= ~group; if ((group & up) == 0) continue;
+        auto& j = jobs[jobCount++]; j.count = j.weight = 0; for (int q = 0; q < kDrums; ++q) if (group >> q & 1 && drums[(size_t) q].board != nullptr) { wakeUp (drums[(size_t) q], q); j.who[j.count++] = q; j.weight += kWeight[q]; }
     }
-    std::sort (jobs, jobs + jobCount, [] (const Job& a, const Job& b) { return a.count > b.count; }); jobLength = n; together();
+    std::sort (jobs, jobs + jobCount, [] (const Job& a, const Job& b) { return a.weight > b.weight; }); jobLength = n; together(); ticks += n * os;
     float cl[kChunk * 32] {}, cr[kChunk * 32] {}, dl[kChunk * 32] {}, dr[kChunk * 32] {}, sl[kChunk * 32] {}, sr2[kChunk * 32] {}; const bool pedals = pedalNow > 0 && pedalBoard != nullptr; const float fadeOut = 1 / (0.004f * (float) sr); int voices = 0;
     for (int i = 0; i < kDrums; ++i)
     {

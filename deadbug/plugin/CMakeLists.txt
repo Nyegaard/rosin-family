@@ -32,7 +32,7 @@ set(DRAWING ../../drawing/Tidy.cpp ../../drawing/Schema.cpp)
 set(ENGINE ../../spice/Deck.cpp Source/Boards.cpp Source/Presets.cpp)
 set(FAST ../../spice/Board.cpp Source/Live.cpp Source/Engine.cpp)
 set(SOLID ../../solid/Shapes.cpp ../../solid/Render.cpp)
-set(WINDOW Source/Ui.cpp Source/Bench.cpp Source/Bench3.cpp Source/Drawing.cpp Source/Instruments.cpp Source/Curve.cpp ${DRAWING} ${SOLID})
+set(WINDOW Source/Ui.cpp Source/CircuitText.cpp Source/Bench.cpp Source/Bench3.cpp Source/Drawing.cpp Source/Instruments.cpp Source/Curve.cpp ${DRAWING} ${SOLID})
 
 # The solver works on four voices at once: with AVX2, which every PC since about 2014 has, or NEON, which is in every 64-bit ARM processor
 if(MSVC)

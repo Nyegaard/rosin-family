@@ -85,4 +85,12 @@ void Panel::resized()
     if (items.empty()) return; const int top = title.isEmpty() ? 6 : 23, rows = ((int) items.size() + cols - 1) / cols, cw = (getWidth() - 10) / cols, ch = (getHeight() - top - 3) / rows;
     for (size_t i = 0; i < items.size(); ++i) items[i]->setBounds (5 + (int) i % cols * cw + (cw - juce::jmin (cw - 2, 92)) / 2, top + (int) i / cols * ch, juce::jmin (cw - 2, 92), ch - 2);
 }
+
+juce::Rectangle<float> tube (juce::Graphics& g, juce::Rectangle<float> b, juce::Colour glow)      // a screen behind glass, with its grid
+{
+    g.setColour (juce::Colour (0xff11181a)); g.fillRoundedRectangle (b, 9.f); const auto s = b.reduced (5.f); g.setGradientFill (juce::ColourGradient (glow.withMultipliedSaturation (0.8f).withMultipliedBrightness (0.17f), s.getCentreX(), s.getCentreY(), glow.withMultipliedBrightness (0.06f), s.getX(), s.getY(), true)); g.fillRoundedRectangle (s, 7.f);
+    g.setColour (glow.withAlpha (0.13f)); for (int i = 1; i < 10; ++i) g.drawVerticalLine (juce::roundToInt (s.getX() + s.getWidth() * (float) i / 10), s.getY(), s.getBottom()); for (int i = 1; i < 6; ++i) g.drawHorizontalLine (juce::roundToInt (s.getY() + s.getHeight() * (float) i / 6), s.getX(), s.getRight()); g.setColour (glow.withAlpha (0.25f)); g.drawVerticalLine (juce::roundToInt (s.getCentreX()), s.getY(), s.getBottom()); g.drawHorizontalLine (juce::roundToInt (s.getCentreY()), s.getX(), s.getRight()); return s;
+}
+void glass (juce::Graphics& g, juce::Rectangle<float> s) { g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.07f), s.getX(), s.getY(), juce::Colours::transparentWhite, s.getX() + s.getWidth() * 0.45f, s.getBottom(), false)); g.fillRoundedRectangle (s, 7.f); }
+void beam (juce::Graphics& g, const juce::Path& p, juce::Colour c) { g.setColour (c.withAlpha (0.12f)); g.strokePath (p, juce::PathStrokeType (7.f)); g.setColour (c.withAlpha (0.3f)); g.strokePath (p, juce::PathStrokeType (3.4f)); g.setColour (c.brighter (0.5f)); g.strokePath (p, juce::PathStrokeType (1.4f)); }
 } // namespace dbui

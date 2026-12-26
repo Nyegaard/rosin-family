@@ -298,6 +298,62 @@ ch ..x...x...x...x...x...x...x...x.
 lt ......................x.x.......
 ht ....................x...........
 cb ....o...........................)" } },
+
+        { "Crossed Wires", "Somebody ran three wires from drum to drum. Hit the bass drum and a conga answers, hit the snare and the hat opens. Pull them out one by one to hear who does what",
+          { { Tempo, 116 }, { at (bd, Decay), 0.45 }, { at (bd, Level), 0.6 }, { at (lc, Decay), 0.6 }, { at (cb, Level), 0.45 }, { at (sd, Extra), 0.65 }, { Swing, 0.1 }, { Room, 0.16 } },
+          { R"(length 16
+bd X.....x.x..x....
+sd ....X.......X..o
+ch x.o.x.o.x.o.x.o.
+cb ..x.......x..x..
+cp ............x...)",
+            R"(length 32
+bd X..x......x..x..X..x......x.x...
+sd ....X.......X..o....X..o....X...
+ch xoxoxoxoxoxoxoxoxoxoxoxoxoxoxoxo
+lc ......................x.xx.x....
+cb ...x..x....x.......x..x....x.x..
+bd@11 +5
+bd@27 +3)" },
+          {}, "bd.bt lc.t 68k\nsd.w4 ch.env 100k\ncb.a5 bd.bt 100k\n" },
+
+        { "Sympathy", "The bass drum's bell is wired to a tom and a conga. They are never hit in pattern A: they only listen, and hum along",
+          { { Tempo, 88 }, { at (bd, Decay), 0.72 }, { at (bd, Tone), 0.3 }, { at (bd, Level), 0.5 }, { at (lt, Decay), 0.85 }, { at (mc, Decay), 0.85 }, { at (rs, Send), 0.7 }, { Room, 0.3 }, { RoomSize, 1.8 }, { Swing, 0.22 } },
+          { R"(length 32
+bd X.........x.....X.....x...x.....
+bd@11 +7
+bd@23 +3
+bd@27 +10
+rs ........X...............X.......
+ch x.x.x.xox.x.x.x.x.x.x.xox.x.xxx.
+ma ..o...o...o...o...o...o...o...o.)",
+            R"(length 32
+bd X.....x...x.....X.....x...x.....
+sd ........X...............X.....oo
+lt ....x.................x.........
+mc ............x.x...........x..x..
+ch x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.
+cy X...............................)" },
+          {}, "bd.bt lt.t 150k\nbd.bt mc.t 150k\n" },
+
+        { "Wrong Parts", "Built in a hurry, from the wrong drawer. A diode across the bass drum, lamps in the tom, a saw in the hand clap that takes its time. Look for the red dots",
+          { { Tempo, 126 }, { at (bd, Decay), 0.5 }, { at (sd, Extra), 0.6 }, { at (cp, Decay), 0.6 }, { Tolerance, 0.7 }, { Serial, 13 }, { Room, 0.12 } },
+          { R"(length 16
+bd X..x..X...x..x..
+sd ....X.......X...
+cp ....x.......x..o
+ch xxoxxxoxxxoxxxox
+lt ......x..x....x.
+cb ..x.....x..x....)",
+            R"(length 32
+bd X...X...X...X.x.X...X...X..x..x.
+sd ....X..o....X.......X..o....X.xx
+lt ..x..x..x.........x..x..x.......
+ht ..........x..x............x..x..
+ch x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.
+oh ......x.......x.......x.......x.
+cy X...............................)" },
+          { { "bd", "bend 1 D bt n 1N4148\nset C38 3\nset R161 0.12\n" }, { "sd", "set C59 0.45\nset R197 3\nset C51 2\n" }, { "lt", "swap D80 RED\nswap D81 RED\nset R222 0.3\n" }, { "cp", "set C144 2.2\nset C140 2\n" }, { "ch", "set C71 0.3\nset C15 2\nset C16 2\n" }, { "cb", "set C28 2.2\nset C29 2.2\n" } } },
     };
     return all;
 }
@@ -305,7 +361,7 @@ cb ....o...........................)" } },
 Values valuesOf (int i) { auto v = defaults(); for (const auto& [k, x] : kits()[(size_t) i].values) v[(size_t) k] = (float) x; v[Volume] = (float) levelOf (i); return v; }
 double levelOf (int i)
 {
-    static const double all[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0 };
     return i >= 0 && i < (int) (sizeof all / sizeof *all) ? all[i] : 0;
 }
 } // namespace kb

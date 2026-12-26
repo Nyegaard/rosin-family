@@ -22,7 +22,9 @@ public:
 
     kb::Engine* engine() const { return own.get(); }     // null on an Intel or AMD processor without AVX2: then there is only a window that says so
     float raw (int p) const { return value (p); }
-    void put (int p, float v);                           // a setting, as if by hand
+    void put (int p, float v) { put (std::vector<std::pair<int, float>> { { p, v } }); }      // a setting, as if by hand
+    void put (const std::vector<std::pair<int, float>>&);      // several, and one step back for all of them
+    void changed() { updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }      // steps were drawn: the song has something new to save
     juce::RangedAudioParameter* param (int p) const { return dynamic_cast<juce::RangedAudioParameter*> (getParameters()[p]); }
     kb::Values values() const { kb::Values v; for (int i = 0; i < kb::kParams; ++i) v[(size_t) i] = value (i); return v; }
     juce::String about() const;
@@ -83,6 +85,7 @@ private:
     // A kit arrives one setting at a time. Until it is all there, the audio goes on with what it had, so nobody hears the mixture
     struct Arriving { KickbackProcessor& p; Arriving (KickbackProcessor& q) : p (q) { if (p.arriving.fetch_add (1) == 0) p.edition.fetch_add (1); } ~Arriving() { if (p.arriving.fetch_sub (1) == 1) p.edition.fetch_add (1); } };
     std::atomic<int> arriving { 0 }; std::atomic<unsigned> edition { 0 }; kb::Values kept {};
+    static BusesProperties outputs();
     bool build (int drum, bool rendering = false);                                     // a new board from its text, the edits, the wires and the knobs
     void buildPedal(); void hold (std::string& what, const std::string& text) { const juce::ScopedLock lock (making); what = text; ++wanted; }
     void setWires (std::vector<kb::Wire>); void told() { updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }

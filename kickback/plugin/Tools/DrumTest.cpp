@@ -52,8 +52,27 @@ static void kitTest (int i, const std::string& folder, bool each)
     std::printf ("%2d %-20s smoke %d%s\n", i, k.name, r.e.seen.smoke.load(), line.c_str()); bad = bad || ! good || r.e.seen.smoke > 0; if (! folder.empty()) wav (folder + "/kit" + std::to_string (i) + ".wav", all[0], all[1], 48000);
 }
 
+// how loud each drum is for a string of voltages
+static void sweep()
+{
+    Rig r; r.start(); const float volts[] { 1.f, 1.5f, 2.f, 2.5f, 3.f, 3.6f, 4.5f, 5.5f, 8.f, 11.f, 14.f }; std::printf ("%-12s", "volts"); for (float v : volts) std::printf ("%7.1f", v); std::printf ("\n");
+    for (int d = 0; d < kDrums; ++d) { std::printf ("%-12s", drum (d).name); for (float v : volts) { std::vector<float> L, R; r.play (0.05, L, R); L.clear(); r.e.push (d, v, 1, 0, 0); r.play (0.3, L, R); double e = 0; for (float x : L) e += x * x; std::printf ("%7.1f", 10 * std::log10 (e / (double) L.size() + 1e-12)); r.e.silence(); r.play (0.3, L, R); } std::printf ("\n"); }
+}
+// what a wire between two drums changes: "join bd.bt:sd.w5:47k"
+static void join (std::string text)
+{
+    for (auto& ch : text) if (ch == ':') ch = ' '; const auto w = readWires (text); if (w.empty()) { std::printf ("%s?\n", text.c_str()); return; } std::printf ("%-24s", text.c_str());
+    for (int d : { w[0].a, w[0].b }) for (float volts : { 5.5f, 12.f })
+    {
+        std::vector<float> got[2]; for (int with = 0; with < 2; ++with) { Rig r; r.v[(size_t) at (w[0].a, Level)] = r.v[(size_t) at (w[0].b, Level)] = 0.7f; if (with) { r.wires = w; r.e.wires[w[0].a] = 1u << w[0].b; r.e.wires[w[0].b] = 1u << w[0].a; } if (! r.start()) return; std::vector<float> L, R; r.play (0.1, L, R); L.clear(); R.clear(); r.e.push (d, volts, 1, 0, 0); r.play (0.6, L, R); got[with] = L; if (r.e.seen.smoke > 0) std::printf (" SMOKE"); }
+        double a = 0, b = 0, c = 0; for (size_t i = 0; i < got[0].size(); ++i) { a += got[0][i] * got[0][i]; b += got[1][i] * got[1][i]; c += std::pow (got[1][i] - got[0][i], 2.0); } float peak = 0; for (float x : got[1]) peak = std::max (peak, std::abs (x)); std::printf ("  %s %4.1f V: change %6.1f dB, level %+5.1f, peak %.2f", drum (d).id, volts, 10 * std::log10 (c / a + 1e-12), 10 * std::log10 (b / a), peak);
+    }
+    std::printf ("\n");
+}
 int main (int argc, char** argv)
 {
+    if (argc > 2 && ! std::strcmp (argv[1], "join")) { spice::noTinyNumbers(); for (int i = 2; i < argc; ++i) join (argv[i]); return 0; }
+    if (argc > 1 && ! std::strcmp (argv[1], "sweep")) { spice::noTinyNumbers(); sweep(); return 0; }
     if (argc > 1 && ! std::strcmp (argv[1], "kits")) { spice::noTinyNumbers(); std::string folder; std::vector<int> who; bool level = false; for (int i = 2; i < argc; ++i) if (! std::strcmp (argv[i], "wav")) folder = argv[++i]; else if (! std::strcmp (argv[i], "level")) level = true; else who.push_back (std::atoi (argv[i])); if (who.empty()) for (int i = 0; i < (int) kits().size(); ++i) who.push_back (i); for (int i : who) kitTest (i, folder, level); return bad; }
     if (argc > 2 && ! std::strcmp (argv[1], "nodes")) { spice::noTinyNumbers(); for (int d = 0; d < kDrums; ++d) if (! std::strcmp (argv[2], drum (d).id)) nodes (d, argc > 3 ? (float) std::atof (argv[3]) : 0.66f); return 0; }
     spice::noTinyNumbers(); std::string folder; std::vector<int> who; float volts = 0.66f, decay = -1, tone = -1, extra = -1;

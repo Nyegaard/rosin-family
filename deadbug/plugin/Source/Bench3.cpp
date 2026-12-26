@@ -169,7 +169,7 @@ void Bench3::dangle (Frame& f, int slot, V3 c, V3 x)
 }
 void Bench3::place (Frame& f, const Bench::Item& it)
 {
-    const auto& p0 = bench.base.parts[(size_t) it.part]; const int in = bench.live != nullptr ? bench.live->deck.part (p0.name) : -1; const auto& d = in >= 0 ? bench.live->deck : bench.base; const auto& p = in >= 0 ? d.parts[(size_t) in] : p0; const float k = kMm, hot = bench.overPart == it.part && ! it.cut ? 1.f : 0.f;
+    const auto& p0 = bench.base.parts[(size_t) it.part]; const int in = bench.inLive (it.part); const auto& d = in >= 0 ? bench.live->deck : bench.base; const auto& p = in >= 0 ? d.parts[(size_t) in] : p0; const float k = kMm, hot = bench.overPart == it.part && ! it.cut ? 1.f : 0.f;
     const V3 c = at ({ it.x * U, it.y * U }, kAir), x = of (Bench::turnedBy ({ 1, 0 }, it.turn)); const double v = bench.valueOf (p); const auto text = [&] { const double ten = std::pow (10.0, std::floor (std::log10 (std::max (1e-15, std::abs (v)))) - 1); return juce::String (write (std::round (v / ten) * ten)); };
     // a part's own x along x, its z up; its y is what is left
     const auto put = [&] (Kind kind, V3 where, V3 along, V3 up = Y) -> Frame::Thing& { Frame::Thing t; t.kind = kind; t.at = where; t.x = along * k; t.z = up * k; t.y = across (up, along) * k; t.hot = hot; t.clear = it.cut ? 0.22f : 1.f; f.things.push_back (t); return f.things.back(); };
@@ -194,7 +194,7 @@ void Bench3::place (Frame& f, const Bench::Item& it)
         case 'Q': case 'J': case 'M':
         {
             const auto name = juce::String (p.model); const float base = 0.35f; if (p.model == "2N3055") { put (kPowerCan, c + Y * base, across (Y, x)); print ("3055", c + Y * (base + 2.87f * k), 0.85f, kDarkInk); break; } if (isCan (p.model)) { put (kCan, c + Y * base, x); print (name.substring (0, 6), c + Y * (base + size::canTall * k + 0.02f), 0.72f, kDarkInk); break; }
-            put (kTransistor, c + Y * base, across (-x, Y)); const auto shown = name.replace ("2N", "").substring (0, 6); print (shown, c + Y * (base + size::transistorTall * k + 0.02f) + x * 0.25f, 0.86f, kWhite); if (! it.cut) f.prints.push_back ({ c + Y * (base + 0.62f * size::transistorTall * k) - x * (1.36f * k), across (Y, -x) * 3.2f, Y * 0.8f, -x, kWhite, cell (shown), kSheet, 1 }); break;
+            put (kTransistor, c + Y * base, across (-x, Y)); const auto shown = name.replace ("2N", "").replace ("2S", "").substring (0, 6); print (shown, c + Y * (base + size::transistorTall * k + 0.02f) + x * 0.25f, 0.86f, kWhite); if (! it.cut) f.prints.push_back ({ c + Y * (base + 0.62f * size::transistorTall * k) - x * (1.36f * k), across (Y, -x) * 3.2f, Y * 0.8f, -x, kWhite, cell (shown), kSheet, 1 }); break;
         }
         case 'T':
         {

@@ -2,7 +2,7 @@
 // Where the parts of a circuit go on the bench: tries a great many places and keeps what makes the wires short and nothing overlap.
 // PlaceParts <seconds each> <deck.cir>...  writes what belongs in places.txt
 #include "../../../spice/Deck.h"
-#include "../Source/Sheet.h"
+#include "../Source/Copper.h"
 #include <chrono>
 #include <cmath>
 #include <cstdio>

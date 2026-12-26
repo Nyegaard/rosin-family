@@ -61,7 +61,7 @@ R176 b4 0 100k
 Q44 vcc b4 e4 2SC945
 R173 e4 vee 6.8k
 C48 e4 0 220p
-C50 e4 o1 1u
-R174 o1 0 100k
-.out o1 0 0.2
+C50 e4 out 1u
+R174 out 0 100k
+.out out 0 0.2
 .end

@@ -67,8 +67,9 @@ public:
     // ---- audio thread
     struct Outs { float* L = nullptr; float* R = nullptr; };
     void render (float* L, float* R, int n, const Values&, Clock, bool sequence, const Outs* outs = nullptr);      // outs: drums with an output of their own
-    void hit (int drum, float velocity, float tune, int when);      // when: samples into the next block
+    void hit (int drum, float velocity, float tune, int when);      // when: samples into the next block. A key hit at 100 of 127 is a little more than a plain step
     void silence();
+    void skip (int drum, long long step) { skipped[(size_t) drum] = step; }      // that step of the pattern has just been played by hand
     bool sounding() const;
     std::atomic<bool> alone { false }, record { false };             // alone: everything on one thread, for the tests and for exports
 
@@ -94,7 +95,7 @@ private:
     void pedal (float* l, float* r, int steps);
     void wakeUp (Drum&, int drum);
 
-    double sr = 48000; int os = 2; Values now {}; spice::World worldNow; db::Space space; float level = -1; std::vector<Hit> waiting[kDrums]; std::uint32_t dice = 0x2345671; bool fine = false;
+    double sr = 48000; int os = 2; Values now {}; spice::World worldNow; db::Space space; float level = -1; std::vector<Hit> waiting[kDrums]; std::uint32_t dice = 0x2345671; std::array<long long, kDrums> skipped {}; bool fine = false;
     std::array<Drum, kDrums> drums; std::array<std::shared_ptr<const spice::Circuit>, kDrums> shown; std::array<Board*, kDrums> latest {};
     std::unique_ptr<Board> pedalBoard; std::atomic<Board*> nextPedal { nullptr }; int pedalNow = 0; float pedalIn = 0; double pedalPhase = 0; std::array<std::atomic<Board*>, 48> done {};
     std::vector<float> fir; Down clean, dirty; std::array<Down, kDrums> own; spice::V low[Seen::kNodes], high[Seen::kNodes]; int lookAt = 0; float hertz[6] {}; spice::V pitch[6];

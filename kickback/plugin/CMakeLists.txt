@@ -23,7 +23,7 @@ FetchContent_MakeAvailable(JUCE)
 set(DEADBUG ${CMAKE_CURRENT_SOURCE_DIR}/../../deadbug/plugin/Source)
 # The plain files also run on a computer without AVX2, which gets as far as a window that says what is missing. They come first, so that
 # whatever they share with the fast ones (a string, a list) is taken from here
-set(ENGINE ../../spice/Deck.cpp Source/Kit.cpp)
+set(ENGINE ../../spice/Deck.cpp Source/Kit.cpp Source/Kits.cpp)
 set(FAST ../../spice/Board.cpp Source/Engine.cpp)
 if(MSVC)
     set_source_files_properties(${FAST} PROPERTIES COMPILE_OPTIONS "/O2;/arch:AVX2;/fp:precise;/fp:contract")
@@ -52,3 +52,6 @@ set_target_properties(KickbackDecks PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_executable(DrumTest Tools/DrumTest.cpp ${ENGINE})
 target_link_libraries(DrumTest PRIVATE KickbackDecks)
 rosin_fast(DrumTest)
+
+# Where the parts go on the bench (decks/places.txt is what it wrote)
+add_executable(PlaceParts Tools/PlaceParts.cpp ../../spice/Deck.cpp)

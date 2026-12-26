@@ -34,6 +34,14 @@ public:
     db::Values values() const { db::Values v; for (int i = 0; i < db::kParams; ++i) v[(size_t) i] = value (i); return v; }
     int board() const { return juce::jlimit (0, (int) db::kBoards - 1, juce::roundToInt (raw (db::BoardP))); }
 
+    // ---- what the bench asks for (see Rig.h)
+    void knobs (spice::V* k) const { db::Engine::knobs (values(), k); }
+    juce::RangedAudioParameter* knob (int var) const { static constexpr int p[] { db::Res, db::Drive, db::Shape, db::Cutoff, db::Amount, db::Tone }; static_assert (spice::vRes == 0 && spice::vDrive == 1 && spice::vShape == 2 && spice::vCut == 3 && spice::vAmount == 4 && spice::vTone == 5); return param (p[(size_t) var]); }
+    float bend (int wire) const { return raw (db::Bend1 + wire); }                      // how strongly the wires that were soldered in are connected
+    void setBend (int wire, float x) { put (db::Bend1 + wire, x); }
+    bool isOwn() const { return board() == db::kOwn; }                                 // the text on the bench is the user's
+    std::string plan() const { return isOwn() ? std::string() : std::string (db::aboutBoard (board()).file); }      // where its parts go, in places.txt
+
     // ---- the bench: what was done to each board by hand, and the text of your own (message thread)
     const std::string& solder() const { return edits[(size_t) board()]; }
     bool rework (const std::string& newEdits, const juce::String& undoWord = {});      // false: it won't run like that, and nothing has changed. See trouble

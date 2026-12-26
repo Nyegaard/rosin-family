@@ -11,7 +11,7 @@ namespace dbui
 class Bench3 : public juce::Component, public Synced, private juce::OpenGLRenderer
 {
 public:
-    Bench3 (DeadbugProcessor&, Bench&);
+    Bench3 (Rig&, Bench&);
     ~Bench3() override;
     void sync() override;
     void paint (juce::Graphics&) override;
@@ -50,7 +50,10 @@ private:
     std::pair<solid::V3, solid::V3> ray (juce::Point<float>) const; juce::Point<float> onScreen (solid::V3) const; juce::Point<float> onPlane (juce::Point<float>, float height) const;
     Hit under (juce::Point<float>) const; void pass (const juce::MouseEvent&, juce::Point<float> flat, void (Bench::*) (const juce::MouseEvent&));
 
-    DeadbugProcessor& proc; Bench& bench; juce::OpenGLContext gl; solid::Renderer renderer; std::unique_ptr<juce::VBlankAttachment> tick;
+    solid::V3 at (juce::Point<float> flat, float high) const; juce::Point<float> flatOf (solid::V3) const;      // from the flat bench to this one, and back
+    float midX = 424, midY = 210, wide = (848 - 14) / 15.f, deep = (420 - 14) / 15.f;      // of the sheet: in its own pixels, and half its size in steps
+
+    Rig& proc; Bench& bench; juce::OpenGLContext gl; solid::Renderer renderer; std::unique_ptr<juce::VBlankAttachment> tick;
     solid::Frame next, ready, drawn; std::mutex handover; bool fresh = false, haveDrawn = false; int drawnWide = 0, drawnHigh = 0; std::atomic<bool> drawing { false }; mutable std::mutex wordsLock; juce::String problem;
     std::vector<Box> boxes; std::shared_ptr<const std::vector<solid::Strand>> strands; std::shared_ptr<const solid::Picture> board, labels; int seen = -1, ids = 0, strandsId = 0; std::map<juce::String, int> cells; bool cellsNew = false;
     Eye now, goal; bool dirty = true, first = true, used = false; double last = 0, clock = 0, waiting = 0; float warm = 0, heater = 0;

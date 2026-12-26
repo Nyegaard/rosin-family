@@ -77,7 +77,7 @@ void DeadbugEditor::names()
     const auto c = proc.circuit(); if (c == nullptr) return; const auto& d = c->deck; const bool real2 = proc.board() > kOwn; bool any = false; static const std::pair<int, const char*> own[] { { spice::vDrive, kDriveTip }, { spice::vCut, kCutTip }, { spice::vRes, kResTip }, { spice::vShape, "Does nothing on this board" } };
     for (size_t i = 0; i < 4; ++i)      // the real ones by the names they have on the instrument, and a word about what your host calls them
     {
-        const auto& k = d.knob[(size_t) own[i].first]; const auto name = knobName (d, own[i].first); auto tip = k.tip.empty() ? juce::String (own[i].second) : juce::String::fromUTF8 (k.tip.c_str()); if (k.ours) tip << (real2 ? juce::String (". Ours: the " + juce::String (aboutBoard (proc.board()).after) + " has no such knob") : juce::String (". The original has no such knob")); if (i < 3 && ! k.name.empty()) tip << ". Your host calls it " << proc.param (paramOf (own[i].first))->getName (40);
+        const auto& k = d.knob[(size_t) own[i].first]; const auto name = knobName (d, own[i].first); auto tip = k.tip.empty() ? juce::String (own[i].second) : juce::String::fromUTF8 (k.tip.c_str()); if (k.ours) tip << (real2 ? juce::String (". Ours: the " + juce::String (aboutBoard (proc.board()).after) + " has no such knob") : juce::String (". The original has no such knob")); if (i < 3 && ! k.name.empty()) tip << ". Your host calls it " << proc.knob (own[i].first)->getName (40);
         filter[i]->rename (name, tip, k.ours, own[i].first == spice::vCut && ! inHertz (d, spice::vCut)); any = any || k.ours;
     }
     if (const auto t = juce::String (any ? "not on the original" : ""); filterPanel->dotMeans != t) { filterPanel->dotMeans = t; filterPanel->repaint(); }

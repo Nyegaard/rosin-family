@@ -22,7 +22,7 @@ static P spun (P p, int shape) { if ((shape & 4) != 0) p.x = -p.x; for (int i = 
 static float toLine (P p, P a, P b) { const P d = b - a; const float l = d.x * d.x + d.y * d.y, t = l > 0 ? juce::jlimit (0.f, 1.f, ((p.x - a.x) * d.x + (p.y - a.y) * d.y) / l) : 0.f; return p.getDistanceFrom (a + d * t); }
 static juce::String pretty (const std::string& s) { return juce::String (s).replace ("meg", "M").replace ("u", juce::String::fromUTF8 ("\xc2\xb5")); }
 
-Drawing::Drawing (DeadbugProcessor& p, Bench& b) : proc (p), bench (b)
+Drawing::Drawing (Rig& p, Bench& b) : proc (p), bench (b)
 {
     setOpaque (true); setWantsKeyboardFocus (true);
     slots = { { "R", "10k", "Resistor: holds the current back" }, { "C", "10n", "Capacitor: lets change through, and stops what stands still" }, { "L", "100m", "Coil: the other way round, it stops change" }, { "D", "1N4148", "Diode: one way only" }, { "D", "RED", "LED: a diode that lights up" }, { "NPN", "2N3904", "Transistor, NPN: a little current into the base lets a lot through" }, { "PNP", "2N3906", "Transistor, PNP: the same, upside down" }, { "NJF", "J201", "Field-effect transistor: open until the gate goes below the source" }, { "PJF", "2N5460", "Field-effect transistor, upside down" }, { "NMOS", "2N7000", "MOSFET: closed until the gate goes well above the source" }, { "PMOS", "BS250", "MOSFET, upside down" }, { "TRIODE", "12AX7", "Radio valve. It wants a high voltage" }, { "OPAMP", "TL072", "Op-amp: makes its two inputs agree, if you give it a way to" }, { "OTA", "LM13700", "Amplifier with a throttle: the current into its control leg says how strongly it pushes" }, { "NORTON", "LM3900", "Amplifier that compares currents instead of voltages" }, { "E", "10", "Amplifier: multiplies a voltage" }, { "I", "1m", "Current source: the same current whatever happens" }, { "V", "9", "Battery" }, { kDown, "", "Ground: drop it on a wire or a pin" }, { kUp, "", "The supply: drop it on a wire or a pin" }, { kProbe, "", "The scope's probe: drop it on a wire or a pin" }, { kEar, "", "Listen here: drop it on a wire or a pin" } };
@@ -100,7 +100,7 @@ void Drawing::fit()
 void Drawing::zoomBy (float by, P about) { const P c = cell (about); zoom = juce::jlimit (0.15f, 4.f, zoom * by); origin = about - c * unit(); stale = true; repaint(); }
 void Drawing::tidyUp()
 {
-    auto t = text(); auto deck = t.deck; if (proc.board() == kOwn) schema::placesFromComments (deck); else deck.clear(); proc.place (schema::noPlaces (t.edits), true, deck); plan = {}; d = {}; boardSeen = -1; sync();
+    auto t = text(); auto deck = t.deck; if (proc.isOwn()) schema::placesFromComments (deck); else deck.clear(); proc.place (schema::noPlaces (t.edits), true, deck); plan = {}; d = {}; boardSeen = -1; sync();
 }
 
 // ------------------------------------------------------------------ values and words
@@ -156,7 +156,7 @@ bool Drawing::change (schema::Text t, std::vector<schema::Place> extra)
 void Drawing::remember() { proc.place (schema::withPlaces (proc.solder(), placed()), true); editsSeen = proc.solder(); stale = true; }
 void Drawing::ownFirst (std::function<void()> go)      // a change to a built-in board becomes your own board: never over one you made, unasked
 {
-    if (proc.board() == kOwn || ! proc.ownChanged()) { go(); return; } juce::PopupMenu m; m.addSectionHeader ("This would take the place of the board of your own"); m.addItem ("Do it. Undo brings the old one back", std::move (go)); m.addItem ("Never mind", [] {}); show (m);
+    if (proc.isOwn() || ! proc.ownChanged()) { go(); return; } juce::PopupMenu m; m.addSectionHeader ("This would take the place of the board of your own"); m.addItem ("Do it. Undo brings the old one back", std::move (go)); m.addItem ("Never mind", [] {}); show (m);
 }
 bool Drawing::connect (const std::string& a, const std::string& b) { auto t = text(); std::string why; if (! schema::join (t, a, b, why)) { say (why); return false; } return change (t); }
 bool Drawing::plugIn (int item, int pin, const std::string& node)
@@ -316,7 +316,7 @@ void Drawing::emptyMenu (P p)
 void Drawing::ask (R where, const juce::String& start, std::function<bool (const std::string&)> done)
 {
     typing = std::make_unique<juce::TextEditor>(); auto& t = *typing; t.setFont (mono (15.f)); t.setColour (juce::TextEditor::backgroundColourId, ink::panel); t.setColour (juce::TextEditor::textColourId, ink::text); t.setColour (juce::TextEditor::focusedOutlineColourId, ink::accent); t.setColour (juce::CaretComponent::caretColourId, ink::accent); t.setText (start, false); t.selectAll(); addAndMakeVisible (t); const float w = juce::jlimit (90.f, 420.f, (float) start.length() * 9 + 30); t.setBounds (R (w, 24).withCentre (where.getCentre()).constrainedWithin (getLocalBounds().toFloat()).toNearestInt()); if (isShowing()) t.grabKeyboardFocus();
-    const auto close = [this] { juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<Drawing> (this)] { if (safe != nullptr) safe->typing.reset(); }); }; t.onEscapeKey = close; t.onFocusLost = close; t.onReturnKey = [this, done, close] { const auto v = typing->getText().toStdString(); typing->onFocusLost = nullptr; if (proc.board() != kOwn && proc.ownChanged()) { close(); ownFirst ([done, v] { done (v); }); } else if (done (v)) close(); };
+    const auto close = [this] { juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<Drawing> (this)] { if (safe != nullptr) safe->typing.reset(); }); }; t.onEscapeKey = close; t.onFocusLost = close; t.onReturnKey = [this, done, close] { const auto v = typing->getText().toStdString(); typing->onFocusLost = nullptr; if (! proc.isOwn() && proc.ownChanged()) { close(); ownFirst ([done, v] { done (v); }); } else if (done (v)) close(); };
 }
 
 // ------------------------------------------------------------------ symbols

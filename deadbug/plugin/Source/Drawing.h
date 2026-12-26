@@ -12,7 +12,7 @@ class Drawing : public juce::Component, public Synced
 {
 public:
     using P = juce::Point<float>;
-    Drawing (DeadbugProcessor&, Bench&);
+    Drawing (Rig&, Bench&);
     ~Drawing() override;
     void sync() override;
     void paint (juce::Graphics&) override; void resized() override;
@@ -58,7 +58,7 @@ private:
     void ask (juce::Rectangle<float>, const juce::String& start, std::function<bool (const std::string&)>);
     void press (const juce::MouseEvent&);
 
-    DeadbugProcessor& proc; Bench& bench; schema::Plan plan; tidy::Drawing d; std::shared_ptr<const spice::Circuit> live;
+    Rig& proc; Bench& bench; schema::Plan plan; tidy::Drawing d; std::shared_ptr<const spice::Circuit> live;
     unsigned seen = 0xffffffff, plans = 0; int boardSeen = -1; std::string deckSeen, editsSeen; bool mine = false;
     float zoom = 1; P origin; juce::Image picture; bool stale = true; float pictureScale = 0; std::vector<juce::String> values;
     std::vector<float> mean, swing; std::vector<std::vector<float>> hops;                         // hops: where each level wire steps over another

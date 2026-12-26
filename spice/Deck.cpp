@@ -349,7 +349,7 @@ Deck read (const std::string& text)
                     else if ((k == ".options" || k == ".option") && w.size() > 1 && w[1].rfind ("vntol=", 0) == 0)
                     {
                         double x; if (! number (w[1].substr (6), x) || x <= 0) throw std::string ("vntol needs a voltage"); d.vntol = std::clamp (x, 1e-9, 0.1);
-                        if (w.size() > 2 && w[2].rfind ("predict=", 0) == 0 && number (w[2].substr (8), x)) d.predict = std::clamp (x, 0.0, 1.0);
+                        for (size_t q = 2; q < w.size(); ++q) if (w[q].rfind ("predict=", 0) == 0 && number (w[q].substr (8), x)) d.predict = std::clamp (x, 0.0, 1.0);
                     }
                     else if (k != ".model" && k != ".param") d.notes.push_back ({ l.no, k + " is left out: this one only ever plays in time" });
                 }

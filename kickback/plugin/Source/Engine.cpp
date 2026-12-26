@@ -68,7 +68,7 @@ static double bell2 (std::uint64_t seed)      // a number from the bell curve, a
 
 void Engine::prepare (double rate, const Values& v)
 {
-    sr = rate; os = over (v); fine = v[Quality] > 0.5f; now = v; space.prepare (rate); level = -1; pedalIn = 0; wetL.assign (kChunk, 0.f); wetR.assign (kChunk, 0.f);
+    sr = rate; os = over (v); fine = v[Quality] > 0.5f; now = v; space.prepare (rate); level = -1; skipped.fill (-1000000000); pedalIn = 0; wetL.assign (kChunk, 0.f); wetR.assign (kChunk, 0.f);
     for (int i = 0; i < kDrums; ++i)
     {
         auto& d = drums[(size_t) i]; d.awake = false; d.count = 0; d.since = 1.0; d.dc = 0.0; d.fresh = d.moved = true; d.dull = d.dark1 = d.dark2 = 0.0; for (auto& w : d.wave) w = 0.0; waiting[i].clear();
@@ -103,7 +103,7 @@ void Engine::swap()
 
 // ------------------------------------------------------------------ who hits what, and when
 void Engine::strike (int d, int when, float volts, float tune) { auto& x = drums[(size_t) d]; if (x.count == kMost) return; int i = x.count++; while (i > 0 && x.hits[(size_t) i - 1].when > when) { x.hits[(size_t) i] = x.hits[(size_t) i - 1]; --i; } x.hits[(size_t) i] = { when, volts, tune }; seen.hits[d].fetch_add (1, std::memory_order_relaxed); }
-void Engine::hit (int d, float velocity, float tune, int when) { if (d >= 0 && d < kDrums && waiting[d].size() < waiting[d].capacity()) waiting[d].push_back ({ when, 3.6f + 10.4f * std::clamp (velocity, 0.f, 1.f), tune }); }
+void Engine::hit (int d, float velocity, float tune, int when) { if (d >= 0 && d < kDrums && waiting[d].size() < waiting[d].capacity()) waiting[d].push_back ({ when, 3.6f + 10.4f * std::pow (std::clamp (velocity, 0.f, 1.f), 4.f), tune }); }
 void Engine::silence() { for (auto& w : waiting) w.clear(); for (auto& d : drums) { d.count = 0; if (d.awake && d.ending == Drum::Stays) d.ending = Drum::Stops; } }
 
 void Engine::sequence (int n, const Clock& c)
@@ -114,7 +114,7 @@ void Engine::sequence (int n, const Clock& c)
         const double t = (double) k * 0.25 + (k & 1 ? swing : 0), long2 = 0.25 + (k & 1 ? -swing : swing); const int s = (int) (((k % length) + length) % length); { const auto when = std::llround ((t - c.beat) / per); if (when >= 0 && when < n) { seen.step = s; seen.beat = (float) t; } }
         for (int d = 0; d < kDrums; ++d)
         {
-            const auto x = patterns.get (p, d, s); if (x.hit == 0) continue;
+            const auto x = patterns.get (p, d, s); if (x.hit == 0 || skipped[(size_t) d] == k) continue;
             for (int r = 0; r < x.rolls; ++r)
             {
                 const auto when = std::llround ((t + long2 * r / x.rolls - c.beat) / per); if (when < 0 || when >= n) continue; if (r == 0) { dice = dice * 1664525 + 1013904223; } if (x.chance < 4 && (int) (dice >> 28 & 3) >= x.chance) continue;

@@ -49,7 +49,7 @@ void Look::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool over
 }
 
 static void styleLabel (juce::Label& l, const juce::String& text) { l.setText (text, juce::dontSendNotification); l.setJustificationType (juce::Justification::centred); l.setFont (font (12.f)); l.setMinimumHorizontalScale (0.85f); l.setInterceptsMouseClicks (false, false); l.setBorderSize ({}); }
-Knob::Knob (DeadbugProcessor& p, int index, const juce::String& text, const juce::String& tip) : param (index)
+Knob::Knob (Rig& p, int index, const juce::String& text, const juce::String& tip) : param (index)
 {
     const auto id = p.param (index)->getParameterID(); slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag); slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 15); slider.setTooltip (tip); slider.setScrollWheelEnabled (true); styleLabel (label, text); addAndMakeVisible (slider); addAndMakeVisible (label);
     slider.hostParam = p.param (index); att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, id, slider); if (auto* r = p.param (index)) slider.setDoubleClickReturnValue (true, r->convertFrom0to1 (r->getDefaultValue()));
@@ -63,12 +63,12 @@ void Knob::rename (const juce::String& t, const juce::String& tip, bool isOurs, 
 }
 static void dot (juce::Graphics& g, float x, float y) { g.setColour (col::red); g.fillEllipse (juce::Rectangle<float> (5.f, 5.f).withCentre ({ x, y })); }
 void Knob::paint (juce::Graphics& g) { if (ours) dot (g, juce::jmax (4.f, 4.f + (float) getWidth() * 0.5f - juce::GlyphArrangement::getStringWidth (label.getFont(), label.getText()) * 0.5f - 6.f), 7.5f); }
-Choice::Choice (DeadbugProcessor& p, int index, const juce::String& text, const juce::String& tip)
+Choice::Choice (Rig& p, int index, const juce::String& text, const juce::String& tip)
 {
     if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (p.param (index))) box.addItemList (c->choices, 1); box.setTooltip (tip); styleLabel (label, text); addAndMakeVisible (box); addAndMakeVisible (label); box.hostParam = p.param (index); att = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, p.param (index)->getParameterID(), box);
 }
 void Choice::resized() { label.setBounds (0, 0, getWidth(), 14); box.setBounds (1, (getHeight() - 22) / 2 + 2, getWidth() - 2, 22); }
-Toggle::Toggle (DeadbugProcessor& p, int index, const juce::String& text, const juce::String& tip)
+Toggle::Toggle (Rig& p, int index, const juce::String& text, const juce::String& tip)
 {
     styleLabel (label, text); button.setTooltip (tip); addAndMakeVisible (button); addAndMakeVisible (label); button.hostParam = p.param (index); att = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, p.param (index)->getParameterID(), button);
 }

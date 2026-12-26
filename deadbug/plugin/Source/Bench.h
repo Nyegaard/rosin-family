@@ -13,12 +13,11 @@ const char* binNote (const std::string& model);                          // what
 void shelves (juce::PopupMenu&, const std::vector<std::string>& types, const std::string& now, const std::function<void (std::string type, std::string model)>&);      // the parts bin as a menu, a heading for every kind
 std::vector<std::string> family (const std::string& type);               // what can take its place on the board
 juce::Colour ledLight (const std::string& model); juce::Colour ledBody (const std::string& model); float ledOn (const spice::Model&, float volts);
-double valueNow (DeadbugProcessor&, const spice::Part&);                 // with the knobs where they are
+double valueNow (Rig&, const spice::Part&);                 // with the knobs where they are
 
 // A resistor with one of the panel's knobs in its value is a potentiometer: turning either turns both
 int potOf (const spice::Part&);                                          // which knob (a spice::Var), or -1
 int otherHalf (const spice::Deck&, int part);                            // of the same one: they share the wiper, and what one gains the other loses. Or -1
-int paramOf (int var);
 juce::String movedBy (const spice::Deck&, const spice::Part&);            // ". Drive moves it", or nothing
 juce::String knobName (const spice::Deck&, int var);                     // as it is called on this board
 inline bool inHertz (const spice::Deck& d, int var) { return var == spice::vCut && d.clock == 0; }      // on a board whose pitch is the key, there is no cutoff to give in hertz
@@ -26,19 +25,19 @@ constexpr float kDial = 2.356f;                                          // how 
 class Grip                                                               // a hand on a knob, wherever it is drawn. Letting go is one step back for Undo
 {
 public:
-    explicit Grip (DeadbugProcessor& p) : proc (p) {}
+    explicit Grip (Rig& p) : proc (p) {}
     ~Grip() { let(); }
     void take (int var); void move (float up, bool fine); void let(); void home (int var); bool on() const { return held != nullptr; }
     float at (int var) const;                                            // 0 to 1
     juce::String says() const;                                           // "Tone 640 Hz"
 private:
-    DeadbugProcessor& proc; juce::RangedAudioParameter* held = nullptr; int which = -1; float from = 0;
+    Rig& proc; juce::RangedAudioParameter* held = nullptr; int which = -1; float from = 0;
 };
 
 class Bench : public juce::Component, public Synced
 {
 public:
-    explicit Bench (DeadbugProcessor&);
+    explicit Bench (Rig&);
     ~Bench() override;
     void sync() override;
     void paint (juce::Graphics&) override;
@@ -85,7 +84,7 @@ private:
     void lift();
     juce::Path cable (juce::Point<float> a, juce::Point<float> b, float sag) const;
 
-    DeadbugProcessor& proc; unsigned seen = 0xffffffff; std::shared_ptr<const spice::Circuit> live; spice::Deck base; std::string text, soldered;
+    Rig& proc; unsigned seen = 0xffffffff; std::shared_ptr<const spice::Circuit> live; spice::Deck base; std::string text, soldered;
     std::vector<Item> items; std::vector<Wire> wires; std::vector<std::vector<juce::Point<float>>> joints; std::vector<char> rail; std::vector<double> railVolts; juce::Image picture, plate; bool stale = true;
     std::vector<float> mean, swing;                                      // of every node, smoothed
     int overPart = -1, overNode = -1, fromNode = -1, turning = -1; float factor0 = 1, factor = 1; juce::Point<float> downAt, mouseAt; Grip grip { proc }; bool wiring = false, holding = false; int held = 0; juce::String words; float phase = 0;

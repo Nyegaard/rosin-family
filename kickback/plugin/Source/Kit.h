@@ -39,7 +39,8 @@ enum DrumParam { Level, Tone, Decay, Extra, Tune, Pan, Dirt, Send, Mute, kPerDru
     X (Room,      "room",      "Room",             0, 1, 0.15, 0, Pct, nullptr) \
     X (RoomSize,  "roomSize",  "Room length",      0.2, 10, 0.9, 2, Sec, nullptr) \
     X (Volume,    "volume",    "Volume",           -24, 18, 0, 0, Db, nullptr) \
-    X (Quality,   "quality",   "Steps",            0, 1, 0, 0, Choice, "Normal|Fine")
+    X (Quality,   "quality",   "Steps",            0, 1, 0, 0, Choice, "Normal|Fine") \
+    X (OutsP,     "outs",      "Outputs",          0, 1, 0, 0, Choice, "One|One each")
 
 namespace kinds { enum Kind { Pct, Sec, Rate, Semis, Deg, Db, Choice, Bool, Int, Bpm, Side }; }
 enum Param { kFirst = kDrums * kPerDrum - 1,

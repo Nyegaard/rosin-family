@@ -71,6 +71,7 @@ juce_add_plugin(Deadbug
 
 target_sources(Deadbug PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp ${ENGINE} ${WINDOW})
 rosin_fast(Deadbug)
+target_include_directories(Deadbug PRIVATE Source)      # for Rig.h: the bench asks for <Rig.h>, and every plugin has its own
 
 target_compile_definitions(Deadbug PUBLIC
     JUCE_WEB_BROWSER=0
@@ -91,6 +92,7 @@ rosin_fast(RenderTest)
 juce_add_console_app(ShotTest PRODUCT_NAME "ShotTest")
 target_sources(ShotTest PRIVATE Tools/ShotTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp ${ENGINE} ${WINDOW})
 rosin_fast(ShotTest)
+target_include_directories(ShotTest PRIVATE Source)
 target_compile_definitions(ShotTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="Deadbug" JUCE_MODAL_LOOPS_PERMITTED=1)
 target_link_libraries(ShotTest
     PRIVATE DeadbugDecks juce::juce_audio_utils juce::juce_opengl

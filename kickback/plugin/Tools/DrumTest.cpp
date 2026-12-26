@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The drums without a window: what each one plays, how long, and what it costs. "all", or the names of some drums; "wav <folder>" also writes them down.
+#include "../Source/Kits.h"
 #include "../Source/Engine.h"
 #include <chrono>
 #include <cstdio>
@@ -20,7 +21,8 @@ struct Rig
     Engine e; Values v = defaults(); double sr = 48000;
     Rig() { v[Room] = 0; for (int i = 0; i < kDrums; ++i) v[(size_t) at (i, Pan)] = 0; e.alone = true; }
     bool start() { bool good = true; e.prepare (sr, v); for (int i = 0; i < kDrums; ++i) good = build (i) && good; return good; }
-    bool build (int i, const std::string& edits = {}) { spice::V k[spice::kVars]; Engine::knobs (v, i, k); std::string why; auto b = Board::make (deckText (i), edits, i, e.step (v), Engine::world (v), k, {}, &why); if (b == nullptr) { check (false, drum (i).name, why); return false; } e.insert (std::move (b)); return true; }
+    std::vector<Wire> wires;
+    bool build (int i, const std::string& edits = {}) { spice::V k[spice::kVars]; Engine::knobs (v, i, k); std::string why; auto b = Board::make (deckText (i), edits, i, e.step (v), Engine::world (v), k, wires, &why); if (b == nullptr) { check (false, drum (i).name, why); return false; } e.insert (std::move (b)); return true; }
     void play (double seconds, std::vector<float>& L, std::vector<float>& R, Clock c = {}, bool seq = false) { const int n = (int) (seconds * sr), from = (int) L.size(); L.resize ((size_t) (from + n)); R.resize ((size_t) (from + n)); for (int i = 0; i < n;) { const int m = std::min (512, n - i); e.render (&L[(size_t) (from + i)], &R[(size_t) (from + i)], m, v, c, seq); c.beat += m * c.bpm / 60 / sr; i += m; } }
 };
 static double pitchOf (const std::vector<float>& x, double sr, int from, int to) { double first = -1, last = -1; int waves = 0; for (int i = std::max (1, from); i < to && i < (int) x.size(); ++i) if (x[(size_t) i - 1] < 0 && x[(size_t) i] >= 0) { const double at = i - x[(size_t) i] / (x[(size_t) i] - x[(size_t) i - 1]); if (first < 0) first = at; else ++waves; last = at; } return waves > 0 ? waves * sr / (last - first) : 0; }
@@ -33,10 +35,28 @@ static void nodes (int d, float velocity)
     for (size_t n = 1; n < c.deck.nodes.size(); ++n) { const int s = c.slot[n]; std::printf ("%-6s", c.deck.nodes[n].c_str()); for (const auto& x : seen) std::printf ("  %8.3f..%-8.3f", x[(size_t) s].first, x[(size_t) s].second); std::printf ("\n"); }
 }
 
+// whole kits: loudness, the highest peak, and how much of one core they take. "kits", or the numbers of some; "wav <folder>" as well
+static void kitTest (int i, const std::string& folder, bool each)
+{
+    Rig r; r.e.alone = std::getenv ("HANDS") == nullptr; const auto& k = kits()[(size_t) i]; r.v = valuesOf (i); r.v[Volume] = each ? r.v[Volume] : 0; r.wires = readWires (k.wires); bool good = r.start(); for (const auto& [id, text] : k.solder) for (int d = 0; d < kDrums; ++d) if (std::string (id) == drum (d).id) good = r.build (d, text) && good; for (const auto& w : r.wires) { r.e.wires[w.a] |= 1u << w.b; r.e.wires[w.b] |= 1u << w.a; }
+    if (const int p = (int) r.v[PedalP]; p > 0) { spice::V kn[spice::kVars]; Engine::pedalKnobs (r.v, kn); std::string why; auto b = Board::make (pedalText (p), "", 0, r.e.step (r.v), Engine::world (r.v), kn, {}, &why); check (b != nullptr, "pedal", why); r.e.insertPedal (std::move (b), p); }
+    std::string line; std::vector<float> all[2]; for (int p = 0; p < (int) k.patterns.size(); ++p)
+    {
+        r.e.patterns.read (p, k.patterns[(size_t) p]); r.v[PatternP] = (float) p; Clock c; c.bpm = r.v[Tempo]; c.running = true; const double beats = std::max (16, r.e.patterns.length[(size_t) p].load()) / 4 * 2, s = beats * 60 / c.bpm; std::vector<float> L, R; const auto t0 = std::chrono::steady_clock::now(); double worst = 0; const int blocks = (int) (s * 48000 / 512);
+        for (int b = 0; b < blocks; ++b) { const auto a = std::chrono::steady_clock::now(); r.play (512 / 48000.0, L, R, c, true); c.beat += 512 * c.bpm / 60 / 48000; worst = std::max (worst, std::chrono::duration<double> (std::chrono::steady_clock::now() - a).count() * 48000 / 512); }
+        const double took = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() * 48000 / (double) L.size(); double e = 0; float peak = 0; for (size_t q = 0; q < L.size(); ++q) { e += 0.5 * (L[q] * L[q] + R[q] * R[q]); peak = std::max (peak, std::max (std::abs (L[q]), std::abs (R[q]))); }
+        // as loud as its loudest 400 milliseconds, which is nearer to what one hears than the average
+        double most = 0; for (size_t q = 0; q + 19200 < L.size(); q += 4800) { double x = 0; for (size_t z = q; z < q + 19200; ++z) x += 0.5 * (L[z] * L[z] + R[z] * R[z]); most = std::max (most, x / 19200); }
+        char t[220]; std::snprintf (t, sizeof t, "  %c: %5.1f dB, %5.1f at most, peak %.2f, cpu %3.0f%% (%3.0f)", 'A' + p, 10 * std::log10 (e / (double) L.size() + 1e-12), 10 * std::log10 (most + 1e-12), peak, 100 * took, 100 * worst); line += t; all[0].insert (all[0].end(), L.begin(), L.end()); all[1].insert (all[1].end(), R.begin(), R.end());
+    }
+    std::printf ("%2d %-20s smoke %d%s\n", i, k.name, r.e.seen.smoke.load(), line.c_str()); bad = bad || ! good || r.e.seen.smoke > 0; if (! folder.empty()) wav (folder + "/kit" + std::to_string (i) + ".wav", all[0], all[1], 48000);
+}
+
 int main (int argc, char** argv)
 {
-    if (argc > 2 && ! std::strcmp (argv[1], "nodes")) { spice::noTinyNumbers(); for (int d = 0; d < kDrums; ++d) if (! std::strcmp (argv[2], drum (d).id)) nodes (d, argc > 3 ? (float) std::atof (argv[3]) : 0.19f); return 0; }
-    spice::noTinyNumbers(); std::string folder; std::vector<int> who; float volts = 0.19f, decay = -1, tone = -1, extra = -1;
+    if (argc > 1 && ! std::strcmp (argv[1], "kits")) { spice::noTinyNumbers(); std::string folder; std::vector<int> who; bool level = false; for (int i = 2; i < argc; ++i) if (! std::strcmp (argv[i], "wav")) folder = argv[++i]; else if (! std::strcmp (argv[i], "level")) level = true; else who.push_back (std::atoi (argv[i])); if (who.empty()) for (int i = 0; i < (int) kits().size(); ++i) who.push_back (i); for (int i : who) kitTest (i, folder, level); return bad; }
+    if (argc > 2 && ! std::strcmp (argv[1], "nodes")) { spice::noTinyNumbers(); for (int d = 0; d < kDrums; ++d) if (! std::strcmp (argv[2], drum (d).id)) nodes (d, argc > 3 ? (float) std::atof (argv[3]) : 0.66f); return 0; }
+    spice::noTinyNumbers(); std::string folder; std::vector<int> who; float volts = 0.66f, decay = -1, tone = -1, extra = -1;
     for (int i = 1; i < argc; ++i) { if (! std::strcmp (argv[i], "wav")) { folder = argv[++i]; continue; } if (! std::strcmp (argv[i], "vel")) { volts = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "decay")) { decay = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "tone")) { tone = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "extra")) { extra = (float) std::atof (argv[++i]); continue; } for (int d = 0; d < kDrums; ++d) if (! std::strcmp (argv[i], drum (d).id) || ! std::strcmp (argv[i], "all")) who.push_back (d); }
     Rig r; if (! r.start()) return 1; for (int d : who) { if (decay >= 0) r.v[(size_t) at (d, Decay)] = decay; if (tone >= 0) r.v[(size_t) at (d, Tone)] = tone; if (extra >= 0) r.v[(size_t) at (d, Extra)] = extra; }
     std::printf ("%-12s %5s %5s %7s %7s %7s %8s %8s %7s %7s %6s\n", "drum", "parts", "nodes", "peak", "rms", "pitch", "-20 dB", "-60 dB", "sleeps", "cpu %", "rounds");

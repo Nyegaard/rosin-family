@@ -9,7 +9,7 @@
 
 namespace fam
 {
-enum Kind { Pct, Bip, Hz, Sec, Ms, Db, Cents, Int, Choice, Bool, Semis, Rate, Oct, Deg };
+enum Kind { Pct, Bip, Hz, Sec, Ms, Db, Cents, Int, Choice, Bool, Semis, Rate, Oct, Deg, Bpm };
 
 struct Def
 {
@@ -33,6 +33,7 @@ inline juce::String show (int kind, float v)
         case Semis: return (v > 0.05f ? "+" : "") + juce::String (v, 1) + " st";
         case Oct:   return (v > 0.005f ? "+" : "") + juce::String (v, 1) + " oct";
         case Deg:   return juce::String (juce::roundToInt (v)) + juce::String::fromUTF8 (" \xc2\xb0") + "C";
+        case Bpm:   return juce::String (v, 1);
         case Rate:  return juce::String (v, v < 1 ? 2 : 1) + " Hz";
         default:    return juce::String (juce::roundToInt (v * 100)) + "%";
     }

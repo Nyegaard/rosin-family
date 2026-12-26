@@ -6,16 +6,16 @@ using P = juce::Point<float>; using R = juce::Rectangle<float>;
 namespace dbui
 {
 static constexpr float U = 7.5f, kMm = 0.7f, kAir = 3.3f;      // pixels of the flat bench to a step; steps to a millimetre of a part; how high above the copper it is all soldered
-static constexpr float kMidX = 424, kMidY = 210, kWide = (848 - 14) / (2 * U), kDeep = (420 - 14) / (2 * U), kTall = 0.27f, kPitch = 1.0f;      // kTall: how much the eye takes in. kPitch: how steeply it looks down at first
+static constexpr float kTall = 0.27f, kPitch = 1.0f;      // kTall: how much the eye takes in. kPitch: how steeply it looks down at first
 static constexpr int kColumns = 8, kRows = 32, kPartLive = kLive / 2;
 static constexpr V3 X { 1, 0, 0 }, Y { 0, 1, 0 }, Z { 0, 0, 1 };
-static V3 at (P flat, float high) { return { (flat.x - kMidX) / U, high, (flat.y - kMidY) / U }; }
 static V3 of (P flat) { return { flat.x, 0, flat.y }; }                                         // a direction
-static P flatOf (V3 p) { return { p.x * U + kMidX, p.z * U + kMidY }; }
+V3 Bench3::at (P flat, float high) const { return { (flat.x - midX) / U, high, (flat.y - midY) / U }; }
+P Bench3::flatOf (V3 p) const { return { p.x * U + midX, p.z * U + midY }; }
 static V3 colour (juce::Colour c) { return ink (c.getARGB() & 0xffffff); }
 static const V3 kCream = ink (0xf2e4c8), kWhite = ink (0xe6e8e2), kDarkInk = ink (0x2a120a);
 
-Bench3::Bench3 (DeadbugProcessor& p, Bench& b) : proc (p), bench (b)
+Bench3::Bench3 (Rig& p, Bench& b) : proc (p), bench (b)
 {
     gl.setOpenGLVersionRequired (juce::OpenGLContext::openGL3_2); gl.setRenderer (this); gl.setComponentPaintingEnabled (true); gl.setContinuousRepainting (false);
 }
@@ -49,12 +49,12 @@ Bench3::Eye Bench3::home (float pitch) const      // so that the whole board fit
     Eye e; e.pitch = pitch; const float aspect = (float) juce::jmax (1, getWidth()) / (float) juce::jmax (1, getHeight()), s = std::sin (pitch), c = std::cos (pitch); float lo = 20, hi = 600;
     for (int i = 0; i < 40; ++i)
     {
-        const float d = 0.5f * (lo + hi); float side = 0, top = -9, bottom = 9; for (float x : { -kWide, kWide }) for (float z : { -kDeep, kDeep }) for (float y : { 0.f, 5.f }) { const float depth = d - z * c - y * s; if (depth < 1) { side = 9; continue; } side = std::max (side, std::abs (x) / (depth * kTall * aspect)); const float v = (y * c - z * s) / (depth * kTall); top = std::max (top, v); bottom = std::min (bottom, v); }
+        const float d = 0.5f * (lo + hi); float side = 0, top = -9, bottom = 9; for (float x : { -wide, wide }) for (float z : { -deep, deep }) for (float y : { 0.f, 5.f }) { const float depth = d - z * c - y * s; if (depth < 1) { side = 9; continue; } side = std::max (side, std::abs (x) / (depth * kTall * aspect)); const float v = (y * c - z * s) / (depth * kTall); top = std::max (top, v); bottom = std::min (bottom, v); }
         if (side < 0.985f && top - bottom < 1.97f) { hi = d; e.to = { 0, 0, -(top + bottom) * 0.5f * d * kTall / std::max (0.3f, s) }; } else lo = d;
     }
     e.away = hi; return e;
 }
-void Bench3::glance (const Eye& e) { goal = e; goal.pitch = juce::jlimit (0.10f, 1.5f, goal.pitch); goal.away = juce::jlimit (14.f, 2.2f * home (kPitch).away, goal.away); goal.to = { juce::jlimit (-kWide, kWide, goal.to.x), juce::jlimit (0.f, 8.f, goal.to.y), juce::jlimit (-kDeep, kDeep, goal.to.z) }; dirty = true; }
+void Bench3::glance (const Eye& e) { goal = e; goal.pitch = juce::jlimit (0.10f, 1.5f, goal.pitch); goal.away = juce::jlimit (14.f, 2.2f * home (kPitch).away, goal.away); goal.to = { juce::jlimit (-wide, wide, goal.to.x), juce::jlimit (0.f, 8.f, goal.to.y), juce::jlimit (-deep, deep, goal.to.z) }; dirty = true; }
 void Bench3::look (float yaw, float pitch, float closer) { auto e = home (pitch); e.yaw = yaw; e.away /= closer; glance (e); now = goal; first = false; used = true; dirty = true; }
 void Bench3::settle() { warm = 1; now = goal; first = false; dirty = true; last = 0; }      // last: the next sync makes a picture at once
 
@@ -89,11 +89,12 @@ void Bench3::route (std::vector<Strand>& out) const      // brass rods: in the a
                 for (const auto& it : bench.items) { const auto& p = bench.base.parts[(size_t) it.part]; const auto body = it.body.reduced (standsLow (p) ? 1.f : 4.f); if ((l == kAir || standsLow (p)) && touches (a, b, body)) bad += 6; if (l == kAir) for (const auto& pin : it.pins) if (pin.node != w.node && crosses (a, b, pin.at, { it.x * U, it.y * U })) bad += 3; } }
             if (bad < best) { best = bad; level = l; }
         }
-        for (const auto& [a, b] : legs) laid.push_back ({ a, b, w.node, level }); const auto up = [] (P p, float y) { return at (p, y); }; std::vector<V3> path { up (w.a, kAir) }; if (level != kAir) path.push_back (up (w.a, level)); if (w.elbow.getDistanceFrom (w.a) > 1 && w.elbow.getDistanceFrom (w.b) > 1) path.push_back (up (w.elbow, level)); if (level != kAir) path.push_back (up (w.b, level)); path.push_back (up (w.b, kAir)); wire (out, bent (path, 0.7f), 0.20f, 10, kBrass, 1, 0.26f, w.node < kPartLive ? w.node : -1);
+        for (const auto& [a, b] : legs) laid.push_back ({ a, b, w.node, level }); const auto up = [this] (P p, float y) { return at (p, y); }; std::vector<V3> path { up (w.a, kAir) }; if (level != kAir) path.push_back (up (w.a, level)); if (w.elbow.getDistanceFrom (w.a) > 1 && w.elbow.getDistanceFrom (w.b) > 1) path.push_back (up (w.elbow, level)); if (level != kAir) path.push_back (up (w.b, level)); path.push_back (up (w.b, kAir)); wire (out, bent (path, 0.7f), 0.20f, 10, kBrass, 1, 0.26f, w.node < kPartLive ? w.node : -1);
     }
 }
 void Bench3::rebuild()
 {
+    if (const float x = 0.5f * (float) bench.getWidth(), y = 0.5f * (float) bench.getHeight(); x > 20 && y > 20 && (x != midX || y != midY)) { midX = x; midY = y; wide = (x - 7) / U; deep = (y - 7) / U; first = true; }      // another sheet of copper
     auto made = std::make_shared<std::vector<Strand>>(); auto& s = *made; route (s); boxes.clear();
     for (size_t i = 0; i < bench.items.size(); ++i)
     {
@@ -128,7 +129,7 @@ void Bench3::rebuild()
 // what is painted on the copper, where little light gets, and where the flux ran
 void Bench3::paintBoard()
 {
-    const float z = 20 / U; const R sheet (7, 7, 834, 406); const int w = juce::roundToInt (sheet.getWidth() * z), h = juce::roundToInt (sheet.getHeight() * z); const auto start = [&] (juce::Graphics& g) { g.fillAll (juce::Colours::black); g.addTransform (juce::AffineTransform::translation (-sheet.getX(), -sheet.getY()).scaled (z)); g.setColour (juce::Colours::white); }; const juce::SoftwareImageType plain;
+    const float z = 20 / U; const auto sheet = bench.getLocalBounds().toFloat().reduced (7); const int w = juce::roundToInt (sheet.getWidth() * z), h = juce::roundToInt (sheet.getHeight() * z); const auto start = [&] (juce::Graphics& g) { g.fillAll (juce::Colours::black); g.addTransform (juce::AffineTransform::translation (-sheet.getX(), -sheet.getY()).scaled (z)); g.setColour (juce::Colours::white); }; const juce::SoftwareImageType plain;
     juce::Image words (juce::Image::RGB, w, h, true, plain); { juce::Graphics g (words); start (g); g.setFont (font (11.5f, true)); const auto say = [&] (const juce::String& t, P c) { g.drawText (t, R (80, 14).withCentre (c), juce::Justification::centred, false); };
         for (const auto& it : bench.items) { const auto& p = bench.base.parts[(size_t) it.part]; const P c (it.x * U, it.y * U); const bool up = (it.turn & 1) != 0; if (it.knob >= 0) say (knobName (bench.live != nullptr ? bench.live->deck : bench.base, it.knob), c + P (it.name.x * (31 + juce::GlyphArrangement::getStringWidth (font (11.5f, true), knobName (bench.base, it.knob)) / 2), it.name.y > 0 ? 27.f : it.name.y < 0 ? -33.f : -6.f)); else if (p.kind == 'V' && p.n[1] == 0) say (Bench::jackName (p), { c.x + 4, c.y + 21 }); else if (p.n.size() < 4 && (p.kind == 'I' || p.kind == 'V' || p.kind == 'G' || p.kind == 'E')) { const juce::String t = p.sig == sCut ? "cutoff" : p.sig == sAmp ? "volume" : p.sig == sKey ? "key" : ""; if (t.isNotEmpty()) say (t, up ? P (c.x + 34, c.y + 2) : P (c.x, c.y + 23)); }
             if (! it.cut) for (const auto& q : it.pins) if (q.node != 0 && bench.rail[(size_t) q.node]) { const double v = bench.railVolts[(size_t) q.node]; const auto t = (v > 0 ? "+" : "") + juce::String (juce::roundToInt (v)); say (t, q.at + q.dir * (std::abs (q.dir.x) > 0.5f ? 33.f : 26.f)); } }
@@ -212,7 +213,7 @@ void Bench3::place (Frame& f, const Bench::Item& it)
 }
 const Frame& Bench3::compose()
 {
-    auto& f = next; f.things.clear(); f.prints.clear(); f.halos.clear(); f.lamps.clear(); f.loose.clear(); f.live.fill ({ 0, 0, 0, 0 }); f.time = (float) std::fmod (clock, 1000.0); f.wide = kWide; f.deep = kDeep; f.columns = kColumns; f.rows = kRows; view (f);
+    auto& f = next; f.things.clear(); f.prints.clear(); f.halos.clear(); f.lamps.clear(); f.loose.clear(); f.live.fill ({ 0, 0, 0, 0 }); f.time = (float) std::fmod (clock, 1000.0); f.wide = wide; f.deep = deep; f.columns = kColumns; f.rows = kRows; view (f);
     if (seen != bench.made || strands == nullptr) { seen = bench.made; rebuild(); } auto* e = proc.engine(); const float power = e != nullptr ? juce::jlimit (0.f, 1.5f, e->seen.supply.load()) : 0.f; heater = juce::jlimit (0.f, 1.3f, power * power); if (cells.size() > 200) cells.clear(); const auto& bn = bench;
     if (! bn.items.empty() && bn.live != nullptr) for (const auto& it : bn.items) place (f, it); if (bn.overPart >= 0 && kPartLive + bn.overPart < kLive) f.live[(size_t) (kPartLive + bn.overPart)][3] = 0.8f;
     // every joint: a drop of solder that shows its voltage. Red above the copper, blue below, brighter when it moves more
@@ -226,10 +227,10 @@ const Frame& Bench3::compose()
     for (const auto& it : bn.items) if (! it.cut) for (const auto& q : it.pins) { if (q.node == 0 && bn.base.parts[(size_t) it.part].n.size() != 4) ball (at (q.at, 0), kBlob, kMm); else if (q.node != 0 && bn.rail[(size_t) q.node]) ball (at (q.at + q.dir * 12.f, 0), kHole, kMm); }
     // what was soldered: a loop of coloured wire over everything
     const auto loop = [&] (V3 a, V3 b, V3 col, float rise, float radius, float strength) { std::vector<V3> path; const float high = rise + 0.13f * length (b - a); for (int i = 0; i <= 26; ++i) { const float t = (float) i / 26, u = 2 * t - 1; path.push_back (mix (a, b, t) + Y * (high * (1 - u * u * u * u))); } wire (f.loose, path, radius, 12, mix (V3 { 0.10f, 0.10f, 0.10f }, col, 0.35f + 0.65f * strength), 0, 0.36f, -1); return path[13]; };
-    for (const auto& b : bn.bentWires()) { const auto end = [&] (P p, int node) { return node == 0 ? at (p, 0) : at (p, kAir); }; const V3 from = end (b.a, b.from), to = end (b.b, b.to); const V3 middle = loop (from, to, colour (col::bend[(size_t) b.slot]), 3.2f + 0.7f * (float) b.slot, 0.22f, proc.raw (Bend1 + b.slot)); const V3 way = V3 { to.x - from.x, 0, to.z - from.z }; dangle (f, b.slot, middle, length (way) > 0.1f ? unit (way) : X); if (b.from == 0) ball (at (b.a, 0), kBlob, kMm); if (b.to == 0) ball (at (b.b, 0), kBlob, kMm); }
+    for (const auto& b : bn.bentWires()) { const auto end = [&] (P p, int node) { return node == 0 ? at (p, 0) : at (p, kAir); }; const V3 from = end (b.a, b.from), to = end (b.b, b.to); const V3 middle = loop (from, to, colour (col::bend[(size_t) b.slot]), 3.2f + 0.7f * (float) b.slot, 0.22f, proc.bend (b.slot)); const V3 way = V3 { to.x - from.x, 0, to.z - from.z }; dangle (f, b.slot, middle, length (way) > 0.1f ? unit (way) : X); if (b.from == 0) ball (at (b.a, 0), kBlob, kMm); if (b.to == 0) ball (at (b.b, 0), kBlob, kMm); }
     for (const auto& w : bn.tapWires()) loop (at (w.first, kAir), at (w.second, kAir), ink (0xe9ede6), 3, 0.24f, 0.9f); if (bn.wiring && bn.fromNode >= 0) { const P a = bn.nearest (bn.fromNode, bn.mouseAt); loop (at (a, kAir), at (bn.mouseAt, kAir), colour (col::amber), 2.4f, 0.28f, 1); }
     // the probe leans on its joint, and its lead leaves the table on the right
-    if (const int n = bn.base.find (proc.probe); n > 0 && n < (int) bn.joints.size() && ! bn.joints[(size_t) n].empty()) { const V3 j = at (bn.joints[(size_t) n][0], kAir + 0.2f), way = unit ({ 0.52f, 0.74f, -0.42f }); ball (j, kProbe, kMm * 0.92f, way); const V3 end = j + way * (18.8f * kMm * 0.92f), far { kWide + 26, 0, juce::jmin (-6.f, j.z - 10) }; std::vector<V3> path; for (int i = 0; i <= 40; ++i) { const float t = (float) i / 40, a = 1 - t; const V3 p1 = end + way * 12, p2 { juce::jmin (kWide - 3, end.x + 22), 7, far.z + 3 }; V3 p = end * (a * a * a) + p1 * (3 * a * a * t) + p2 * (3 * a * t * t) + far * (t * t * t); p.y = std::max (p.y, p.x > kWide ? -0.75f : 0.35f); path.push_back (p); } wire (f.loose, path, 0.25f, 12, ink (0x26292a), 0, 0.5f, -1); }
+    if (const int n = bn.base.find (proc.probe); n > 0 && n < (int) bn.joints.size() && ! bn.joints[(size_t) n].empty()) { const V3 j = at (bn.joints[(size_t) n][0], kAir + 0.2f), way = unit ({ 0.52f, 0.74f, -0.42f }); ball (j, kProbe, kMm * 0.92f, way); const V3 end = j + way * (18.8f * kMm * 0.92f), far { wide + 26, 0, juce::jmin (-6.f, j.z - 10) }; std::vector<V3> path; for (int i = 0; i <= 40; ++i) { const float t = (float) i / 40, a = 1 - t; const V3 p1 = end + way * 12, p2 { juce::jmin (wide - 3, end.x + 22), 7, far.z + 3 }; V3 p = end * (a * a * a) + p1 * (3 * a * a * t) + p2 * (3 * a * t * t) + far * (t * t * t); p.y = std::max (p.y, p.x > wide ? -0.75f : 0.35f); path.push_back (p); } wire (f.loose, path, 0.25f, 12, ink (0x26292a), 0, 0.5f, -1); }
     if (bn.holding && e != nullptr) { const float press = e->finger.load(); const V3 j = at (bn.nearest (bn.fromNode, bn.mouseAt), kAir + 0.45f - 0.3f * press); ball (j, kFinger, kMm * 1.1f, unit ({ 0.25f, 0.80f, 0.55f })); }
     letter(); f.strands = strands; f.strandsId = strandsId; f.board = board; f.labels = labels; return f;
 }
@@ -272,6 +273,6 @@ void Bench3::mouseDoubleClick (const juce::MouseEvent& e) { const auto h = under
 void Bench3::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) { mouseMagnify (e, std::exp ((w.isReversed ? -1.f : 1.f) * w.deltaY * 0.9f)); }
 void Bench3::mouseMagnify (const juce::MouseEvent& e, float much)      // towards what is under the mouse
 {
-    if (! (much > 0)) return; used = true; const auto before = goal; auto v = goal; v.away /= juce::jlimit (0.5f, 2.f, much); glance (v); const float k = goal.away / before.away; const V3 p = at (onPlane (e.position, 0), 0); if (std::abs (p.x) < 2 * kWide && std::abs (p.z) < 2 * kDeep) { v = goal; v.to = p + (before.to - p) * k; v.to.y = 0; glance (v); }
+    if (! (much > 0)) return; used = true; const auto before = goal; auto v = goal; v.away /= juce::jlimit (0.5f, 2.f, much); glance (v); const float k = goal.away / before.away; const V3 p = at (onPlane (e.position, 0), 0); if (std::abs (p.x) < 2 * wide && std::abs (p.z) < 2 * deep) { v = goal; v.to = p + (before.to - p) * k; v.to.y = 0; glance (v); }
 }
 } // namespace dbui

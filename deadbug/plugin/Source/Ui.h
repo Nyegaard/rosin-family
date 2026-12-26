@@ -3,7 +3,7 @@
 // Colours, look and the small controls the window is built from: a pale instrument panel of the seventies
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "HostMenu.h"
-#include "PluginProcessor.h"
+#include <Rig.h>
 
 namespace dbui
 {
@@ -47,7 +47,7 @@ struct Synced { virtual ~Synced() = default; virtual void sync() = 0; };
 class Knob : public juce::Component
 {
 public:
-    Knob (DeadbugProcessor&, int param, const juce::String& label, const juce::String& tip);
+    Knob (Rig&, int param, const juce::String& label, const juce::String& tip);
     void resized() override;
     void rename (const juce::String& label, const juce::String& tip, bool isOurs = false, bool percent = false);      // ours: a red dot says that the instrument this follows has none
     void paint (juce::Graphics&) override; juce::String name() const { return label.getText(); }
@@ -59,7 +59,7 @@ private:
 class Choice : public juce::Component
 {
 public:
-    Choice (DeadbugProcessor&, int param, const juce::String& label, const juce::String& tip);
+    Choice (Rig&, int param, const juce::String& label, const juce::String& tip);
     void resized() override;
 private:
     fam::HostMenu<juce::ComboBox> box; juce::Label label;
@@ -68,7 +68,7 @@ private:
 class Toggle : public juce::Component
 {
 public:
-    Toggle (DeadbugProcessor&, int param, const juce::String& label, const juce::String& tip);
+    Toggle (Rig&, int param, const juce::String& label, const juce::String& tip);
     void resized() override;
 private:
     fam::HostMenu<juce::ToggleButton> button; juce::Label label;

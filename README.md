@@ -3,6 +3,10 @@
 Instruments made of circuits. Not models of how a circuit sounds: the circuit itself, part by part, solved many thousand times a second
 while you play. Take a resistor out and you hear what happens when that resistor is out.
 
+[![Deadbug, with a filter after the MS-20 on its bench](deadbug/window3d.png)](deadbug/README.md)
+
+[![Kickback, with the circuit of its bass drum](kickback/bench3d.png)](kickback/README.md)
+
 | | |
 |---|---|
 | [Deadbug](deadbug/README.md) | An eight-voice synth soldered together in the air over a sheet of copper. Five boards of its own, eight after the filters of real synths, four pedals, and one you write yourself |

@@ -54,6 +54,8 @@ A change to one of the built-in boards becomes your own board, so the built-in o
 
 Under **Real synths** are eight more, after circuits out of real instruments. Each has a name of its own with the real one beside it, in this list and in the list of sounds:
 
+![Howl, after the later MS-20 filter, in 3D](window3d.png)
+
 | Board | After | What it is |
 |---|---|---|
 | Howl | KORG MS-20 filter, later version | Two transconductance amplifiers and six diodes that hold the howl back |

@@ -329,7 +329,7 @@ struct Stage : juce::Component
     juce::Image now() { ed.tick(); ed.round.settle(); wait (3); const std::lock_guard<std::mutex> l (lock); return got.createCopy(); }
     void photo (const juce::File& f)      // the whole window, with the picture where it belongs
     {
-        ed.round.look (0, 1.0f, 1); const auto pic = now(); auto all = ed.createComponentSnapshot (ed.getLocalBounds(), true, 1.f); { juce::Graphics g (all); g.drawImage (pic, ed.round.getBounds().toFloat()); g.setOrigin (ed.round.getPosition()); ed.round.paint (g); } f.deleteFile(); juce::FileOutputStream out (f); juce::PNGImageFormat().writeImageToStream (all, out);
+        ed.round.look (0.25f, 0.85f, 1); const auto pic = now(); const float k = (float) getWidth() / (float) ed.getWidth(); auto all = ed.createComponentSnapshot (ed.getLocalBounds(), true, k); { juce::Graphics g (all); g.addTransform (juce::AffineTransform::scale (k)); g.drawImage (pic, ed.round.getBounds().toFloat()); g.setOrigin (ed.round.getPosition()); ed.round.paint (g); } f.deleteFile(); juce::FileOutputStream out (f); juce::PNGImageFormat().writeImageToStream (all, out);
     }
     void saveTo (const juce::File& f) { const auto i = now(); f.deleteFile(); juce::FileOutputStream out (f); juce::PNGImageFormat().writeImageToStream (i, out); }
 };

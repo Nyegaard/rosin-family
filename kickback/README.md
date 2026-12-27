@@ -14,6 +14,8 @@ There are no samples in it: a hit pulls a transistor down for a thousandth of a 
 - **Machines** puts up to four of them side by side, each with its own slightly wrong parts. **Serial no.** picks which ones.
 - **Supply** and **Celsius** are for all the drums at once. Try half the voltage, or minus forty.
 
+![The same board in 3D, while the kit plays](bench3d.png)
+
 ## The grid
 
 - **Click** a step for a hit, drag to paint. **Shift-click** makes it accented, **Alt-click** soft.
@@ -39,6 +41,8 @@ There are no samples in it: a hit pulls a transistor down for a thousandth of a 
 
 A **red dot** marks a knob the original doesn't have. The ones without a dot are its own, with the names they had.
 **Dirt** is how much of a drum goes through the pedal, **Send** how much goes to echo and room.
+
+![The snare drum as a drawing you can edit](drawing.png)
 
 The closed hat stops the open one, as on the original. Here it does so a chunk of 32 samples late, so that the two can be worked out side by side.
 

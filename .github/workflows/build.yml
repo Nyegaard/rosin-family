@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Builds Deadbug for Windows and Mac at every change, checks it, and keeps the finished files with the run (Actions, the run, Artifacts).
-# A tag like v0.1.0 also puts them in a draft release, which a person looks at and publishes.
+# Builds Deadbug and Kickback for Windows and Mac at every change, checks them, and keeps the finished files with the run (Actions, the run, Artifacts).
+# A tag like v0.1.0 also puts them in a draft release with the text from releases/, which a person looks at and publishes.
 name: build
 on:
   push:
@@ -16,83 +16,108 @@ concurrency:
 
 jobs:
   windows:
+    name: ${{ matrix.name }}, Windows
+    strategy: &both
+      fail-fast: false
+      matrix:
+        include:
+          - name: Deadbug
+            dir: deadbug
+            code: Dbug
+            engine: RenderTest
+            engineparts: sums tuning clean bends rest hiss wild
+            window: ShotTest
+            windowparts: saving bench text window knobs drawing hands shapes round jumps playing
+          - name: Kickback
+            dir: kickback
+            code: Kick
+            engine: DrumTest
+            engineparts: drums kits1 kits2 kits3 kits4
+            window: WindowTest
+            windowparts: beat saving steps solder across outputs export storm pictures drawings round kits
+    env: { NAME: '${{ matrix.name }}', ENGINE: '${{ matrix.engine }}', WINDOW: '${{ matrix.window }}' }
     runs-on: windows-2022
     timeout-minutes: 60
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v7
       - name: Set up
-        run: cmake -S deadbug/plugin -B build -G "Visual Studio 17 2022" -A x64
+        run: cmake -S ${{ matrix.dir }}/plugin -B build -G "Visual Studio 17 2022" -A x64
       - name: Build
-        run: cmake --build build --config Release --parallel --target Deadbug_VST3 Deadbug_Standalone RenderTest ShotTest HostTest
+        run: cmake --build build --config Release --parallel --target ${NAME}_VST3 ${NAME}_Standalone $ENGINE $WINDOW HostTest
       - name: Check the engine
-        run: deadbug/plugin/Tools/check.sh build/Release/RenderTest.exe sums tuning clean bends rest hiss wild
+        run: deadbug/plugin/Tools/check.sh build/Release/$ENGINE.exe ${{ matrix.engineparts }}
       - name: Check the plugin
-        run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest.exe saving bench text window knobs drawing hands shapes round jumps playing
+        run: deadbug/plugin/Tools/check.sh build/${WINDOW}_artefacts/Release/$WINDOW.exe ${{ matrix.windowparts }}
       - name: Check the finished file
-        run: build/HostTest_artefacts/Release/HostTest.exe build/Deadbug_artefacts/Release/VST3/Deadbug.vst3
+        run: build/HostTest_artefacts/Release/HostTest.exe build/${NAME}_artefacts/Release/VST3/$NAME.vst3
       - name: Pack
         run: |
-          mkdir -p "out/Deadbug for Windows"
-          cp -r build/Deadbug_artefacts/Release/VST3/Deadbug.vst3 build/Deadbug_artefacts/Release/Standalone/Deadbug.exe LICENSE LICENSES NOTICE.md "out/Deadbug for Windows/"
-          cp deadbug/INSTALL.txt "out/Deadbug for Windows/READ ME FIRST.txt"
-          cd out && 7z a -tzip Deadbug-Windows.zip "Deadbug for Windows"
+          O="out/$NAME for Windows"; A=build/${NAME}_artefacts/Release; mkdir -p "$O"
+          cp -r $A/VST3/$NAME.vst3 $A/Standalone/$NAME.exe LICENSE LICENSES NOTICE.md "$O/"
+          cp ${{ matrix.dir }}/INSTALL.txt "$O/READ ME FIRST.txt"
+          cd out && 7z a -tzip $NAME-Windows.zip "$NAME for Windows"
       - uses: actions/upload-artifact@v7
-        with: { name: Deadbug-Windows, path: out/Deadbug-Windows.zip, if-no-files-found: error }
+        with: { name: '${{ matrix.name }}-Windows', path: 'out/${{ matrix.name }}-Windows.zip', if-no-files-found: error }
 
   mac:
+    name: ${{ matrix.name }}, Mac
+    strategy: *both
+    env: { NAME: '${{ matrix.name }}', ENGINE: '${{ matrix.engine }}', WINDOW: '${{ matrix.window }}' }
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Set up
-        run: cmake -S deadbug/plugin -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S ${{ matrix.dir }}/plugin -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --parallel 4 --target Deadbug_VST3 Deadbug_AU Deadbug_Standalone RenderTest ShotTest HostTest
+        run: cmake --build build --parallel 4 --target ${NAME}_VST3 ${NAME}_AU ${NAME}_Standalone $ENGINE $WINDOW HostTest
       - name: Check the engine, on Apple's processor
-        run: deadbug/plugin/Tools/check.sh build/RenderTest sums tuning clean bends rest hiss wild
+        run: deadbug/plugin/Tools/check.sh build/$ENGINE ${{ matrix.engineparts }}
       - name: Check the plugin
         env: { KEEP: checked }
-        run: deadbug/plugin/Tools/check.sh build/ShotTest_artefacts/Release/ShotTest saving bench text window knobs drawing hands shapes round jumps playing
+        run: deadbug/plugin/Tools/check.sh build/${WINDOW}_artefacts/Release/$WINDOW ${{ matrix.windowparts }}
       - name: Check the finished file
-        run: build/HostTest_artefacts/Release/HostTest build/Deadbug_artefacts/Release/VST3/Deadbug.vst3
-      - name: Keep what the 3D bench looked like here
+        run: build/HostTest_artefacts/Release/HostTest build/${NAME}_artefacts/Release/VST3/$NAME.vst3
+      - name: Keep what the window looked like here
         if: always()
         uses: actions/upload-artifact@v7
-        with: { name: 3D-bench-on-a-Mac, path: checked/pictures, retention-days: 5, if-no-files-found: ignore }
+        with: { name: 'Pictures-of-${{ matrix.name }}-on-a-Mac', path: checked/pictures, retention-days: 5, if-no-files-found: ignore }
       - name: Sign for this machine only, and pack
         run: |
-          O="out/Deadbug for Mac"; A=build/Deadbug_artefacts/Release; mkdir -p "$O"
-          ditto "$A/VST3/Deadbug.vst3" "$O/Deadbug.vst3"; ditto "$A/AU/Deadbug.component" "$O/Deadbug.component"; ditto "$A/Standalone/Deadbug.app" "$O/Deadbug.app"
-          for x in vst3 component app; do codesign --force --deep --sign - "$O/Deadbug.$x"; codesign --verify --strict --verbose "$O/Deadbug.$x"; lipo -archs "$O/Deadbug.$x/Contents/MacOS/Deadbug"; done
-          cp -r LICENSE LICENSES NOTICE.md "$O/"; cp deadbug/INSTALL.txt "$O/READ ME FIRST.txt"
-          ditto -c -k --keepParent "$O" out/Deadbug-Mac.zip
+          O="out/$NAME for Mac"; A=build/${NAME}_artefacts/Release; mkdir -p "$O"
+          ditto "$A/VST3/$NAME.vst3" "$O/$NAME.vst3"; ditto "$A/AU/$NAME.component" "$O/$NAME.component"; ditto "$A/Standalone/$NAME.app" "$O/$NAME.app"
+          for x in vst3 component app; do codesign --force --deep --sign - "$O/$NAME.$x"; codesign --verify --strict --verbose "$O/$NAME.$x"; lipo -archs "$O/$NAME.$x/Contents/MacOS/$NAME"; done
+          cp -r LICENSE LICENSES NOTICE.md "$O/"; cp ${{ matrix.dir }}/INSTALL.txt "$O/READ ME FIRST.txt"
+          ditto -c -k --keepParent "$O" out/$NAME-Mac.zip
       - name: Ask Apple's own checker about the Audio Unit
         run: |
-          mkdir -p ~/Library/Audio/Plug-Ins/Components; ditto "out/Deadbug for Mac/Deadbug.component" ~/Library/Audio/Plug-Ins/Components/Deadbug.component
-          killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 2; auval -v aumu Dbug Rosn
+          mkdir -p ~/Library/Audio/Plug-Ins/Components; ditto "out/$NAME for Mac/$NAME.component" ~/Library/Audio/Plug-Ins/Components/$NAME.component
+          killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 2; auval -v aumu ${{ matrix.code }} Rosn
       - uses: actions/upload-artifact@v7
-        with: { name: Deadbug-Mac, path: out/Deadbug-Mac.zip, if-no-files-found: error }
+        with: { name: '${{ matrix.name }}-Mac', path: 'out/${{ matrix.name }}-Mac.zip', if-no-files-found: error }
       - name: Hand the checks to an Intel Mac
-        run: tar -cf checks.tar -C build RenderTest ShotTest_artefacts/Release/ShotTest
+        run: tar -cf checks.tar -C build $ENGINE ${WINDOW}_artefacts/Release/$WINDOW
       - uses: actions/upload-artifact@v7
-        with: { name: checks, path: checks.tar, retention-days: 1, if-no-files-found: error }
+        with: { name: 'checks-${{ matrix.name }}', path: checks.tar, retention-days: 1, if-no-files-found: error }
 
   # the same files hold a half for Intel: does that one work too?
   mac-intel:
+    name: ${{ matrix.name }}, Intel Mac
     needs: mac
+    strategy: *both
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { name: checks }
+        with: { name: 'checks-${{ matrix.name }}' }
       - run: tar -xf checks.tar && sysctl -n machdep.cpu.brand_string hw.optional.avx2_0
       - name: Check the engine
-        run: deadbug/plugin/Tools/check.sh ./RenderTest sums tuning clean bends rest hiss wild
+        run: deadbug/plugin/Tools/check.sh ./${{ matrix.engine }} ${{ matrix.engineparts }}
       - name: Check the plugin       # no graphics card here: SLOW draws two of the boards in 3D instead of all, which took half an hour
         env: { SLOW: 1 }
-        run: deadbug/plugin/Tools/check.sh ./ShotTest_artefacts/Release/ShotTest saving bench text window knobs drawing hands shapes round jumps playing
+        run: deadbug/plugin/Tools/check.sh ./${{ matrix.window }}_artefacts/Release/${{ matrix.window }} ${{ matrix.windowparts }}
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -101,8 +126,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { pattern: 'Deadbug-*', path: files, merge-multiple: true }
+        with: { pattern: '*-{Windows,Mac}', path: files, merge-multiple: true }
       - name: Draft
-        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ github.ref_name }}' }
-        run: gh release create "$TAG" files/*.zip --draft --verify-tag --title "Deadbug $TAG" --generate-notes
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
+        run: ls -la files && gh release create "$TAG" files/*.zip --draft --verify-tag --title "Rosin $TAG" --notes-file "releases/$TAG.md"

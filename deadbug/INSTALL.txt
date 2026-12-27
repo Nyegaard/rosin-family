@@ -24,7 +24,7 @@ MAC (macOS 11 or newer, Apple's own processors and Intel)
        xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Deadbug.vst3
 3. Start your music program again.
 
-The Mac version is built and tested by a machine. Nobody has played it on a real Mac yet: please say how it goes at
+The Mac version is built and tested by a machine, and has been tried in Logic Pro on one real Mac. Please say how it goes at
 https://github.com/Nyegaard/rosin-family/issues
 
 

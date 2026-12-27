@@ -1,0 +1,32 @@
+KICKBACK
+A drum machine where every drum is a real circuit, solved part by part while it plays.
+https://github.com/Nyegaard/rosin-family
+
+
+WINDOWS (10 or 11, 64-bit, a processor from about 2014 or newer)
+
+1. Copy the whole folder Kickback.vst3 to
+       C:\Program Files\Common Files\VST3
+2. Let your music program look for new plugins. In FL Studio: Options, Manage plugins, Find installed plugins.
+
+Kickback.exe is the same drum machine without a music program. It isn't signed, so Windows may ask before it starts:
+More info, Run anyway.
+
+
+MAC (macOS 11 or newer, Apple's own processors and Intel)
+
+1. Copy Kickback.component to  Library/Audio/Plug-Ins/Components  in your home folder (Logic, GarageBand),
+   and Kickback.vst3 to        Library/Audio/Plug-Ins/VST3        (the others).
+   The Library folder is hidden: in Finder choose Go, Go to Folder, and type  ~/Library/Audio/Plug-Ins
+2. Kickback isn't registered with Apple, which costs money every year, so macOS stops it at first. Tell it that you
+   trust these two, in Terminal:
+       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Kickback.component
+       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Kickback.vst3
+3. Start your music program again.
+
+The Mac version is built and tested by a machine. Nobody has played it on a real Mac yet: please say how it goes at
+https://github.com/Nyegaard/rosin-family/issues
+
+
+Free software under the GNU AGPL, version 3 or later: see LICENSE and NOTICE.md. The source code of this version is at
+the address above. The music you make with it is yours.

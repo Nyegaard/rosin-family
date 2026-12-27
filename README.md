@@ -13,9 +13,9 @@ while you play. Take a resistor out and you hear what happens when that resistor
 
 ## Get it
 
-**[Releases](https://github.com/Nyegaard/rosin-family/releases)** has ready-made files for Windows (VST3) and Mac (AU and VST3), with a short text on where to put them.
+**[Releases](https://github.com/Nyegaard/rosin-family/releases)** has ready-made files of both instruments for Windows (VST3) and Mac (AU and VST3), and each as a program of its own, with a short text on where to put them.
 The very newest is under [Actions](https://github.com/Nyegaard/rosin-family/actions/workflows/build.yml): open the top run with a green mark and scroll down to Artifacts. That needs a GitHub login.
-Everything there is built and tested by GitHub from the code you see here. To build it yourself, see [Deadbug](deadbug/README.md#build-and-check).
+Everything there is built and tested by GitHub from the code you see here. To build it yourself, see [Deadbug](deadbug/README.md#build-and-check) and [Kickback](kickback/README.md#build-and-check).
 
 ## Where the method comes from
 

@@ -7,9 +7,10 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <memory>
 using namespace kb;
 static bool bad = false;
-static void check (bool good, const char* what, const std::string& more = {}) { std::printf ("%s %s%s\n", good ? "ok  " : "BAD ", what, more.empty() ? "" : (": " + more).c_str()); bad = bad || ! good; }
+static void check (bool good, const char* what, const std::string& more = {}) { std::printf ("%s %s%s\n", good ? "ok  " : "FAIL", what, more.empty() ? "" : (": " + more).c_str()); bad = bad || ! good; }
 static void wav (const std::string& file, const std::vector<float>& L, const std::vector<float>& R, int rate)
 {
     std::ofstream o (file, std::ios::binary); const auto put = [&] (std::uint32_t v, int bytes) { for (int i = 0; i < bytes; ++i) o.put ((char) (v >> (8 * i))); }; const auto bytes = (std::uint32_t) L.size() * 6;
@@ -30,7 +31,7 @@ static double pitchOf (const std::vector<float>& x, double sr, int from, int to)
 // every joint's voltage before, during and after a hit
 static void nodes (int d, float velocity)
 {
-    Rig r; r.start(); r.e.chosen = d; std::vector<float> L, R; r.play (0.05, L, R); const auto& c = *r.e.circuit (d); std::vector<std::vector<std::pair<float, float>>> seen; const double at[] { 0.02, 0.022, 0.03, 0.05, 0.1, 0.3 }; r.e.hit (d, 0, 0, 0); r.play (0.021, L, R);
+    const auto made = std::make_unique<Rig>(); auto& r = *made; r.start(); r.e.chosen = d; std::vector<float> L, R; r.play (0.05, L, R); const auto& c = *r.e.circuit (d); std::vector<std::vector<std::pair<float, float>>> seen; const double at[] { 0.02, 0.022, 0.03, 0.05, 0.1, 0.3 }; r.e.hit (d, 0, 0, 0); r.play (0.021, L, R);
     for (double t : at) { if (seen.size() == 1) r.e.hit (d, velocity, 0, 0); r.play (t, L, R); seen.emplace_back(); for (int s = 0; s < c.slots; ++s) seen.back().push_back ({ r.e.seen.lo[s].load(), r.e.seen.hi[s].load() }); }
     for (size_t n = 1; n < c.deck.nodes.size(); ++n) { const int s = c.slot[n]; std::printf ("%-6s", c.deck.nodes[n].c_str()); for (const auto& x : seen) std::printf ("  %8.3f..%-8.3f", x[(size_t) s].first, x[(size_t) s].second); std::printf ("\n"); }
 }
@@ -38,7 +39,7 @@ static void nodes (int d, float velocity)
 // whole kits: loudness, the highest peak, and how much of one core they take. "kits", or the numbers of some; "wav <folder>" as well
 static void kitTest (int i, const std::string& folder, bool each)
 {
-    Rig r; r.e.alone = std::getenv ("HANDS") == nullptr; const auto& k = kits()[(size_t) i]; r.v = valuesOf (i); r.v[Volume] = each ? r.v[Volume] : 0; r.wires = readWires (k.wires); bool good = r.start(); for (const auto& [id, text] : k.solder) for (int d = 0; d < kDrums; ++d) if (std::string (id) == drum (d).id) good = r.build (d, text) && good; for (const auto& w : r.wires) { r.e.wires[w.a] |= 1u << w.b; r.e.wires[w.b] |= 1u << w.a; }
+    const auto made = std::make_unique<Rig>(); auto& r = *made; r.e.alone = std::getenv ("HANDS") == nullptr; const auto& k = kits()[(size_t) i]; r.v = valuesOf (i); r.v[Volume] = each ? r.v[Volume] : 0; r.wires = readWires (k.wires); bool good = r.start(); for (const auto& [id, text] : k.solder) for (int d = 0; d < kDrums; ++d) if (std::string (id) == drum (d).id) good = r.build (d, text) && good; for (const auto& w : r.wires) { r.e.wires[w.a] |= 1u << w.b; r.e.wires[w.b] |= 1u << w.a; }
     if (const int p = (int) r.v[PedalP]; p > 0) { spice::V kn[spice::kVars]; Engine::pedalKnobs (r.v, kn); std::string why; auto b = Board::make (pedalText (p), "", 0, r.e.step (r.v), Engine::world (r.v), kn, {}, &why); check (b != nullptr, "pedal", why); r.e.insertPedal (std::move (b), p); }
     std::string line; std::vector<float> all[2]; for (int p = 0; p < (int) k.patterns.size(); ++p)
     {
@@ -49,13 +50,13 @@ static void kitTest (int i, const std::string& folder, bool each)
         double most = 0; for (size_t q = 0; q + 19200 < L.size(); q += 4800) { double x = 0; for (size_t z = q; z < q + 19200; ++z) x += 0.5 * (L[z] * L[z] + R[z] * R[z]); most = std::max (most, x / 19200); }
         char t[220]; std::snprintf (t, sizeof t, "  %c: %5.1f dB, %5.1f at most, peak %.2f, cpu %3.0f%% (%3.0f)", 'A' + p, 10 * std::log10 (e / (double) L.size() + 1e-12), 10 * std::log10 (most + 1e-12), peak, 100 * took, 100 * worst); line += t; all[0].insert (all[0].end(), L.begin(), L.end()); all[1].insert (all[1].end(), R.begin(), R.end());
     }
-    std::printf ("%2d %-20s smoke %d%s\n", i, k.name, r.e.seen.smoke.load(), line.c_str()); bad = bad || ! good || r.e.seen.smoke > 0; if (! folder.empty()) wav (folder + "/kit" + std::to_string (i) + ".wav", all[0], all[1], 48000);
+    std::printf ("%s %2d %-20s smoke %d%s\n", good && r.e.seen.smoke == 0 ? "ok  " : "FAIL", i, k.name, r.e.seen.smoke.load(), line.c_str()); bad = bad || ! good || r.e.seen.smoke > 0; if (! folder.empty()) wav (folder + "/kit" + std::to_string (i) + ".wav", all[0], all[1], 48000);
 }
 
 // how loud each drum is for a string of voltages
 static void sweep()
 {
-    Rig r; r.start(); const float volts[] { 1.f, 1.5f, 2.f, 2.5f, 3.f, 3.6f, 4.5f, 5.5f, 8.f, 11.f, 14.f }; std::printf ("%-12s", "volts"); for (float v : volts) std::printf ("%7.1f", v); std::printf ("\n");
+    const auto made = std::make_unique<Rig>(); auto& r = *made; r.start(); const float volts[] { 1.f, 1.5f, 2.f, 2.5f, 3.f, 3.6f, 4.5f, 5.5f, 8.f, 11.f, 14.f }; std::printf ("%-12s", "volts"); for (float v : volts) std::printf ("%7.1f", v); std::printf ("\n");
     for (int d = 0; d < kDrums; ++d) { std::printf ("%-12s", drum (d).name); for (float v : volts) { std::vector<float> L, R; r.play (0.05, L, R); L.clear(); r.e.push (d, v, 1, 0, 0); r.play (0.3, L, R); double e = 0; for (float x : L) e += x * x; std::printf ("%7.1f", 10 * std::log10 (e / (double) L.size() + 1e-12)); r.e.silence(); r.play (0.3, L, R); } std::printf ("\n"); }
 }
 // what a wire between two drums changes: "join bd.bt:sd.w5:47k"
@@ -64,20 +65,33 @@ static void join (std::string text)
     for (auto& ch : text) if (ch == ':') ch = ' '; const auto w = readWires (text); if (w.empty()) { std::printf ("%s?\n", text.c_str()); return; } std::printf ("%-24s", text.c_str());
     for (int d : { w[0].a, w[0].b }) for (float volts : { 5.5f, 12.f })
     {
-        std::vector<float> got[2]; for (int with = 0; with < 2; ++with) { Rig r; r.v[(size_t) at (w[0].a, Level)] = r.v[(size_t) at (w[0].b, Level)] = 0.7f; if (with) { r.wires = w; r.e.wires[w[0].a] = 1u << w[0].b; r.e.wires[w[0].b] = 1u << w[0].a; } if (! r.start()) return; std::vector<float> L, R; r.play (0.1, L, R); L.clear(); R.clear(); r.e.push (d, volts, 1, 0, 0); r.play (0.6, L, R); got[with] = L; if (r.e.seen.smoke > 0) std::printf (" SMOKE"); }
+        std::vector<float> got[2]; for (int with = 0; with < 2; ++with) { const auto made = std::make_unique<Rig>(); auto& r = *made; r.v[(size_t) at (w[0].a, Level)] = r.v[(size_t) at (w[0].b, Level)] = 0.7f; if (with) { r.wires = w; r.e.wires[w[0].a] = 1u << w[0].b; r.e.wires[w[0].b] = 1u << w[0].a; } if (! r.start()) return; std::vector<float> L, R; r.play (0.1, L, R); L.clear(); R.clear(); r.e.push (d, volts, 1, 0, 0); r.play (0.6, L, R); got[with] = L; if (r.e.seen.smoke > 0) std::printf (" SMOKE"); }
         double a = 0, b = 0, c = 0; for (size_t i = 0; i < got[0].size(); ++i) { a += got[0][i] * got[0][i]; b += got[1][i] * got[1][i]; c += std::pow (got[1][i] - got[0][i], 2.0); } float peak = 0; for (float x : got[1]) peak = std::max (peak, std::abs (x)); std::printf ("  %s %4.1f V: change %6.1f dB, level %+5.1f, peak %.2f", drum (d).id, volts, 10 * std::log10 (c / a + 1e-12), 10 * std::log10 (b / a), peak);
     }
     std::printf ("\n");
 }
+// what must hold on every computer: "drums", and "kits1" to "kits4" for a quarter of the kits each. For the checks GitHub makes
+static void eachDrum()
+{
+    static const float pitch[kDrums] { 50, 0, 90, 140, 190, 0, 0, 0, 0, 0, 815, 199, 287, 419, 2541, 0 }, size[kDrums] { .322f, .332f, .233f, .240f, .246f, .283f, .258f, .227f, .164f, .182f, .256f, .195f, .192f, .202f, .199f, .250f };
+    const auto made = std::make_unique<Rig>(); auto& r = *made; if (! r.start()) return; for (int d = 0; d < kDrums; ++d)
+    {
+        std::vector<float> L, R; r.play (0.05, L, R); r.e.hit (d, 0.66f, 0, 0); L.clear(); R.clear(); while (L.size() < 5 * 48000) { r.play (0.02, L, R); if (! r.e.sounding()) break; }
+        float peak = 0; bool real = true; for (float x : L) { peak = std::max (peak, std::abs (x)); real = real && std::isfinite (x); } size_t last = 0; for (size_t i = 0; i < L.size(); ++i) if (std::abs (L[i]) > peak * 0.1f) last = i; const double hz = pitchOf (L, 48000, (int) (last * 0.3), (int) std::min (9600.0, last * 1.6)), off = 20 * std::log10 (peak / size[d] + 1e-9);
+        char t[160]; std::snprintf (t, sizeof t, "%.1f Hz, %+.1f dB from what it was, quiet after %.2f s, burnt out %d", hz, off, (double) L.size() / 48000, r.e.seen.smoke.load()); check (real && ! r.e.sounding() && r.e.seen.smoke == 0 && std::abs (off) < (drum (d).metal ? 5 : 3) && (pitch[d] == 0 || std::abs (hz / pitch[d] - 1) < 0.03), drum (d).name, t);
+    }
+}
 int main (int argc, char** argv)
 {
+    if (argc > 1 && ! std::strcmp (argv[1], "drums")) { spice::noTinyNumbers(); eachDrum(); return bad; }
+    if (argc > 1 && ! std::strncmp (argv[1], "kits", 4) && argv[1][4] >= '1' && argv[1][4] <= '4') { spice::noTinyNumbers(); for (int i = argv[1][4] - '1'; i < (int) kits().size(); i += 4) kitTest (i, {}, true); return bad; }
     if (argc > 2 && ! std::strcmp (argv[1], "join")) { spice::noTinyNumbers(); for (int i = 2; i < argc; ++i) join (argv[i]); return 0; }
     if (argc > 1 && ! std::strcmp (argv[1], "sweep")) { spice::noTinyNumbers(); sweep(); return 0; }
     if (argc > 1 && ! std::strcmp (argv[1], "kits")) { spice::noTinyNumbers(); std::string folder; std::vector<int> who; bool level = false; for (int i = 2; i < argc; ++i) if (! std::strcmp (argv[i], "wav")) folder = argv[++i]; else if (! std::strcmp (argv[i], "level")) level = true; else who.push_back (std::atoi (argv[i])); if (who.empty()) for (int i = 0; i < (int) kits().size(); ++i) who.push_back (i); for (int i : who) kitTest (i, folder, level); return bad; }
     if (argc > 2 && ! std::strcmp (argv[1], "nodes")) { spice::noTinyNumbers(); for (int d = 0; d < kDrums; ++d) if (! std::strcmp (argv[2], drum (d).id)) nodes (d, argc > 3 ? (float) std::atof (argv[3]) : 0.66f); return 0; }
     spice::noTinyNumbers(); std::string folder; std::vector<int> who; float volts = 0.66f, decay = -1, tone = -1, extra = -1;
     for (int i = 1; i < argc; ++i) { if (! std::strcmp (argv[i], "wav")) { folder = argv[++i]; continue; } if (! std::strcmp (argv[i], "vel")) { volts = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "decay")) { decay = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "tone")) { tone = (float) std::atof (argv[++i]); continue; } if (! std::strcmp (argv[i], "extra")) { extra = (float) std::atof (argv[++i]); continue; } for (int d = 0; d < kDrums; ++d) if (! std::strcmp (argv[i], drum (d).id) || ! std::strcmp (argv[i], "all")) who.push_back (d); }
-    Rig r; if (! r.start()) return 1; for (int d : who) { if (decay >= 0) r.v[(size_t) at (d, Decay)] = decay; if (tone >= 0) r.v[(size_t) at (d, Tone)] = tone; if (extra >= 0) r.v[(size_t) at (d, Extra)] = extra; }
+    const auto made = std::make_unique<Rig>(); auto& r = *made; if (! r.start()) return 1; for (int d : who) { if (decay >= 0) r.v[(size_t) at (d, Decay)] = decay; if (tone >= 0) r.v[(size_t) at (d, Tone)] = tone; if (extra >= 0) r.v[(size_t) at (d, Extra)] = extra; }
     std::printf ("%-12s %5s %5s %7s %7s %7s %8s %8s %7s %7s %6s\n", "drum", "parts", "nodes", "peak", "rms", "pitch", "-20 dB", "-60 dB", "sleeps", "cpu %", "rounds");
     for (int d : who)
     {

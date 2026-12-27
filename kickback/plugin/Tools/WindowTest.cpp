@@ -116,16 +116,18 @@ static void pictures (const juce::File& folder, int view, const juce::StringArra
         if (! which.isEmpty() && ! which.contains (drum (d).id)) continue; s.proc.view = view; s.proc.choose (d); ed.tick(); s.proc.tap (d); s.run (0.2); const double t0 = now(); ed.tick(); const double t1 = now(); for (int i = 0; i < 4; ++i) { s.run (0.03); ed.tick(); } const auto f = folder.getChildFile (juce::String (view == 1 ? "drawing_" : "bench_") + drum (d).id + ".png"); const double t2 = now(); save (ed, f); std::printf ("%s: first %.0f ms, then a picture of all of it %.0f ms\n", drum (d).id, t1 - t0, now() - t2); std::fflush (stdout);
     }
 }
-static void round (const juce::File& folder, const juce::StringArray& which)
+static void round (const juce::File& folder, juce::StringArray which)
 {
+    if (which.isEmpty() && std::getenv ("SLOW") != nullptr) which = { "bd", "cy" };      // for a computer without a graphics card
     juce::Component stage; Stand s; auto ed = std::make_unique<KickbackEditor> (s.proc); std::mutex lock; juce::Image got; std::atomic<int> drawn { 0 };
     ed->round.onDrawn = [&] (int w, int h, const std::vector<std::uint8_t>& px) { juce::Image i (juce::Image::ARGB, w, h, false, juce::SoftwareImageType()); { juce::Image::BitmapData d (i, juce::Image::BitmapData::writeOnly); for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) { const auto* q = &px[(size_t) ((h - 1 - y) * w + x) * 4]; d.setPixelColour (x, y, juce::Colour (q[0], q[1], q[2])); } } const std::lock_guard<std::mutex> l (lock); got = i; ++drawn; };
     stage.addAndMakeVisible (*ed); stage.setSize (ed->getWidth(), ed->getHeight()); const auto screens = juce::Desktop::getInstance().getDisplays().getTotalBounds (false); stage.setTopLeftPosition (screens.getRight() + 200, screens.getY() + 50); stage.addToDesktop (juce::ComponentPeer::windowIsTemporary | juce::ComponentPeer::windowIgnoresKeyPresses); stage.setVisible (true); ed->showView (2); for (int i = 0; i < 100 && drawn < 3 && ed->round.trouble().isEmpty(); ++i) { ed->tick(); pump (30); } if (! ed->round.works()) { check (false, "no 3D here: " + ed->round.trouble()); }
     for (int d = 0; d < kDrums && ed->round.works(); ++d) { if (! which.isEmpty() && ! which.contains (drum (d).id)) continue; s.proc.choose (d); ed->tick(); s.proc.tap (d); s.run (0.1); pump (300); ed->round.look (0.25f, 0.85f, 1); ed->round.settle(); const int was = drawn; for (int i = 0; i < 40 && drawn < was + 3; ++i) pump (50); juce::Image pic; { const std::lock_guard<std::mutex> l (lock); pic = got.createCopy(); } auto whole = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.f); { juce::Graphics g (whole); g.drawImage (pic, ed->round.getBounds().toFloat()); g.setOrigin (ed->round.getPosition()); ed->round.paint (g); } write (whole, folder.getChildFile (juce::String ("round_") + drum (d).id + ".png")); std::printf ("%s\n", drum (d).id); }
     ed->round.setVisible (false); pump (100); ed->round.onDrawn = nullptr; stage.removeAllChildren(); ed = nullptr;
 }
-static void kitPictures (const juce::File& folder, const juce::StringArray& which)
+static void kitPictures (const juce::File& folder, juce::StringArray which)
 {
+    if (which.isEmpty()) which = { "0", "14", "16" };
     Stand s; KickbackEditor ed (s.proc); for (const auto& w : which) { s.proc.setCurrentProgram (w.getIntValue()); s.proc.page = 1; s.proc.playOn = true; s.run (0.7); for (int i = 0; i < 4; ++i) { s.run (0.03); ed.tick(); } save (ed, folder.getChildFile ("kit_" + w + ".png")); }
 }
 int main (int argc, char** argv)

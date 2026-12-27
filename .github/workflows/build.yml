@@ -132,7 +132,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { pattern: '*-{Windows,Mac}', path: files, merge-multiple: true }
+        with: { pattern: '{Deadbug,Kickback}-*', path: files, merge-multiple: true }
+      - name: Look into the four files
+        run: |
+          ls -la files; test "$(ls files/*.zip | wc -l)" = 4
+          for f in files/*.zip; do echo "== $f"; unzip -tq "$f"; unzip -l "$f" | grep -v "/$" | awk '{ $2 = $3 = ""; print }' | grep -v "LICENSES/"; unzip -l "$f" | grep -q "READ ME FIRST.txt"; done
       - name: Draft
         env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
-        run: ls -la files && gh release create "$TAG" files/*.zip --draft --verify-tag --title "Rosin $TAG" --notes-file "releases/$TAG.md"
+        run: gh release create "$TAG" files/*.zip --draft --verify-tag --title "Rosin $TAG" --notes-file "releases/$TAG.md"

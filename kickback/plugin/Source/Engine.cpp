@@ -77,7 +77,12 @@ void Engine::prepare (double rate, const Values& v)
         for (int q = 0; q < 6; ++q) for (int l = 0; l < kLanes; ++l) { d.squares.ph[q].set (l, 0.137 * (q + 1) + 0.219 * l - std::floor (0.137 * (q + 1) + 0.219 * l)); d.squares.last[q] = 0.0; }
         if (d.board != nullptr) { d.board->batch = std::make_unique<Batch> (*d.board->rest); d.board->batch->setStep (1 / (sr * os)); }
     }
-    if (helpers.empty()) { const int spare = std::clamp ((int) std::thread::hardware_concurrency() / 2 - 1, 0, 2); for (int i = 0; i < spare; ++i) try { helpers.emplace_back ([this] { help(); }); } catch (...) {} }      // without them everything still plays, on one core
+   #if defined (__APPLE__) && defined (__aarch64__)
+    const int cores = (int) std::thread::hardware_concurrency() - 1;      // every one of them is a real core
+   #else
+    const int cores = (int) std::thread::hardware_concurrency() / 2;      // two of them share a core
+   #endif
+    if (helpers.empty()) { const int spare = hands >= 0 ? hands : std::clamp (cores - 1, 0, 2); for (int i = 0; i < spare; ++i) try { helpers.emplace_back ([this] { help(); }); } catch (...) {} }      // without them everything still plays, on one core
     const int taps = 48 * os + 1; fir.assign ((size_t) taps, 0.f); double total = 0; const auto bessel = [] (double x) { double t = 1, s = 1; for (int k = 1; k < 30; ++k) { t *= x * x / (4.0 * k * k); s += t; } return s; };
     for (int i = 0; i < taps; ++i) { const double x = i - (taps - 1) * 0.5, y = 2.0 * x / (taps - 1), c = 0.462 / os, w = bessel (8.6 * std::sqrt (std::max (0.0, 1 - y * y))) / bessel (8.6), f = x == 0 ? 2 * c : std::sin (6.283185307179586 * c * x) / (3.14159265358979 * x); fir[(size_t) i] = (float) (f * w); total += f * w; }
     for (auto& f : fir) f = (float) (f / total); const auto clear = [&] (Down& d) { for (auto& h : d.hist) h.assign ((size_t) taps * 2, 0.f); d.at = 0; d.x = d.y = {}; }; clear (clean); clear (dirty); for (auto& o : own) clear (o);

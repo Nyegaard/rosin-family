@@ -77,6 +77,10 @@ jobs:
       - name: Check the plugin
         env: { KEEP: checked }
         run: deadbug/plugin/Tools/check.sh build/${WINDOW}_artefacts/Release/$WINDOW ${{ matrix.windowparts }}
+      - name: Check three threads at once, as on a real Mac      # this one has three cores and would use two
+        if: matrix.name == 'Kickback'
+        env: { HANDS: 2 }
+        run: for part in export storm; do deadbug/plugin/Tools/check.sh build/${WINDOW}_artefacts/Release/$WINDOW $part; done
       - name: Check the finished file
         run: build/HostTest_artefacts/Release/HostTest build/${NAME}_artefacts/Release/VST3/$NAME.vst3
       - name: Keep what the window looked like here

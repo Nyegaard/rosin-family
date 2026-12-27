@@ -132,6 +132,7 @@ static void kitPictures (const juce::File& folder, juce::StringArray which)
 }
 int main (int argc, char** argv)
 {
+    if (const char* hands = std::getenv ("HANDS")) Engine::hands = std::atoi (hands);      // how many threads help
     juce::ScopedJuceInitialiser_GUI gui; const juce::String part = argc > 1 ? argv[1] : "beat"; const auto folder = argc > 2 ? juce::File::getCurrentWorkingDirectory().getChildFile (juce::String::fromUTF8 (argv[2])) : juce::File::getCurrentWorkingDirectory(); juce::StringArray which; for (int i = 3; i < argc; ++i) which.add (argv[i]);
     if (part == "beat") beat(); else if (part == "saving") saving(); else if (part == "steps") steps(); else if (part == "solder") solder(); else if (part == "across") across(); else if (part == "outputs") outputs(); else if (part == "export") exporting(); else if (part == "storm") storm(); else if (part == "pictures") pictures (folder, 0, which); else if (part == "drawings") pictures (folder, 1, which); else if (part == "round") round (folder, which); else if (part == "kits") kitPictures (folder, which); else { std::printf ("no part is called %s\n", part.toRawUTF8()); return 2; }
     std::printf (fails ? "%d failed\n" : "All good\n", fails); return fails ? 1 : 0;

@@ -72,6 +72,7 @@ public:
     void silence();
     void skip (int drum, long long step) { skipped[(size_t) drum] = step; }      // that step of the pattern has just been played by hand
     bool sounding() const;
+    static inline int hands = -1;                    // helpers beside the sound's own thread. Below 0: as many as suit this computer
     std::atomic<bool> alone { false }, record { false };             // alone: everything on one thread, for the tests and for exports
 
     Patterns patterns; Seen seen;

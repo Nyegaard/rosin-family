@@ -52,8 +52,34 @@ const Values& defaults() { static const auto v = [] { Values x {}; for (int i = 
 int paramNamed (const std::string& id) { const auto& l = paramList(); for (size_t i = 0; i < l.size(); ++i) if (l[i].id == id) return (int) i; return -1; }
 
 #define DECK(x) std::string (Decks::x##_cir, (size_t) Decks::x##_cirSize)
-const char* deckText (int i)
+const std::vector<CircuitAbout>& circuits (int d)
 {
+    static const auto all = []
+    {
+        std::array<std::vector<CircuitAbout>, kDrums> v; for (auto& x : v) x.push_back ({ "808", "TR-808", nullptr }); const auto put = [&] (std::initializer_list<int> ds, const char* id, const char* name, const char* how) { for (int q : ds) v[(size_t) q].push_back ({ id, name, how }); };
+        put ({ 0 }, "606", "TR-606", "Two bells at 60 and 129 Hz, hit by the same pulse and mixed. Nothing bends and nothing clicks: a small, dry, polite thump.");
+        put ({ 1 }, "606", "TR-606", "One bell that starts high and falls to 205 Hz, and hiss that a single transistor chops up. Thin, quick and sharp.");
+        put ({ 2, 4 }, "606", "TR-606", "A bell held up by an envelope for the first moment, so that it falls into its pitch, and a little dark hiss behind it.");
+        put ({ 7 }, "606", "TR-606", "Six square waves at other pitches than the TR-808's, chopped by a transistor whose supply is the envelope. Dry, bright and busy.");
+        put ({ 8 }, "606", "TR-606", "The closed hat's circuit with a slower envelope. On the original the clock of the tempo cuts it off, here the Decay knob does; and the closed hat, as ever.");
+        put ({ 9 }, "606", "TR-606", "The six squares in two bands, each chopped by a transistor of its own: a quick one for the top, a slow one for the body.");
+        put ({ 0 }, "909", "TR-909", "Not a bell but an oscillator: a triangle that starts high and falls to 54 Hz, rounded by two diodes. Click and hiss come from a circuit of their own. The sound of house.");
+        put ({ 1 }, "909", "TR-909", "Two oscillators that start together on every hit and fall together, and hiss in two halves: a low one that stays, a high one that is gone at once.");
+        put ({ 2, 3, 4 }, "909", "TR-909", "Three oscillators that start together on every hit and fall together, each with a volume of its own, and a puff of hiss on top.");
+        put ({ 5 }, "909", "TR-909", "Three bells hit so hard that they run into their own limits, then two diodes that flatten what is left. All bite.");
+        put ({ 6 }, "909", "TR-909", "The TR-808's idea with other parts: hiss through a gate that opens three times in a row and once more slowly, and a room behind it.");
+        return v;
+    }(); return all[(size_t) std::clamp (d, 0, kDrums - 1)];
+}
+std::string planOf (int d, const std::string& which) { const std::string id (drum (d).id); if (which.size() > 1 && which[0] == '@') for (const auto& c : circuits (d)) if (which.substr (1) == c.id && c.id[0] != '8') return id + c.id[0]; return id; }
+const char* deckText (int i, const std::string& which)
+{
+    if (const auto plan = planOf (i, which); plan.size() == 3)
+    {
+        static const std::vector<std::pair<std::string, std::string>> more { { "bd6", DECK (bd6) }, { "sd6", DECK (sd6) }, { "lt6", DECK (lt6) }, { "ht6", DECK (ht6) }, { "ch6", DECK (ch6) }, { "oh6", DECK (oh6) }, { "cy6", DECK (cy6) },
+            { "bd9", DECK (bd9) }, { "sd9", DECK (sd9) }, { "lt9", DECK (lt9) }, { "mt9", DECK (mt9) }, { "ht9", DECK (ht9) }, { "rs9", DECK (rs9) }, { "cp9", DECK (cp9) } };
+        for (const auto& [name, text] : more) if (name == plan) return text.c_str();
+    }
     static const std::array<std::string, kDrums> all { DECK (bd), DECK (sd), DECK (lt), DECK (mt), DECK (ht), DECK (rs), DECK (cp), DECK (ch), DECK (oh), DECK (cy), DECK (cb), DECK (lc), DECK (mc), DECK (hc), DECK (cl), DECK (ma) };
     return all[(size_t) std::clamp (i, 0, kDrums - 1)].c_str();
 }

@@ -99,7 +99,7 @@ private:
     struct Bjt { Pins p; int part; double s; V is, a, vt, crit, ibf, ibr, ivaf; V be, bc; };
     struct Fet { Pins p; int part; double s; bool junction; V vto, beta, lambda, is, a, vt, crit; V gs, gd; };
     struct Triode { Pins p; int part; V mu, ex, kg, kp, kvb, rgi, mu1, kg2, kp1; V pk, gk; };
-    struct Opamp { Pins p; int part; V w; double go, head, slew; V x, d0, gain, hist, mid, swing, d, per, live; };
+    struct Opamp { Pins p; int part; V w; double go, head, slew; bool flips; V y, d1, x, d0, gain, hist, mid, swing, d, per, live; };
     struct Limited { Pins p; int part; double lim, go; V gain, d; };
     struct Ota { Pins p; int part, top; double head, vt, a, k; V is, off, ratio, crit; V d, b, y, hi, lo, near; };
     struct Norton { Pins p; int part, top; double head, low, go, bf, iq, c, leak, vt, a; V is, ratio, crit; V x, gain, hist, mid, swing, vp, vn, edge, gmost; };

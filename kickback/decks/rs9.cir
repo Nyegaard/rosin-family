@@ -1,0 +1,73 @@
+TR-909 Rim Shot
+* After the rim shot of the Roland TR-909, 1983: three bridged Ts, near 220, 500 and 1000 Hz, hit so hard that they run into their own limits, then
+* two diodes that clip the sum, and a transistor that lets it through for a moment.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0). C121 and C122 are
+* 0.01u on Roland's sheet, but every recording they compared fits 0.047u better, so here they are that.
+.knob tone "Tone" From the low one to the high one. The original has fixed resistors
+.knob res "Decay" How long the transistor stays open: a box of capacitors. The original has one fixed one
+.knob shape "Bite" How hard the diodes are driven. The original has fixed resistors
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res shape
+.strike 2m
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: five volts for two milliseconds, of which only the edge gets through C111
+Vtrig trig 0 TRIG 5
+Vacc ac 0 ACCENT 1
+C111 trig na 0.018u
+D89 na d89 1SS133
+R396 d89 nb 22k
+R395 nb 0 22k
+R399 na b63 22k
+R398 b63 0 10k
+Q63 c63 b63 0 2SC2603
+* ---- how long it stays open
+R402 ac b64 1Meg
+Q64 c64 b64 ac 2SA1115
+R400 b64 d90 47k
+D90 d90 c63 1SS133
+R401 c64 env 2.7k
+C119 env 0 {0.047u*5^(2*res-1)}
+R403 env b65 1Meg
+* ---- 500 Hz
+X48a nb n1 vcc vee o1 M5218
+R407 n1 o1 470k
+C113 n1 m1 0.01u
+C112 m1 o1 0.01u
+R394 m1 0 2.2k
+* ---- 220 Hz
+X49a nb n2 vcc vee o2 M5218
+R414 n2 o2 330k
+C116 n2 m2 0.027u
+C115 m2 o2 0.027u
+R411 m2 0 2.2k
+* ---- 1000 Hz
+X49b nb n3 vcc vee o3 M5218
+R416 n3 o3 470k
+C118 n3 m3 4.7n
+C117 m3 o3 4.7n
+R404 m3 0 2.2k
+* ---- the sum, and two diodes
+R408 o1 s {12k*5^(1-2*shape)}
+R415 o2 s {12k*5^(1-2*shape)*6^(2*tone-1)}
+R417 o3 s {3.3k*5^(1-2*shape)*6^(1-2*tone)}
+D92 s 0 1SS133
+D91 0 s 1SS133
+R423 s c65 12k
+R418 c65 0 680
+Q65 c65 b65 x50 2SC2603
+* ---- the way out: the level knob is what X50a is fed back with, and X50b keeps the thump out
+RV19 o50 x50 {100k*amount^2+100}
+C120 x50 o50 220p
+X50a 0 x50 vcc vee o50 M5218
+C121 o50 h50 0.047u
+C122 h50 p50 0.047u
+R420 p50 0 220k
+R422 h50 n50 22k
+R419 n50 0 4.7k
+R421 n50 out 4.7k
+X50b p50 n50 vcc vee out M5218
+.out out 0 0.0838
+.options vntol=2m predict=0
+.end

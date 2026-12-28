@@ -1,0 +1,74 @@
+TR-606 High Tom
+* After the high tom of the Roland TR-606, 1981: a bridged T at 206 Hz that starts higher and falls, and a little dark hiss.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0).
+.knob shape "Skin" How much of the dark hiss is in it. The original has a fixed resistor there
+.knob res "Decay" How long it rings: two resistors that turn against each other, so the pitch stays. The original has fixed ones
+.knob tone "Bend" How long it stays above its pitch before it falls: a box of capacitors. The original has one fixed one
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res shape
+* ---- power: one side of 15 volts
+Vcc vcc 0 SUPPLY 15
+R352 vcc vb1 100
+C324 vb1 0 47u
+* ---- the trigger: KEY is pulled down for a millisecond, and Q302 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R304 key kb 10k
+R305 kb acc 4.7k
+C330 kb acc 1n
+Q302 t kb acc 2SA733
+R309 t a 10k
+R310 a 0 1k
+C307 a n 3.9n
+* ---- the middle of the supply, 7.9 volts
+R322 vb1 vb 10k
+C306 vb 0 47u
+R328 vb n 22k
+R330 n 0 47k
+* ---- 206 Hz, or 625 while Q308 shorts out R333
+X9b n v vcc 0 o LM358
+C310 v m 0.018u
+C311 m o 0.018u
+R335 v o {2Meg*4^(2*res-1)}
+R334 m k {100*4^(1-2*res)}
+R333 k 0 {820*4^(1-2*res)}
+Q308 k b7 0 2SC945
+R331 env b7 680k
+R332 b7 0 22k
+* ---- the envelope that bends it
+R314 t b5 100k
+Q305 c5 b5 0 2SC945
+R315 c5 e6 100k
+R316 c5 b6 10k
+Q306 env b6 e6 2SA733
+R321 vb1 e6 100
+C302 e6 0 47u
+C303 env 0 {0.47u*6^(2*tone-1)}
+* ---- the hiss, already below 273 Hz, chopped by Q310
+Vnoise wn 0 PINK 1
+R346 wn nf 10k
+R347 nf 0 4.7k
+D301 t tn 1N4148
+R337 tn ce 2.2k
+C313 ce 0 0.068u
+R338 ce nj 1Meg
+C312 nf nj 0.047u
+R339 nj b10 33k
+Q310 c10 b10 0 2SC945
+R350 vc c10 4.7k
+R351 vb1 vc 10k
+C318 vc 0 47u
+C316 c10 h1 0.047u
+R340 h1 0 22k
+R348 h1 hs 10k
+C317 hs 0 0.01u
+R349 hs lv {100k*12^(1-2*shape)}
+* ---- both together, and the level knob
+R327 o s1 15k
+C309 s1 lv 1u
+RV5a lv out {50k*(1-amount^1.6)+10}
+RV5b out 0 {50k*amount^1.6+10}
+R108 out 0 22k
+.out out 0 0.885
+.options vntol=2m predict=0
+.end

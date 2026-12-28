@@ -1,0 +1,101 @@
+TR-909 Hand Clap
+* After the hand clap of the Roland TR-909, 1983: the TR-808's idea with other parts. Four comparators open a gate three times in a row and then
+* once for longer, and a transistor used upside down is the room.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0). The amplifier with a
+* current for a volume is a BA662 there and a CA3080 here.
+.knob tone "Tone" How high the noise sits. The original has a fixed resistor here
+.knob shape "Spread" How far apart the hands are. The original has fixed resistors here
+.knob res "Room" How long the slow gate stays open. The original has fixed capacitors here
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone shape res
+.strike 2m
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+Vhalf half 0 SUPPLY -7.5
+* ---- the trigger: five volts for two milliseconds, and Q36 hands on the voltage of the accent line
+Vtrig trig 0 TRIG 5
+Vacc ac 0 ACCENT 1
+R215 trig b35 22k
+R216 b35 0 10k
+Q35 c35 b35 0 2SC2603
+R210 c35 b36 22k
+R211 b36 ac 10k
+Q36 t b36 ac 2SA1115
+* ---- the noise, narrowed to where hands are
+Vnoise wn 0 NOISE 15.3
+R208 wn a1 47k
+R209 a1 0 {10k*6^(1-2*tone)}
+C42 a1 a2 4.7n
+C43 a1 band 4.7n
+R207 a2 band 150k
+X26b 0 a2 vcc vee band M5218
+* ---- a window of thirty milliseconds: the first comparator empties C62, R229 fills it again
+R213 t t1 22k
+R218 t1 vee 22k
+R214 r1 vee 4.7k
+R217 r1 r2 4.7k
+R219 r2 0 4.7k
+E29a k1 half r1 t1 300 LIM=7.6 RO=20
+D29a w1 k1 BAT41
+C62 w1 0 27n
+R229 w1 0 {1Meg*3^(2*shape-1)}
+E29b k2 half w1 r2 300 LIM=7.6 RO=20
+D29b w2 k2 BAT41
+R227 w2 w3 2.7k
+R228 w3 0 5.6k
+* ---- inside the window, a saw: C65 fills through R220, and Q86 empties it whenever the fourth comparator says so
+E29c k4 half r2 w2 300 LIM=7.6 RO=20
+D29c s1 k4 BAT41
+R220 s1 0 {82k*3^(2*shape-1)}
+D54 s1 saw 1SS133
+C65 saw 0 0.47u
+Rleak saw vee 47Meg
+R225 saw c1 1Meg
+E29d k3 half c1 w3 300 LIM=7.6 RO=20
+D29d c2 k3 BAT41
+C63 c2 c1 220p
+R222 c2 0 10k
+R221 c2 q1 18k
+C64 w2 q2 1n
+D55 vee q2 1SS133
+R226 q1 q2 68k
+Q86 q3 q1 vee 2SC2603
+R223 saw q3 330
+* ---- the saw turns into a current, and the current is how far the gate is open
+R224 q3 v1 470k
+R238 v1 0 15k
+R235 ac v2 15k
+Q38a v3 v1 v2 2SA1115
+Q38b vee v4 v2 2SA1115
+R230 v4 0 2.2k
+R494 v4 v5 47k
+RTMa v5 0 7.45k
+RTMb v5 vee 2.55k
+C56 band g1 22n
+R202 g1 g2 39k
+R201 g2 0 1k
+R236 g3 0 1k
+X30 g3 g2 v3 vcc vee g4 CA3080
+R237 g4 0 82k
+C58 g4 m1 1n
+* ---- the room: Q37, and what C59 and C61 still hold
+C55 band u1 0.47u
+R204 u1 u2 1k
+C57 u2 0 0.47u
+R205 u2 u3 3.3k
+R203 u3 0 47
+Q37 u3 b37 m1 2SC2603
+D52 t e1 1SS133
+C59 e1 0 {0.1u*2.2^(2*res-1)}
+R233 e1 e2 470k
+C61 e2 0 {0.1u*2.2^(2*res-1)}
+D53 0 e2 1SS133
+R234 e2 b37 470k
+* ---- the way out: the level knob is what X28a is fed back with
+RV20 out m1 {50k*amount^2+100}
+X28a 0 m1 vcc vee out M5218
+.out out 0 0.97
+.calm X26b
+.options vntol=2m predict=0
+.end

@@ -24,6 +24,7 @@ struct Board                                         // a circuit with the power
 {
     std::shared_ptr<const spice::Circuit> circuit; std::unique_ptr<spice::Batch> batch, rest;      // rest: what it goes back to if it goes up in smoke
     std::unique_ptr<std::atomic<float>[]> scales;    // parts turned by hand, while it plays
+    double strike = 1e-3, squares[6] { 1, 1, 1, 1, 1, 1 }; bool metal = false;      // how long a hit holds its line, whether the six squares are in it, and their pitches against the usual ones
     int drum = 0, send = -1; bool same = false;      // same: only something soldered, so the voltages can stay
     struct End { int slot = -1, wire = -1; double ohms = 0; } ends[kWires];      // wires to other drums: which joint, and which wire of the list
     static std::unique_ptr<Board> make (const std::string& deckText, const std::string& edits, int drum, double step, const spice::World&, const spice::V* vars, const std::vector<Wire>& wires = {}, std::string* problem = nullptr);

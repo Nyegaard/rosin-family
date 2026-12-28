@@ -1,0 +1,48 @@
+TR-606 Bass Drum
+* After the bass drum of the Roland TR-606, 1981: two things that ring, 60 and 129 Hz, hit by the same pulse and mixed. Nothing else in it.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0).
+.knob tone "Tone" How much of the higher one goes into the mix. The original has a fixed resistor there
+.knob res "Decay" How long the low one rings: two resistors that turn against each other, so the pitch stays. The original has fixed ones
+.knob shape "Hit" How hard the pulse hits them: past the middle the op-amps run out of room. The original is in the middle
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res shape
+* ---- power: one side of 15 volts, and everything rests in the middle of it
+Vcc vcc 0 SUPPLY 15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q15 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R67 key kb 10k
+R62 kb acc 4.7k
+Q15 t kb acc 2SA733
+R63 t a 10k
+R64 a 0 {1k*6^(2*shape-1)}
+C25 a n 0.47u
+* ---- the middle of the supply, 8.9 volts
+R52 vcc c18 10k
+C18 c18 0 47u
+R51 c18 n 22k
+R65 n 0 47k
+* ---- 60 Hz
+X5a n v1 vcc 0 o1 LM358
+C20 v1 m1 0.056u
+C19 m1 o1 0.056u
+R58 m1 0 {3.3k*6^(1-2*res)}
+R59 v1 o1 {680k*6^(2*res-1)}
+* ---- 129 Hz
+X5b n v2 vcc 0 o2 LM358
+C24 v2 m2 0.015u
+C23 m2 o2 0.015u
+R66 m2 0 12k
+R61 v2 o2 560k
+* ---- both together, and the level knob
+R56 o1 s1 10k
+C16 s1 lv 1u
+R60 o2 s2 {18k*5^(1-2*tone)}
+C22 s2 lv 1u
+C21 lv 0 0.01u
+RV3a lv out {50k*(1-amount^1.6)+10}
+RV3b out 0 {50k*amount^1.6+10}
+R57 out 0 47k
+.out out 0 0.412
+.options vntol=2m predict=0
+.end

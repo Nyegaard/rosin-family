@@ -69,7 +69,7 @@ void KickbackProcessor::follow (bool rendering)
     const juce::ScopedLock lock (making); builtFor = wanted; for (int d = 0; d < kDrums; ++d) if (built[(size_t) d] != Built { text (d), edits[(size_t) d], wiresOf (d), true }) build (d, rendering);
 }
 void KickbackProcessor::choose (int d) { drumNow = juce::jlimit (0, (int) kDrums - 1, d); trouble.clear(); if (own != nullptr) own->chosen = board(); ++boards; }
-bool KickbackProcessor::touched (int d) const { return ! decks[(size_t) d].empty() || ! schema::noPlaces (edits[(size_t) d]).empty(); }
+bool KickbackProcessor::touched (int d) const { const auto& t = decks[(size_t) d]; return (! t.empty() && t[0] != '@') || ! schema::noPlaces (edits[(size_t) d]).empty(); }
 bool KickbackProcessor::rework (const std::string& text2, const juce::String&)
 {
     const auto i = (size_t) board(); if (edits[i] == text2) return true; auto before = snapshot(); hold (edits[i], text2);
@@ -88,13 +88,19 @@ bool KickbackProcessor::powerOn (const std::string& text2, const std::string& ne
 {
     if (own == nullptr) return false; const auto i = (size_t) board(); std::array<bool, kWires> there; const auto t = withoutWires (text2, there); std::vector<Wire> left; int n = 0; for (const auto& w : wires) { const bool mine = w.a == board() || w.b == board(); if (! mine || n >= kWires || there[(size_t) n]) left.push_back (w); n += mine; }      // a wire that was taken out of the text is gone
     const Values v = values(); spice::V k[spice::kVars]; Engine::knobs (v, board(), k); std::string why; { const juce::ScopedLock lock (making); if (Board::make (t, newEdits, board(), own->step (v), Engine::world (v), k, left, &why) == nullptr) { trouble = juce::String (why); return false; } }
-    pushUndo(); hold (decks[i], t == deckText (board()) ? std::string() : t); hold (edits[i], newEdits); if (left.size() != wires.size()) setWires (left); follow(); told(); return true;
+    pushUndo(); std::string keep2 = t; for (const auto& c : circuits (board())) if (const auto w = c.id[0] == '8' ? std::string() : "@" + std::string (c.id); t == deckText (board(), w)) keep2 = w; hold (decks[i], keep2); hold (edits[i], newEdits); if (left.size() != wires.size()) setWires (left); follow(); told(); return true;
 }
 void KickbackProcessor::place (const std::string& newEdits, bool undoable, const std::string& ownText)
 {
     if (undoable) pushUndo(); const auto i = (size_t) board(); hold (edits[i], newEdits); if (! ownText.empty() && isOwn()) { std::array<bool, kWires> there; hold (decks[i], withoutWires (ownText, there)); built[i].text = text (board()); } built[i].edits = newEdits; told();
 }
-void KickbackProcessor::asDrawn() { pushUndo(); const auto i = (size_t) board(); hold (edits[i], schema::withPlaces ("", decks[i].empty() ? schema::placesOf (edits[i]) : std::vector<schema::Place>())); hold (decks[i], {}); follow(); told(); }
+void KickbackProcessor::asDrawn() { pushUndo(); const auto i = (size_t) board(); hold (edits[i], schema::withPlaces ("", ! isOwn() ? schema::placesOf (edits[i]) : std::vector<schema::Place>())); if (isOwn()) hold (decks[i], {}); follow(); told(); }
+void KickbackProcessor::use (const std::string& which2)
+{
+    const int d = board(); const auto i = (size_t) d; if (decks[i] == which2) return; pushUndo(); const bool was = holdUndo; holdUndo = true; hold (decks[i], which2); hold (edits[i], {});
+    const auto deck2 = spice::read (deckText (d, which2)); std::vector<Wire> left; for (const auto& w : wires) if ((w.a != d || deck2.find (w.from) >= 0) && (w.b != d || deck2.find (w.to) >= 0)) left.push_back (w); if (left.size() != wires.size()) setWires (left);      // a wire needs a joint to hold on to
+    const auto& a = drum (d); put ({ { at (d, Tone), a.tone }, { at (d, Decay), a.decay }, { at (d, Extra), a.extra } }); holdUndo = was; follow(); told();      // the knobs mean other things now
+}
 
 // ------------------------------------------------------------------ from drum to drum
 void KickbackProcessor::setWires (std::vector<Wire> v)
@@ -167,7 +173,7 @@ void KickbackProcessor::setCurrentProgram (int i)
     if (! juce::isPositiveAndBelow (i, (int) kits().size())) return; if (! holdUndo) pushUndo(); const bool was = holdUndo; holdUndo = true; const float where = raw (PatternP);
     {
         const Arriving hold2 (*this); Base::setCurrentProgram (i); current = i; userPresetName.clear(); const auto& p = kits()[(size_t) i];
-        { const juce::ScopedLock lock (making); for (auto& e : edits) e.clear(); for (auto& d : decks) d.clear(); for (const auto& [id, text2] : p.solder) for (int d = 0; d < kDrums; ++d) if (std::string (id) == drum (d).id) edits[(size_t) d] = text2; ++wanted; }
+        { const juce::ScopedLock lock (making); for (auto& e : edits) e.clear(); for (auto& d : decks) d.clear(); for (const auto& [id, text2] : p.solder) for (int d = 0; d < kDrums; ++d) if (std::string (id) == drum (d).id) edits[(size_t) d] = text2; for (const auto& [id, c] : p.circuits) for (int d = 0; d < kDrums; ++d) if (std::string (id) == drum (d).id) decks[(size_t) d] = "@" + std::string (c); ++wanted; }
         setWires (readWires (p.wires)); if (keepPatterns) set ("pattern", where); else for (int q = 0; q < kPatterns; ++q) if (q < (int) p.patterns.size()) patterns().read (q, p.patterns[(size_t) q]); else patterns().clear (q);
     }
     if (builtOver != 0) follow(); holdUndo = was; ++boards;

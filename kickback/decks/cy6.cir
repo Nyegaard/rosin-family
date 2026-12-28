@@ -1,0 +1,112 @@
+TR-606 Cymbal
+* After the cymbal of the Roland TR-606, 1981: six square waves through two filters, each switched on and off by a transistor whose supply is an
+* envelope: a quick one for the top and a slow one for the body. Which part goes where, and what each one is, comes from the lemus project's
+* reading of Roland's service notes (AGPL-3.0).
+.knob tone "Tone" From the body to the shimmer: two resistors that turn against each other. The original has fixed ones
+.knob res "Decay" How long the body goes on. The original has a fixed one, in the middle
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res
+* ---- power: one side of 15 volts
+Vcc vcc 0 SUPPLY 15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q29 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R126 key kb 10k
+R127 kb acc 4.7k
+Q29 t0 kb acc 2SA733
+R141 t0 t 220
+* ---- the slow envelope
+D28 t s1 1N4148
+C49 s1 0 1u
+R163 s1 0 {2Meg*2.2^(2*res-1)}
+Q35 vcc s1 s2 2SC945
+R183 s2 mid 15k
+R184 mid 0 15k
+R185 s2 f 33k
+C61 f 0 2.2u
+R186 f w 33k
+* ---- the quick one
+D29 t l 1N4148
+C47 l 0 1u
+R165 l c48 68k
+C48 c48 0 2.2u
+R166 l v 22k
+R181 mid v 33k
+* ---- six square waves that have nothing to do with each other, at the pitches of this machine
+.metal 336.9 731.2 1041.3 409.1 511.4 609.3
+Vsq1 q1 0 SQ1 5
+Vsq2 q2 0 SQ2 5
+Vsq3 q3 0 SQ3 5
+Vsq4 q4 0 SQ4 5
+Vsq5 q5 0 SQ5 5
+Vsq6 q6 0 SQ6 5
+R229 q1 hum 150k
+R228 q2 hum 150k
+R227 q3 hum 150k
+R232 q4 hum 150k
+R231 q5 hum 150k
+R230 q6 hum 150k
+R210 hum 0 1k
+R209 vcc half 100k
+R215 half 0 100k
+* ---- 7.1 kHz, cut out of them
+C96 hum y1 1n
+R211 y1 y2 22k
+R223 y3 0 560
+C95 y2 y3 3.3n
+C94 y3 hi 3.3n
+R212 y2 hi 82k
+X15a half y2 vcc 0 hi RC4558
+* ---- and 3.4 kHz
+C92 hum x1 3.3n
+R221 x1 x2 33k
+R222 x3 0 560
+C91 x2 x3 6.8n
+C90 x3 lo 6.8n
+R220 x2 lo 82k
+X15b half x2 vcc 0 lo RC4558
+* ---- the squares switch Q38 and Q39 on and off, and what the envelopes hold goes up and down with them
+D34 v c38 1N4148
+C64 c38 0 2.2n
+C65 hi b38 1u
+R180 vcc b38 1Meg
+Q38 c38 b38 e38 2SC945
+R179 e38 0 100
+D35 w c39 1N4148
+C77 c39 0 2.2n
+C76 lo b39 0.047u
+R202 vcc b39 1Meg
+Q39 c39 b39 e39 2SC945
+R201 e39 0 100
+* ---- only the top of the body, and a little less of the very top
+C59 w h1 2.2n
+C60 h1 b40 2.2n
+R159 h1 e40 22k
+R196 vcc b40 100k
+R195 b40 0 100k
+Q40 vcc b40 e40 2SC945
+R197 e40 0 22k
+C79 e40 z1 0.01u
+R198 z1 z 47k
+C78 z 0 3.3n
+R200 z lv {22k*8^(2*tone-1)}
+* ---- only the top of the shimmer
+C62 v h2 2.2n
+C63 h2 y 1n
+C73 y p12 1n
+R203 y o12 18k
+R207 vcc p12 39k
+R208 p12 0 39k
+X12b p12 n12 vcc 0 o12 LM358
+R205 o12 n12 39k
+R206 n12 c7 39k
+C71 c7 0 1u
+R204 o12 z2 {5.6k*8^(1-2*tone)}
+C75 z2 lv 1u
+* ---- the way out, with the level knob
+RV6a lv out {50k*(1-amount^1.6)+10}
+RV6b out 0 {50k*amount^1.6+10}
+R109 out 0 10k
+.out out 0 1.52
+.options vntol=2m predict=0
+.end

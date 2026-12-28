@@ -14,6 +14,7 @@ struct KitPreset
     std::vector<const char*> patterns;                                   // A, B, C and so on, as Pattern.h writes them
     std::vector<std::pair<const char*, const char*>> solder = {};        // a drum, and what was done to it
     const char* wires = "";                                              // from drum to drum
+    std::vector<std::pair<const char*, const char*>> circuits = {};      // a drum, and whose circuit it has if not the TR-808's
 };
 const std::vector<KitPreset>& kits();
 Values valuesOf (int kit);

@@ -1,0 +1,131 @@
+TR-909 Bass Drum
+* After the bass drum of the Roland TR-909, 1983: not a bell but an oscillator. It makes a triangle, starts high and falls to 54 Hz, two diodes
+* round it off, and a transistor used upside down is its volume. A click and some hiss have a volume of their own.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0).
+.knob tone "Attack" How loud the click and the hiss are
+.knob res "Decay" How long the drum goes on
+.knob shape "Sweep" How slowly the pitch falls. The original calls it Tune
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.strike 2m
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: five volts for two milliseconds. Q2 hands it on as fifteen, and Q7 stops the oscillator for as long
+Vtrig trig 0 TRIG 5
+Vacc ac 0 ACCENT 1
+R1 trig b1 22k
+R2 b1 0 10k
+Q1 n1 b1 0 2SC2603
+D4 x4 n1 1SS133
+R3 b2 x4 100k
+R4 vcc b2 47k
+R11 x4 c6 4.7k
+C6 c6 0 2.2n
+Q2 n2 b2 vcc 2SA1115
+R19 n2 0 2.2k
+C1 n1 p1 0.068u
+R12 p1 b7 100k
+R13 vcc b7 47k
+Q7 c7 b7 vcc 2SA1115
+* ---- the accent goes to the click for two milliseconds, and to the drum for fifty: that is how long C7 keeps Q3 awake
+R39 ac b5 1Meg
+R34 b5 d5 100k
+D5 d5 n1 1SS133
+Q5 e2 b5 ac 2SA1115
+D6 n2 d6 1SS133
+R20 d6 h7 6.8k
+C7 h7 0 0.033u
+R18 h7 b3 470k
+R17 b3 0 470k
+Q3 c3 b3 0 2SC2603
+R32 b4 c3 47k
+R33 ac b4 1Meg
+Q4 e1 b4 ac 2SA1115
+* ---- the envelope of the drum
+R35 e1 j 1.8k
+D8 j d8 1SS133
+R36 vcc d8 47k
+R22 d8 0 10k
+D9 j c8 1SS133
+C8 c8 0 0.33u
+RV5 c8 v5 {1Meg*res^2.74+20}
+R58 v5 0 47k
+R54 c8 b12 470k
+* ---- the envelope of the click
+R41 e2 c12 22k
+C12 c12 0 0.033u
+R42 c12 b6 470k
+* ---- the envelope of the pitch
+D7 n2 d7 1SS133
+R21 d7 c9 2.2k
+C9 c9 0 0.33u
+R57 c9 v2 22k
+RV2 v2 0 {100k*shape^2.74+20}
+* ---- it becomes the voltage that drives the oscillator, now one way and now the other
+R26 c9 i12 330k
+R27 vcc i12 1.5Meg
+R28 i12 va 150k
+X12a 0 i12 vcc vee va M5218
+R29 va j12 100k
+R30 j12 vb 100k
+R31 va k12 100k
+Q10 k12 b10 0 2SA1115
+R23 cmp b10 100k
+R24 b10 0 22k
+X12b k12 j12 vcc vee vb M5218
+* ---- the oscillator: X13a climbs until X13b says turn round
+R59 vb i13 47k
+C14 i13 tri 0.033u
+X13a 0 i13 vcc vee tri M5218
+R47 c7 b11 330k
+Q11 c11 b11 i13 2SC2603
+R51 c11 tri 2.2k
+R48 c7 d12 22k
+D12 d12 k13 1SS133
+R49 k13 cmp 100k
+R50 k13 0 47k
+X13b k13 tri vcc vee cmp M5218
+* ---- the triangle loses its corners, and Q12 is the volume
+R52 tri sh 10k
+D10 0 sh 1SS133
+D11 sh 0 1SS133
+R53 sh v12 2.2k
+R43 v12 0 47
+Q12 v12 b12 sj 2SC2603
+* ---- the click: an edge through a filter
+R5 n2 b8 100k
+R6 vcc b8 22k
+Q8 c8q b8 vcc 2SA1115
+R14 c8q 0 22k
+C5 c8q 0 6.8n
+C2 c8q c2 3.3n
+R7 c2 s1 100k
+R15 s1 0 100k
+R16 s1 b9 39k
+C4 b9 0 100p
+Q9 vcc b9 e9 2SC2603
+R8 e9 vee 10k
+C3 s1 e9 4.7n
+C11 e9 s2 0.47u
+R44 s2 sum 22k
+* ---- the hiss: ones and zeros, fifteen volts high
+Vnoise wn 0 NOISE 15.3
+R10 wn nz 12k
+R9 nz 0 4.7k
+C15 nz n2z 0.47u
+R46 n2z n3z 4.7k
+C13 n3z 0 0.1u
+R45 n3z sum 4.7k
+* ---- both through Q6, which is the volume of the attack
+R56 sum 0 330
+RV3 sum v6 {500*(1-tone)+5}
+R55 v6 0 47
+Q6 v6 b6 sj 2SC2603
+* ---- the way out: the level knob is what X11a is fed back with
+RV4 out sj {100k*amount^2+100}
+X11a 0 sj vcc vee out M5218
+.out out 0 0.13
+.calm X12a X13a X11a
+.flip X13b
+.options vntol=2m predict=0
+.end

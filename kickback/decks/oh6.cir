@@ -1,0 +1,90 @@
+TR-606 Open Hat
+* After the open hi-hat of the Roland TR-606, 1981: the closed one's circuit with a slower envelope that something else cuts short. In the
+* original that is the clock of the tempo: every tick adds a little charge to C41 until Q24 lets the envelope go. Here a resistor adds it.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0).
+.knob res "Decay" How long it takes until the envelope is let go. In the original the tempo decides
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res
+* ---- power: one side of 15 volts
+Vcc vcc 0 SUPPLY 15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q27 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R129 key kb 10k
+R130 kb acc 4.7k
+Q27 t kb acc 2SA733
+* ---- the envelope
+D30 t d1 1N4148
+R140 d1 env 220
+C45 env 0 1u
+R167 env 0 1Meg
+R137 env k 100k
+C46 k l 0.47u
+R136 l 0 100k
+R168 env b36 33k
+Q36 vcc b36 e36 2SC945
+R169 e36 0 33k
+R170 e36 w 33k
+* ---- what cuts it short: C41, emptied by every hit, and the closed hat
+R138 t b23 22k
+R139 b23 0 10k
+Q23 ct b23 0 2SC945
+C41 ct 0 1u
+R6 vcc ct {600k+22Meg*res^2}
+R131 ct b24 100k
+Q24 k b24 0 2SC945
+Vchoke ck 0 CHOKE 1
+R135 ck b25 330k
+Q25 k b25 0 2SC945
+* ---- six square waves that have nothing to do with each other, at the pitches of this machine
+.metal 336.9 731.2 1041.3 409.1 511.4 609.3
+Vsq1 q1 0 SQ1 5
+Vsq2 q2 0 SQ2 5
+Vsq3 q3 0 SQ3 5
+Vsq4 q4 0 SQ4 5
+Vsq5 q5 0 SQ5 5
+Vsq6 q6 0 SQ6 5
+R229 q1 hum 150k
+R228 q2 hum 150k
+R227 q3 hum 150k
+R232 q4 hum 150k
+R231 q5 hum 150k
+R230 q6 hum 150k
+R210 hum 0 1k
+R209 vcc half 100k
+R215 half 0 100k
+* ---- 7.1 kHz, cut out of them
+C96 hum y1 1n
+R211 y1 y2 22k
+R223 y3 0 560
+C95 y2 y3 3.3n
+C94 y3 hi 3.3n
+R212 y2 hi 82k
+X15a half y2 vcc 0 hi RC4558
+* ---- the squares switch Q37 on and off, and what the envelope still holds goes up and down with them
+D33 w c37 1N4148
+C43 c37 0 2.2n
+C66 hi b37 1u
+R173 vcc b37 1Meg
+Q37 c37 b37 e37 2SC945
+R171 e37 0 100
+* ---- only the top of it
+C67 w h 2.2n
+R172 h 0 12k
+C69 h m 1n
+C70 m p12 1n
+R175 vcc p12 39k
+R176 p12 0 39k
+R174 m o12 18k
+X12a p12 n12 vcc 0 o12 LM358
+R179 o12 n12 39k
+R177 n12 c7 39k
+C68 c7 0 1u
+* ---- the way out, with the level knob
+C74 o12 lv 1u
+RV7a lv out {50k*(1-amount^1.6)+10}
+RV7b out 0 {50k*amount^1.6+10}
+R149 out 0 22k
+.out out 0 1.23
+.options vntol=2m predict=0
+.end

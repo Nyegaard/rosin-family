@@ -354,6 +354,67 @@ ch x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.
 oh ......x.......x.......x.......x.
 cy X...............................)" },
           { { "bd", "bend 1 D bt n 1N4148\nset C38 3\nset R161 0.12\n" }, { "sd", "set C59 0.45\nset R197 3\nset C51 2\n" }, { "lt", "swap D80 RED\nswap D81 RED\nset R222 0.3\n" }, { "cp", "set C144 2.2\nset C140 2\n" }, { "ch", "set C71 0.3\nset C15 2\nset C16 2\n" }, { "cb", "set C28 2.2\nset C29 2.2\n" } } },
+
+        { "Little Silver Box", "The TR-606 from top to bottom: small, dry and busy, and the hats do the talking",
+          { { Tempo, 128 }, { at (bd, Level), 0.62 }, { at (ch, Level), 0.55 }, { at (oh, Decay), 0.4 }, { at (lt, Decay), 0.45 }, { at (ht, Decay), 0.45 }, { Swing, 0.08 }, { Room, 0.08 } },
+          { R"(length 16
+bd X...x...X...x.x.
+sd ....X.......X..o
+ch x.xox.xxx.xox.xx
+oh ..x.....x.....x.
+lt ...........x....
+ht .......x........)",
+            R"(length 32
+bd X...x...X..xx...X...x...X..xx.x.
+sd ....X.......X.......X..o....X.xx
+ch xoxxxoxxxoxxxoxxxoxxxoxxxoxxxoxx
+oh ..x.......x.......x.......x...x.
+lt ..............x.x.............x.
+ht ...........x.x.............xx...
+cy X...............................)" },
+          {}, "", { { "bd", "606" }, { "sd", "606" }, { "lt", "606" }, { "ht", "606" }, { "ch", "606" }, { "oh", "606" }, { "cy", "606" } } },
+
+        { "Warehouse", "The TR-909's drums with the TR-606's hats and cymbal. Four on the floor, and the floor is concrete",
+          { { Tempo, 130 }, { at (bd, Level), 0.62 }, { at (bd, Decay), 0.55 }, { at (bd, Tone), 0.6 }, { at (sd, Level), 0.45 }, { at (sd, Extra), 0.6 }, { at (oh, Decay), 0.45 }, { at (cp, Level), 0.5 }, { Room, 0.14 } },
+          { R"(length 16
+bd X...X...X...X...
+cp ....X.......X...
+ch x.x.x.x.x.x.x.xo
+oh ..x...x...x...x.
+rs ...x......x..x..)",
+            R"(length 32
+bd X...X...X...X...X...X...X...X.x.
+sd ....X..o....X.......X..o....X.xx
+cp ............X...............X...
+ch x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx
+oh ..x...x...x...x...x...x...x...x.
+cy X...............................)",
+            R"(length 32
+bd X...X...X...X...X...X...X...X...
+lt ...x..x.............x..x........
+mt ........x..x............x..x....
+ht .............x..x............x.x
+sd ....X.......X.......X.......X...
+oh ..x...x...x...x...x...x...x...x.)" },
+          {}, "", { { "bd", "909" }, { "sd", "909" }, { "lt", "909" }, { "mt", "909" }, { "ht", "909" }, { "rs", "909" }, { "cp", "909" }, { "ch", "606" }, { "oh", "606" }, { "cy", "606" } } },
+
+        { "Three Generations", "The TR-808's bass drum and cow bell, the TR-909's snare and rim shot, the TR-606's hats. They get along",
+          { { Tempo, 104 }, { at (bd, Decay), 0.68 }, { at (bd, Level), 0.58 }, { at (sd, Level), 0.45 }, { at (sd, Decay), 0.4 }, { at (cb, Level), 0.42 }, { at (cb, Send), 0.4 }, { Swing, 0.18 }, { Room, 0.2 } },
+          { R"(length 16
+bd X.....x..x......
+sd ....X.......X...
+ch x.xox.xxx.xox.x.
+rs ...x......x....x
+cb ......x.......x.)",
+            R"(length 32
+bd X.....x..x....x.X.....x..x..x...
+sd ....X.......X..o....X.......X.xo
+ch x.xox.xxx.xox.xxx.xox.xxx.xox.xx
+oh ..............x...............x.
+rs ...x......x........x......x..x..
+cb ......x...x...........x...x.....
+cp ............X...............X...)" },
+          {}, "", { { "sd", "909" }, { "rs", "909" }, { "ch", "606" }, { "oh", "606" } } },
     };
     return all;
 }
@@ -361,7 +422,7 @@ cy X...............................)" },
 Values valuesOf (int i) { auto v = defaults(); for (const auto& [k, x] : kits()[(size_t) i].values) v[(size_t) k] = (float) x; v[Volume] = (float) levelOf (i); return v; }
 double levelOf (int i)
 {
-    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0 };
+    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5 };
     return i >= 0 && i < (int) (sizeof all / sizeof *all) ? all[i] : 0;
 }
 } // namespace kb

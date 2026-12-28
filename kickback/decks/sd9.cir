@@ -1,0 +1,157 @@
+TR-909 Snare Drum
+* After the snare drum of the Roland TR-909, 1983: two oscillators that start together at the same moment and fall together, and hiss in two halves,
+* a low one that stays and a high one that is gone at once. Transistors used upside down are the volumes.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0). What only protects
+* something is left out.
+.knob tone "Pitch" The pitch. The original calls it Tune
+.knob res "Tone" How long the hiss goes on. That is what Roland called it
+.knob shape "Snappy" How loud the hiss is
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.strike 2m
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: five volts for two milliseconds. Q40 hands it on as fifteen
+Vtrig trig 0 TRIG 5
+Vacc ac 0 ACCENT 1
+R239 trig b39 22k
+R242 b39 0 10k
+Q39 c39 b39 0 2SC2603
+R246 c39 b40 22k
+R244 vcc b40 10k
+Q40 pulse b40 e40 2SA1115
+R245 vcc e40 100
+* ---- the accent, let through by Q41 for the trigger, and by Q42 for as long as C68 says
+R257 b41 d58 100k
+D58 d58 c39 1SS133
+Q41 gacc b41 ac 2SA1115
+R256 b42 c68 1Meg
+C68 ac c68 6.8n
+D61 c68 c39 1SS133
+Q42 c42 b42 ac 2SA1115
+D60 c42 env4 1SS133
+* ---- the envelope of the low hiss. It runs down towards a little less than nothing
+R255 ac i34 100k
+R243 i34 a10 10k
+X34a 0 i34 vcc vee a10 M5218
+C67 env4 0 0.47u
+D59 0 env4 1SS133
+RV7 env4 v7 {500k*res+50}
+R254 v7 a10 100k
+* ---- the pitch, and what lifts it at the start. The oscillators run between plus and minus this
+D56 pulse d56 1SS133
+R247 d56 env1 47k
+C66 env1 0 0.01u
+R287 vcc t1 100k
+RV6a t1 tw {10k*(1-tone)+5}
+RV6b tw t2 {10k*tone+5}
+R284 t2 0 10k
+R249 tw i35 100k
+R248 env1 i35 470k
+X35a i35 vdd vcc vee vdd M5218
+R251 vdd j35 100k
+R252 j35 vss 100k
+X35b 0 j35 vcc vee vss M5218
+* ---- the first oscillator
+D62 pulse d62 1SS133
+R275 d62 p37 10k
+R262 p37 0 100k
+R260 cmp1 p37 100k
+X37a p37 tri1 vcc vee cmp1 M5218
+M36a y1 cmp1 vss 4069N
+M36b y1 cmp1 vdd 4069P
+R261 y1 i37 47k
+C69 i37 tri1 0.01u
+X37b 0 i37 vcc vee tri1 M5218
+R258 pulse b44 1Meg
+Q44 c44 b44 i37 2SC2603
+R263 c44 tri1 10k
+* ---- the second
+D63 pulse d63 1SS133
+R274 d63 p38 10k
+R271 p38 0 100k
+R272 cmp2 p38 100k
+X38a p38 tri2 vcc vee cmp2 M5218
+M36c y2 cmp2 vss 4069N
+M36d y2 cmp2 vdd 4069P
+R264 y2 i38 47k
+C71 i38 tri2 6.8n
+X38b 0 i38 vcc vee tri2 M5218
+R267 pulse b45 1Meg
+Q45 c45 b45 i38 2SC2603
+R268 c45 tri2 10k
+* ---- the first loses its corners, and Q50 is its volume
+R283 tri1 sh1 10k
+D65 0 sh1 1SS133
+D66 sh1 0 1SS133
+R288 sh1 x50 1.5k
+R289 x50 0 47
+Q50 x50 b50 sum 2SC2603
+D68 gacc env3 1SS133
+C83 env3 0 0.1u
+R291 env3 e3b 220k
+C70 e3b 0 4.7n
+R290 e3b b50 22k
+R281 pulse b46 100k
+R282 b46 0 22k
+Q46 e3b b46 0 2SC2603
+* ---- the second, and Q51
+R305 tri2 sh2 10k
+D69 0 sh2 1SS133
+D70 sh2 0 1SS133
+R304 sh2 x51 2.2k
+R303 x51 0 47
+Q51 x51 b51 sum 2SC2603
+D67 gacc env2 1SS133
+C82 env2 0 0.047u
+R295 env2 e2b 220k
+C79 e2b 0 0.01u
+R293 e2b b51 220k
+R292 pulse b49 100k
+R296 b49 0 22k
+Q49 e2b b49 0 2SC2603
+* ---- the hiss: ones and zeros, fifteen volts high, and nothing above 8.5 kHz
+Vnoise wn 0 WHITE 15.3
+R286 wn nz1 10k
+R285 nz1 0 3.3k
+C85 nz1 nz2 0.015u
+R302 nz2 0 220k
+R301 nz2 nz3 22k
+R300 nz3 nz4 22k
+C81 nz3 lp 3.3n
+C84 nz4 0 220p
+X40a nz4 lp vcc vee lp M5218
+* ---- the low half, through Q48
+C80 lp x80 0.022u
+R299 x80 x48 4.7k
+R298 x48 0 47
+R297 env4 b48 220k
+Q48 x48 b48 ss 2SD1469
+* ---- the high half, through Q47
+C76 lp h1 2.2n
+C75 h1 h2 2.2n
+R277 h2 0 47k
+R276 h1 hp 6.8k
+X39a h2 hp vcc vee hp M5218
+R278 hp x47 2.2k
+R279 x47 0 47
+D64 gacc env5 1SS133
+C73 env5 0 470p
+R280 env5 b47 220k
+R266 pulse b43 100k
+R265 b43 0 22k
+Q43 b47 b43 0 2SC2603
+Q47 x47 b47 ss 2SD1469
+RV9 snap ss {10k*shape+20}
+C77 ss snap 10p
+X39b 0 ss vcc vee snap M5218
+C78 snap s78 0.47u
+R294 s78 sum 47k
+* ---- the way out: the level knob is what X40b is fed back with
+RV8 out sum {50k*amount^2+100}
+X40b 0 sum vcc vee out M5218
+.out out 0 0.146
+.calm X34a X40a X39a X37b X38b X39b X40b
+.flip X37a X38a
+.options vntol=2m predict=0
+.end

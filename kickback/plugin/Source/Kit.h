@@ -65,7 +65,10 @@ struct DrumAbout
     bool metal;                                      // it is made of the six square waves
 };
 const DrumAbout& drum (int);
-const char* deckText (int drum);                     // the circuits it comes with
+const char* deckText (int drum, const std::string& which = {});      // the circuits it comes with. which: nothing for the TR-808's, or "@606", "@909"
+struct CircuitAbout { const char *id, *name, *how; };      // how: a few words for the window. The first one of each drum has them there
+const std::vector<CircuitAbout>& circuits (int drum);      // the ones a drum can have, the TR-808's first
+std::string planOf (int drum, const std::string& which);      // its section in places.txt
 const char* pedalText (int pedal);
 int drumOfKey (int note);                            // General MIDI, or -1
 } // namespace kb

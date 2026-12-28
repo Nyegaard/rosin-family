@@ -37,18 +37,20 @@ public:
     bool rework (const std::string& newEdits, const juce::String& undoWord = {});      // false: it won't run like that, and nothing has changed. See trouble
     void turn (const std::string& part, float factor);                                 // while dragging: heard at once, no new board needed
     void turned() { build (board(), true); }                                           // the part is let go
-    std::string text (int drum) const { const auto& t = decks[(size_t) drum]; return t.empty() ? std::string (kb::deckText (drum)) : t; }
+    std::string text (int drum) const { const auto& t = decks[(size_t) drum]; return t.empty() || t[0] == '@' ? std::string (kb::deckText (drum, t)) : t; }
     std::string deck() const { return kb::withWires (text (board()), board(), wires); }      // with the wires to other drums in it
     bool powerOn (const std::string& text, const std::string& newEdits = {});          // makes this text the drum's circuit, and plays it
     void place (const std::string& newEdits, bool undoable, const std::string& ownText = {});      // where things are in the drawing: nothing you hear changes
-    bool isOwn() const { return ! decks[(size_t) board()].empty(); }                   // its circuit isn't the one it came with
+    bool isOwn() const { const auto& t = decks[(size_t) board()]; return ! t.empty() && t[0] != '@'; }      // its circuit isn't one of those it came with
+    const std::string& which() const { static const std::string none; return isOwn() ? none : decks[(size_t) board()]; }      // whose circuit it has: nothing for the TR-808's, or "@606", "@909"
+    void use (const std::string& which);                                               // another one of those it came with
     bool ownChanged() const { return false; }                                          // every drum has room for a circuit of its own, so nothing is ever in the way
     void asDrawn();                                                                    // this drum as it came
     bool touched (int drum) const;                                                     // something was done to it
     void knobs (spice::V* k) const { kb::Engine::knobs (values(), board(), k); }
     juce::RangedAudioParameter* knob (int var) const { const int p = var == spice::vRes ? kb::Decay : var == spice::vShape ? kb::Extra : var == spice::vAmount ? kb::Level : var == spice::vTone ? kb::Tone : -1; return p < 0 ? nullptr : param (kb::at (board(), p)); }
     float bend (int) const { return 1; } void setBend (int, float) {}                  // wires soldered in on the bench are simply connected
-    std::string plan() const { return kb::drum (board()).id; }                         // where its parts go, in places.txt
+    std::string plan() const { return kb::planOf (board(), which()); }                         // where its parts go, in places.txt
     juce::String trouble;                                                              // why the last thing didn't work
     std::atomic<unsigned> boards { 0 };                                                // counts new boards, so the window knows when to draw again
     std::shared_ptr<const spice::Circuit> circuit() const { if (own == nullptr) return nullptr; const juce::ScopedLock lock (making); return own->circuit (board()); }

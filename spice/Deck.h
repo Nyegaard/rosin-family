@@ -21,6 +21,7 @@
 // instrument it follows never had (.ours), which node other circuits hear as CHOKE (.send), and which op-amps never come
 // near their rails (.calm), so that they can be solved as straight lines.
 #include "Simd.h"
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -28,7 +29,7 @@
 
 namespace spice
 {
-enum Sig { sOne, sSupply, sOscA, sOscB, sSub, sNoise, sCut, sAmp, sIn, sKey, sLfo, sHum, sAccent, sPink, sSq1, sSq2, sSq3, sSq4, sSq5, sSq6, sChoke, sWire1, sWire2, sWire3, sWire4, kSigs };
+enum Sig { sOne, sSupply, sOscA, sOscB, sSub, sNoise, sCut, sAmp, sIn, sKey, sLfo, sHum, sAccent, sPink, sSq1, sSq2, sSq3, sSq4, sSq5, sSq6, sChoke, sWire1, sWire2, sWire3, sWire4, sTrig, sWhite, kSigs };
 enum Var { vRes, vDrive, vShape, vCut, vAmount, vTone, vBend1, vBend2, vBend3, vBend4, vWheel, kVars };
 
 struct Expr                                 // a value with knobs in it, as a small program for a stack
@@ -85,6 +86,7 @@ struct Deck
     int senseA = -1, senseB = -1, senseCut = -1;    // nodes that bend the oscillators and the cutoff, one volt per octave
     int sendFrom = -1;                              // the node that other circuits hear as CHOKE
     std::vector<std::string> calm;                  // op-amps that never come near their rails
+    std::vector<std::string> flips;                 // op-amps that only ever say yes or no, and look at what they compare between two steps (.flip)
     void straighten();                              // makes plain amplifiers of those: a good deal quicker, and the same as long as it is true
     int tapFrom = -1;                               // the part (an E or G) whose input is what you hear, so the lead can be moved
     Knob knob[vTone + 1];                           // by Var
@@ -94,6 +96,8 @@ struct Deck
     double predict = 1;                             // .options predict: 1 guesses that a voltage goes on the way it went, 0 that it stays. Hiss goes nowhere
     double tuneLo = 0, tuneHi = 0;                  // the range of the CUT current, in amps; 0 = the deck doesn't use it
     bool tuneFine = false;                          // .tune 1u 1m fine: listen in the middle as well, for what bends there
+    double strike = 1e-3;                           // .strike 2m: how long KEY stays down and TRIG stays up when a drum is hit
+    std::array<double, 6> metal {};                 // .metal f1 to f6: the pitches of SQ1 to SQ6, where they aren't the usual ones
     bool tuneEven = false;                          // .tune 1u 1m even: spread over the knob as it is, for what has no one pitch to follow
 
     int node (const std::string& name);             // makes it if it isn't there

@@ -64,7 +64,7 @@ inline void parts (std::ostream& o, const Deck& d, const V* vars, bool charge, c
             }
             case 'H':
             {   // a diode that is looked at, what it says with a delay (in mA), and a conductance made of that
-                const std::string now = "max(i(Vh" + std::to_string (i) + ")*1e3,0)", lit = "v(lt" + std::to_string (i) + ")";
+                const std::string now = "max(i(Vh" + i + ")*1e3,0)", lit = "v(lt" + i + ")";
                 o << "Dh" << i << " " << a << " eh" << i << " HL" << i << "\nVh" << i << " eh" << i << " " << b << " 0\n.model HL" << i << " D(IS=" << str (m->get ("IS", 1e-17)) << " N=" << str (m->get ("N", 2)) << ")\n";
                 o << "Bt" << i << " 0 lt" << i << " I=(" << now << "-" << lit << ")*(" << now << ">" << lit << " ? " << str (1e-6 / m->get ("RISE", 2.5e-3)) << " : " << str (1e-6 / m->get ("FALL", 1e-2)) << ")\nCt" << i << "o lt" << i << " 0 1u\n";
                 o << "Br" << i << " " << q (2) << " " << q (3) << " I=(v(" << q (2) << ")-v(" << q (3) << "))*(" << str (1 / m->get ("R1", 3e4)) << "*pow(max(" << lit << ",1e-9)," << str (m->get ("SLOPE", 0.8)) << ")+" << str (1 / m->get ("DARK", 1e7)) << ")\n"; break;

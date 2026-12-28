@@ -42,7 +42,7 @@ static std::vector<std::pair<P, P>> pinsOf (const Part& p)          // offset an
 }
 static P turned (P p, int t) { if (t & 4) p.x = -p.x; for (int i = 0; i < (t & 3); ++i) p = { -p.y, p.x }; return p; }
 P Bench::turnedBy (P p, int t) { return turned (p, t); }
-juce::String Bench::jackName (const Part& p) { static const char* const n[] { "", "", "osc A", "osc B", "sub", "noise", "", "", "in", "key", "lfo", "hum", "accent", "dull hiss", "square 1", "square 2", "square 3", "square 4", "square 5", "square 6", "choke", "wire 1", "wire 2", "wire 3", "wire 4" }; static_assert (std::size (n) == (size_t) kSigs); return p.sig >= 0 && p.sig < kSigs ? n[p.sig] : ""; }
+juce::String Bench::jackName (const Part& p) { static const char* const n[] { "", "", "osc A", "osc B", "sub", "noise", "", "", "in", "key", "lfo", "hum", "accent", "dull hiss", "square 1", "square 2", "square 3", "square 4", "square 5", "square 6", "choke", "wire 1", "wire 2", "wire 3", "wire 4", "trigger", "hiss" }; static_assert (std::size (n) == (size_t) kSigs); return p.sig >= 0 && p.sig < kSigs ? n[p.sig] : ""; }
 juce::Colour Bench::jackColour (const Part& p) { static const juce::uint32 cs[] { 0, 0, 0xffd23b2a, 0xff2d6fd0, 0xff2f9d4e, 0xffe6e6e0 }; return p.sig >= sOscA && p.sig <= sNoise ? juce::Colour (cs[p.sig]) : p.sig == sPink ? juce::Colour (0xffb9a9a0) : p.sig == sAccent || p.sig == sChoke ? juce::Colour (0xffd23b2a) : p.sig >= sSq1 && p.sig <= sSq6 ? juce::Colour (0xff2d6fd0) : p.sig >= sWire1 ? juce::Colour (0xff49d97c) : juce::Colour (0xffd8a52c); }
 
 void Bench::lay()

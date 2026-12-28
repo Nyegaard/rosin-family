@@ -66,7 +66,7 @@ private:
     void timerCallback() override; void names(); void drumChanged(); void hang();
     KickbackProcessor& proc; dbui::Look look; juce::TooltipWindow tips { this, 700 };
     fam::PresetBox presetBox; juce::TextButton before { "<" }, after { ">" }, play { "Play" }, rec { "Record" }, undo { "Undo" }, redo { "Redo" }, text { "Circuit text" }, clean { "As drawn" }, view { "Drawing" }, deep { "3D" }, wipe { "Clear" }, copy { "Copy to..." }, keep { "Keep these" };
-    std::array<juce::TextButton, kb::kPatterns> letters; juce::ComboBox length; kbui::DragOut drag; std::array<juce::TextButton, 2> pages; std::vector<std::unique_ptr<juce::Component>> controls; std::vector<std::unique_ptr<dbui::Panel>> panels; std::vector<int> pageOf;
+    std::array<juce::TextButton, kb::kPatterns> letters; juce::ComboBox length, whose; kbui::DragOut drag; std::array<juce::TextButton, 2> pages; std::vector<std::unique_ptr<juce::Component>> controls; std::vector<std::unique_ptr<dbui::Panel>> panels; std::vector<int> pageOf;
     std::array<std::unique_ptr<dbui::Panel>, kb::kDrums> rows; std::array<std::array<dbui::Knob*, 8>, kb::kDrums> knobs {}; std::unique_ptr<juce::Component> warning;
-    int shown = -1, drumShown = -1, viewShown = -1; float size = 1; bool big = false; juce::String line, lineSeen; unsigned boardsSeen = 0xffffffff; juce::String joined;
+    int shown = -1, drumShown = -1, viewShown = -1; float size = 1; bool big = false; juce::String line, lineSeen; unsigned boardsSeen = 0xffffffff; juce::String joined, how; int whoseFor = -1;
 };

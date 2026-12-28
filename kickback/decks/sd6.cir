@@ -1,0 +1,74 @@
+TR-606 Snare Drum
+* After the snare drum of the Roland TR-606, 1981: one thing that rings at 205 Hz and starts higher, and hiss chopped by a single transistor.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0).
+.knob shape "Snappy" From the drum to the hiss: two resistors that turn against each other. The original has fixed ones
+.knob res "Decay" How long the hiss lasts: a box of capacitors. The original has one fixed one
+.knob tone "Smack" How long the drum stays above its pitch before it falls: another box of capacitors
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res shape
+* ---- power: one side of 15 volts
+Vcc vcc 0 SUPPLY 15
+* ---- the trigger: KEY is pulled down for a millisecond, and Q18 hands on the voltage of the accent line
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+R95 key kb 10k
+R97 kb acc 4.7k
+C110 kb acc 1n
+Q18 t kb acc 2SA733
+R98 t a 10k
+R99 a 0 1k
+C34 a n 3.3n
+* ---- the middle of the supply, 4.2 volts
+R101 vcc c28 100k
+C28 c28 0 47u
+R113 c28 n 22k
+R118 n 0 47k
+* ---- the drum: 205 Hz, or 358 while Q17 shorts out R115
+X10a n v vcc 0 o RC4558
+C33 v m 0.027u
+C32 m o 0.027u
+R112 v o 820k
+R107 m k 330
+R115 k 0 680
+Q17 k b17 0 2SC945
+R106 t b16 100k
+R104 vcc c16 18k
+Q16 c16 b16 e16 2SC945
+C31 e16 0 {0.47u*8^(2*tone-1)}
+R105 e16 b17 27k
+R114 b17 0 47k
+* ---- the envelope of the hiss
+R100 t d1 {1k*5^(1-2*res)}
+D26 d1 e0 1N4148
+C35 e0 0 {0.47u*5^(2*res-1)}
+R120 e0 e1 27k
+C37 e1 0 0.056u
+R121 e1 e2 15k
+C38 e2 0 1.5n
+* ---- the hiss switches Q30 on and off, and what the envelope still holds goes up and down with it
+Vnoise wn 0 NOISE 1
+D27 e2 x 1N4148
+C39 x 0 2.2n
+Q30 x b30 e30 2SC945
+R146 e30 0 100
+R147 vcc b30 1Meg
+C51 wn b30 0.047u
+* ---- only the top of it, from 2.7 kHz
+C52 e2 h1 1.8n
+C58 h1 b32 1.8n
+R153 h1 e32 22k
+R155 vcc b32 100k
+R152 b32 0 100k
+Q32 vcc b32 e32 2SC945
+R154 e32 0 22k
+* ---- both together, and the level knob
+C57 e32 r1 0.01u
+R111 r1 lv {10k*5^(1-2*shape)}
+R110 o r2 {68k*3^(2*shape-1)}
+C30 r2 lv 1u
+RV4a lv out {50k*(1-amount^1.6)+10}
+RV4b out 0 {50k*amount^1.6+10}
+R102 out 0 10k
+.out out 0 1.33
+.options vntol=2m predict=0
+.end

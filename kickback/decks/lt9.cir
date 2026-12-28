@@ -1,0 +1,163 @@
+TR-909 Low Tom
+* After the low tom of the Roland TR-909, 1983: three oscillators that start together at the same moment and fall together, each with a volume of
+* its own, and a breath of hiss. Transistors used upside down are the volumes.
+* Which part goes where, and what each one is, comes from the lemus project's reading of Roland's service notes (AGPL-3.0). What only protects
+* something is left out.
+.knob tone "Pitch" The pitch. The original calls it Tune
+.knob res "Decay" How long it goes on
+.knob shape "Breath" How loud the hiss is. The original has a fixed resistor there
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours shape
+.strike 2m
+* ---- power
+Vcc vcc 0 SUPPLY 15
+Vee vee 0 SUPPLY -15
+* ---- the trigger: five volts for two milliseconds. Q15 hands it on as fifteen, and Q17 lets the accent through
+Vtrig trig 0 TRIG 5
+Vacc ac 0 ACCENT 1
+R93 trig b16 22k
+R94 b16 0 10k
+Q16 c16 b16 0 2SC2603
+R92 b15 c16 22k
+R90 vcc b15 10k
+R91 vcc e15 100
+Q15 line b15 e15 2SA1115
+R95 ac d18 100k
+D18 d18 c16 1SS133
+R97 d18 b17 100k
+R96 ac e17 100
+Q17 g b17 e17 2SA1115
+Rgf g 0 10Meg
+* ---- the pitch. The oscillators run between plus and minus this, and the minus starts lower
+R113 vcc t1 68k
+RV10a t1 tw {10k*(1-tone)+5}
+RV10b tw t2 {10k*tone+5}
+R112 t2 0 10k
+X14a tw vdd vcc vee vdd M5218
+D15 line c16k 1SS133
+C16 c16k 0 0.1u
+D14 line c17k 1SS133
+C17 c17k 0 0.047u
+R66 vdd i14 100k
+R60 c16k i14 2.2Meg
+R61 c17k i14 470k
+R64 i14 vss 100k
+X14b 0 i14 vcc vee vss M5218
+* ---- the first oscillator, the main one
+D13 line d1 1SS133
+R62 d1 i1a 10k
+R63 tri1 i1a 100k
+X15a p1 i1a vcc vee cmp1 M5218
+R69 cmp1 p1 100k
+R67 p1 0 100k
+M16a y1 cmp1 vss 4069N
+M16b y1 cmp1 vdd 4069P
+R73 y1 i1b 47k
+C18 i1b tri1 0.022u
+X15b 0 i1b vcc vee tri1 M5218
+R72 line b13 1Meg
+Q13 c13 b13 i1b 2SC2603
+R71 tri1 c13 10k
+* ---- the second
+D33 line d2 1SS133
+R89 d2 i2a 10k
+R82 tri2 i2a 100k
+X17a p2 i2a vcc vee cmp2 M5218
+R81 cmp2 p2 100k
+R79 p2 0 100k
+M17a y2 cmp2 vss 4069N
+M17b y2 cmp2 vdd 4069P
+R78 y2 i2b 47k
+C19 i2b tri2 0.033u
+X17b 0 i2b vcc vee tri2 M5218
+R74 line b14 1Meg
+Q14 c14 b14 i2b 2SC2603
+R77 tri2 c14 10k
+* ---- the third
+D32 line d3 1SS133
+R88 d3 i3a 10k
+R87 tri3 i3a 100k
+X19a p3 i3a vcc vee cmp3 M5218
+R86 cmp3 p3 100k
+R85 p3 0 100k
+M18a y3 cmp3 vss 4069N
+M18b y3 cmp3 vdd 4069P
+R75 y3 i3b 47k
+C20 i3b tri3 0.012u
+X19b 0 i3b vcc vee tri3 M5218
+R76 line b22 1Meg
+Q22 c22 b22 i3b 2SC2603
+R84 tri3 c22 10k
+* ---- the first loses its corners, at the start in earnest, and Q19 is its volume
+D17 line c24 1SS133
+C24 c24 0 0.01u
+R101 c24 b18 1Meg
+R102 tri1 c18 1k
+Q18 c18 b18 s1 2SC2603
+R103 tri1 s1 10k
+D20 s1 0 1SS133
+D21 0 s1 1SS133
+R104 s1 x1 2.2k
+R99 x1 0 47
+Q19 x1 b19 sum 2SC2603
+D24 g e22 1SS133
+C22 e22 0 0.22u
+R107 e22 b19 470k
+R108 e23 b19 220k
+* ---- the second, and Q20
+R105 tri2 s2 10k
+D22 s2 0 1SS133
+D23 0 s2 1SS133
+R106 s2 x2 2.2k
+R98 x2 0 47
+Q20 x2 b20 sum 2SC2603
+D19 g e21 1SS133
+C21 e21 0 0.68u
+RV11 e21 v11 {500k*res+50}
+R111 v11 0 56k
+R100 e21 e23 100k
+C23 e23 0 0.68u
+R109 e23 b20 220k
+* ---- the third, and Q21, which lets the hiss through as well
+R117 tri3 s3 10k
+D28 s3 0 1SS133
+D27 0 s3 1SS133
+R116 s3 x3 2.2k
+R115 x3 0 47
+R114 tn x3 {22k*8^(1-2*shape)}
+Q21 x3 b21 sum 2SC2603
+D25 g e25 1SS133
+C25 e25 0 0.056u
+R110 e25 b21 470k
+* ---- the hiss: ones and zeros, fifteen volts high, only the top of them, and a puff right after the trigger
+Vnoise wn 0 WHITE 15.3
+R190 wn z1 22k
+C161 z1 0 4.7n
+C51 z1 z2 4.7n
+C52 z2 z3 4.7n
+R192 z3 0 220k
+X27b z3 z4 vcc vee z4 M5218
+R191 z2 z4 10k
+C53 z4 z5 0.047u
+R195 z5 z6 1k
+R199 z6 0 47
+Q33 z6 b33 z7 2SC2603
+R194 z4 z7 100k
+R193 z7 tn 22k
+X27a 0 z7 vcc vee tn M5218
+D1 trig dn1 1SS133
+R196 dn1 b34 22k
+R197 b34 0 10k
+Q34 c34 b34 0 2SC2603
+D26 g c54 1SS133
+C54 c54 0 4.7n
+R198 c54 c34 100k
+R200 c34 b33 100k
+* ---- the way out: the level knob is what X18a is fed back with
+RV12 out sum {50k*amount^2+100}
+X18a 0 sum vcc vee out M5218
+.out out 0 0.255
+.calm X27a X27b X14a X14b X15b X17b X19b X18a
+.flip X15a X17a X19a
+.options vntol=2m predict=0
+.end

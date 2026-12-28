@@ -15,11 +15,12 @@
 //
 // Suffixes are SPICE's own: t g meg k m u n p f. So 1M is a thousandth; a million is 1MEG.
 // What isn't SPICE: V and I can carry a signal of the synth (OSCA, OSCB, SUB, NOISE, CUT, AMP, IN, KEY, LFO, HUM, SUPPLY) or
-// of the drum machine (ACCENT, PINK, SQ1 to SQ6, CHOKE, and WIRE1 to WIRE4 for what is soldered to another drum),
+// of the drum machine (ACCENT, PINK, WHITE, TRIG, SQ1 to SQ6, CHOKE, and WIRE1 to WIRE4 for what is soldered to another drum),
 // values in {braces} can use the knobs, and a few dot-lines say where the sound comes out (.out), which node bends the
 // pitch (.sense), how much current CUT may carry (.tune), what the knobs are called here (.knob), which of them the
 // instrument it follows never had (.ours), which node other circuits hear as CHOKE (.send), and which op-amps never come
-// near their rails (.calm), so that they can be solved as straight lines.
+// near their rails (.calm), so that they can be solved as straight lines, which op-amps are comparators that only ever jump
+// from one side to the other (.flip), how long a hit lasts (.strike) and the pitches of the six square waves (.metal).
 #include "Simd.h"
 #include <array>
 #include <cstdint>

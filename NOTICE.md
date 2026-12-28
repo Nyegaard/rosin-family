@@ -38,33 +38,52 @@ KiCad is a registered trademark of LF Projects, LLC. Rosin and Deadbug are not a
 
 ### The boards after real synths
 
-Eight boards follow filters (and one drum) from real instruments. The drawings are new: only what is connected to what, and the values, were taken over, and
-each deck says at its top where from. The patents on them ran out long ago. The input mixer and the amplifier at the end are Deadbug's own, and here and there a value was
+Eighteen boards follow circuits from real instruments: filters, wave folders, a lowpass gate, resonators and one drum. The drawings are new: only what is connected to what, and the values, were taken over, and
+each deck says at its top where from, and what in it is our own. The input mixer and the amplifier at the end are Deadbug's own, and here and there a value was
 changed so that it plays in tune.
 
 | Board | After | Source |
 |---|---|---|
 | Howl, Rasp | KORG MS-20, the later and the first filter | Tim Stinchcombe, [A Study of the Korg MS10 & MS20 Filters](http://www.timstinchcombe.co.uk/index.php?pge=korg), 2006 |
-| Silk | ARP 4072, in the 2600 and the Odyssey | ARP's patent [US 4,011,466](https://patents.google.com/patent/US4011466A/en); values collected by [Yves Usson](http://yusynth.net) |
+| Silk | ARP 4072, in the 2600 and the Odyssey | ARP's patent [US 4,011,466](https://patents.google.com/patent/US4011466A/en), long run out. What it leaves open is our own |
 | Tide | The four-stage filters in Roland's polysynths | The SMR4 board by Émilie Gillet, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), in the [DIY archive](https://pichenettes.github.io/mutable-instruments-diy-archive/) |
 | Frostbite | Formanta Polivoks, by Vladimir Kuzmin | The Polivoks board by Émilie Gillet, CC BY-SA 3.0, in the same place |
-| Prism | Steiner-Parker Synthacon, by Nyle Steiner | Values collected by [Yves Usson](http://yusynth.net) |
-| Briefcase | EMS VCS3 and Synthi, by David Cockerell | Values collected by [Yves Usson](http://yusynth.net) |
+| Prism | Steiner-Parker Synthacon, by Nyle Steiner | Nyle Steiner's [own article](https://analoguerealities.com/wp-content/uploads/2014/12/N-Steiner-VCF-1974.pdf), Electronic Design 25, 6 December 1974 |
+| Briefcase | EMS VCS3 and Synthi, by David Cockerell | The ladder: Tim Stinchcombe, [Analysis of the Moog Transistor Ladder and Derivative Filters](https://www.timstinchcombe.co.uk/synth/Moog_ladder_tf.pdf), 2008. What is round it is our own |
 | Quake | Roland TR-808, the bass drum | Kurt James Werner, Jonathan S. Abel and Julius O. Smith, [A Physically-Informed, Circuit-Bendable, Digital Model of the Roland TR-808 Bass Drum Circuit](https://www.dafx14.fau.de/papers/dafx14_kurt_james_werner_a_physically_informed,_ci.pdf), DAFx 2014 |
+| Walnut | Moog Minimoog | Moog's service manual, kept at [E-Music DIY](https://www.emusic-diy.org/schematics:filters). Facts only: no drawing or text from it is in here |
+| Halo | KORG MS-50 | Korg's service drawing, in the same place. Facts only |
+| Cathedral | KORG PS-3100, the resonators | Korg's service drawing, in the same place. Facts only |
+| Crossroads | The state-variable filter for the Shruthi | The SVF board by Émilie Gillet, CC BY-SA 3.0, in the DIY archive above. OTAs stand in for its SSM2164 |
+| Origami | Serge Wave Multipliers, the middle part, by Serge Tcherepnin | Fabián Esqueda, Henri Pöntynen, Julian D. Parker and Stefan Bilbao, [Virtual Analog Models of the Lockhart and Serge Wavefolders](https://www.mdpi.com/2076-3417/7/12/1328), Applied Sciences 7(12), 2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Concertina | R. Lockhart's frequency tripler of 1973, as a wave folder | The same study |
+| Firefly | Buchla 292, by Don Buchla | Julian Parker and Stefano D'Angelo, [A Digital Model of the Buchla Lowpass-Gate](http://research.spa.aalto.fi/publications/papers/dafx13-lpg/DAFx2013-LPG.pdf), DAFx 2013. Facts only |
+| Stinger | EDP Wasp | Lasse Köper, Martin Holters, Fabián Esqueda and Julian D. Parker, [A Virtual Analog Model of the EDP Wasp VCF](https://dafx2020.mdw.ac.at/proceedings/papers/DAFx20in22_paper_34.pdf), DAFx20in22, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Venetian | Buchla 259, the timbre circuit, by Don Buchla | Fabián Esqueda, Henri Pöntynen, Vesa Välimäki and Julian D. Parker, [Virtual Analog Buchla 259 Wavefolder](https://dafx.de/paper-archive/details/zmNQ8s5sZVhM_ObMB_D8tg), DAFx 2017. Facts only |
+| Bobbin | MSK 009 Coiler, by Matthew Skala of [North Coast Synthesis](https://northcoastsynthesis.com) | [His manual](https://files.northcoastsynthesis.com/msk-009.pdf), Copyright Matthew Skala, GNU GPL version 3. So `deadbug/decks/bobbin.cir` is under the [GNU GPL, version 3](LICENSES/GPL-3.0-or-later.txt) and no later one |
 
 ### The drums in Kickback
 
-All sixteen follow the drums of the Roland TR-808. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
+Sixteen follow the drums of the Roland TR-808, seven those of the TR-606 and seven those of the TR-909. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
 drums and the layout on the bench are our own.
 
-| Drums | Source |
+| Drums of the TR-808 | Source |
 |---|---|
 | All | Connections, values and the pitches to aim for: Roland's TR-808 Service Notes, 15 June 1981. Facts only: no drawing or text from it is in here |
 | All | Reiner Prokein, [yocto_tr808_ngspice](https://github.com/ReinerBforartists/yocto_tr808_ngspice), a netlist of the voices for ngspice, under the [MIT License](LICENSES/MIT-yocto_tr808_ngspice.txt). Read side by side with Roland's notes; where the two differ, Roland's value is used |
 | Cymbal, hats, cow bell | Kurt James Werner, Jonathan S. Abel and Julius O. Smith, [The TR-808 Cymbal: a Physically-Informed, Circuit-Bendable, Digital Model](https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf), ICMC 2014, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): the frequencies of the square waves, and how the parts divide |
 | Bass drum | The same authors' study from DAFx 2014, in the table above |
 
-KORG, ARP, Roland, EMS, Formanta and Steiner-Parker are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
+| Drums of the TR-606 and the TR-909 | Source |
+|---|---|
+| Bass drum, snare, toms, hats and cymbal of the TR-606 | [lemus](https://github.com/lemus-dev/lemus), by its contributors, GNU AGPL version 3: `machines/tr606/core/netlists/` `bd.cir`, `sd.cir`, `toms.cir`, `hats.cir`, `cy.cir`, `metal.cir`, `models.cir` |
+| Bass drum, snare, toms, rim shot and hand clap of the TR-909 | The same project: `machines/tr909/core/netlists/` `bd.cir`, `sd.cir`, `lt.cir`, `mt.cir`, `ht.cir`, `tomnoise.cir`, `rs.cir`, `hc.cir`, `models.cir` |
+
+Those fourteen decks (`kickback/decks/*6.cir` and `*9.cir`) were written anew for this solver in December 2026 from what lemus connects to what and the values it gives, which it read from Roland's
+service notes, and changed where a knob was added. They stay under the GNU AGPL, version 3. Anything wrong with them is ours, not theirs.
+The hats and cymbals of the TR-909 are recordings that belong to Roland, so they aren't here.
+
+KORG, ARP, Roland, EMS, Formanta, Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
 Rosin, has approved it or has heard it, and none of these boards claims to sound the same as the instrument.
 - Results are checked against [ngspice](https://ngspice.sourceforge.io). It isn't part of this repository.
 

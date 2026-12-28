@@ -117,14 +117,15 @@ double Bench::valueOf (const Part& p) const { return valueNow (proc, p); }
 // ------------------------------------------------------------------ knobs that are also on the panel
 int potOf (const Part& p) { if (p.kind != 'R' || p.bend > 0) return -1; const unsigned on = p.value.uses & ((1u << (vTone + 1)) - 1); if (on == 0 || (on & (on - 1)) != 0) return -1; int k = 0; while ((on >> k) != 1) ++k; return k; }
 static double grows (const Part& p, int var) { V k[kVars]; for (auto& x : k) x = 0.0; const double a = p.value.at (k); k[var] = 1.0; return p.value.at (k) - a; }
-int otherHalf (const Deck& d, int part)
+static int wiperWith (const Deck& d, int part, bool back)      // back: only one that would choose this one too. Two of them can hang on one joint, and each half belongs to one
 {
     const auto& p = d.parts[(size_t) part]; const int k = potOf (p); if (k < 0) return -1; for (int i = 0; i < (int) d.parts.size(); ++i)
     {
-        const auto& q = d.parts[(size_t) i]; if (i == part || potOf (q) != k || grows (p, k) * grows (q, k) >= 0) continue; int same = 0; for (int a : p.n) for (int b : q.n) if (a == b) { if (a == 0) return -1; ++same; } if (same == 1) return i;
+        const auto& q = d.parts[(size_t) i]; if (i == part || potOf (q) != k || grows (p, k) * grows (q, k) >= 0) continue; int same = 0; for (int a : p.n) for (int b : q.n) if (a == b) same += a == 0 ? 2 : 1; if (same == 1 && (! back || wiperWith (d, i, false) == part)) return i;
     }
     return -1;
 }
+int otherHalf (const Deck& d, int part) { return wiperWith (d, part, true); }
 juce::String knobName (const Deck& d, int var) { static const char* const own[] { "Resonance", "Drive", "Shape", "Cutoff", "Amount", "Tone" }; const auto& k = d.knob[(size_t) var]; return k.name.empty() ? juce::String (own[(size_t) var]) : juce::String::fromUTF8 (k.name.c_str()); }
 void Grip::take (int var) { let(); which = var; held = proc.knob (var); if (held != nullptr) { from = held->getValue(); held->beginChangeGesture(); } }
 void Grip::move (float up, bool fine) { if (held != nullptr) held->setValueNotifyingHost (juce::jlimit (0.f, 1.f, from + up / (fine ? 1400.f : 220.f))); }

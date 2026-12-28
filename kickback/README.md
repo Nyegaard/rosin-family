@@ -1,6 +1,7 @@
 # Kickback
 
-A drum machine where all sixteen drums are real circuits, solved part by part while they play. They follow the drums of Roland's TR-808 from 1980.
+A drum machine where all sixteen drums are real circuits, solved part by part while they play. They follow the drums of Roland's TR-808 from 1980,
+and for ten of them you can choose the circuit of a TR-606 (1981) or a TR-909 (1983) instead.
 There are no samples in it: a hit pulls a transistor down for a thousandth of a second, and what you hear is what the rest of the board does about it.
 
 ![The bass drum, with two wires to other drums](bench.png)
@@ -39,6 +40,10 @@ There are no samples in it: a hit pulls a transistor down for a thousandth of a 
 | Hats, cymbal, cow bell | Six square waves that never agree, through filters and gates. The six are shared, as on the original |
 | Maracas | Hiss with everything low taken out |
 
+**Next to a drum's name** you choose whose circuit it is. The TR-606 has a bass drum, snare, two toms, hats and a cymbal here; the TR-909 a bass drum, snare, three toms, rim shot and hand clap.
+Its hats and cymbals were recordings, not circuits, so they aren't here. The kits **Little Silver Box**, **Warehouse** and **Three Generations** use them.
+The toms and the snare of the TR-909 are the most work: each keeps close to half a core busy while it sounds.
+
 A **red dot** marks a knob the original doesn't have. The ones without a dot are its own, with the names they had.
 **Dirt** is how much of a drum goes through the pedal, **Send** how much goes to echo and room.
 
@@ -50,7 +55,9 @@ The closed hat stops the open one, as on the original. Here it does so a chunk o
 
 - Against **ngspice**, the free modern SPICE, with the same parts, the same hit and the same hiss: loudness is within 0.2 dB for twelve of the drums. As it plays, the closed hat is 0.7, the maracas 0.9
   and the hand clap 1.3 dB louder, and the claves 0.6 dB softer; with steps eight times finer all sixteen are within 0.2 dB. The waves then lie 26 to 64 dB apart, once the few op-amps the plugin takes for plain amplifiers are solved in full as well.
-- Against **a real TR-808**: never done. The circuits are from published studies and values, and the loudness of the drums against each other was set by measurements.
+- The circuits after the **TR-606 and TR-909**, the same way: the TR-606's drums and the rim shot of the TR-909 lie 37 to 63 dB from ngspice with finer steps. In the
+  bass drum, snare and toms of the TR-909 our oscillators run 0.5 to 1% higher than ngspice's, whose comparator is slower to turn round; the loudness is within 0.1 dB. The hand clap is 0.7 dB louder as it plays.
+- Against **a real TR-808, TR-606 or TR-909**: never done. The circuits are from published studies and values, and the loudness of the drums against each other was set by measurements.
 
 ## Build and check
 

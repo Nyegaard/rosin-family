@@ -69,7 +69,7 @@ static double saw (const Case& c, double t) { double y = 0; const int n = partia
 static void setVars (const Case& c, V* vars) { for (int i = 0; i < kVars; ++i) vars[i] = 0.0; vars[vAmount] = vars[vTone] = 0.5; for (auto& [k, x] : c.knob) vars[k] = x; }
 
 // the same circuit, part for part, the way ngspice wants it. charge: with the junctions' own capacitance, which the synth leaves out below 20 pF
-static std::string netlist (const Case& c, const std::string& data, bool charge, double most, bool gently = false)
+static std::string netlist (const Case& c, const std::string& data, bool charge, double most, int gently = 0)
 {
     const Deck d = read (c.text); V vars[kVars]; setVars (c, vars); std::ostringstream o; o << "deadbug\n"; const auto n = [&] (int i) { return i == 0 ? std::string ("0") : "n" + std::to_string (i); };
     // the saw: a crowd of sines, so that both sides get a curve without corners
@@ -79,7 +79,7 @@ static std::string netlist (const Case& c, const std::string& data, bool charge,
     {
         auto k = std::make_shared<const Circuit> (d); Batch b (k, 0); V sig[kSigs]; for (auto& x : sig) x = 0.0; sig[sOne] = sig[sSupply] = sig[sAmp] = sig[sKey] = 1.0; sig[sCut] = c.cut; b.close = 1e-9; b.most = 60; b.setStep (c.step); b.refresh (vars, World {}, nullptr); b.settle (sig); for (size_t i = 1; i < d.nodes.size(); ++i) o << ".nodeset v(" << n ((int) i) << ")=" << str (b.node ((int) i)[0]) << "\n";
     }
-    o << ".options reltol=" << (d.clock > 0 ? "1e-6" : "1e-5") << " abstol=1e-13 vntol=1e-8 itl1=500 temp=27 " << (gently ? "method=gear cshunt=1e-14 itl4=200" : "method=trap itl4=100") << "\n.tran " << str (most) << " " << str (c.seconds) << " 0 " << str (most) << "\n.control\nset numdgt=11\nset wr_singlescale\nrun\nlet yy=" << (d.outN == 0 ? "v(" + n (d.outP) + ")" : "v(" + n (d.outP) + ")-v(" + n (d.outN) + ")") << "\nwrdata " << data << " yy\nquit\n.endc\n.end\n"; return o.str();
+    o << ".options reltol=" << (gently > 1 ? "1e-4 abstol=1e-12 vntol=1e-6" : d.clock > 0 ? "1e-6 abstol=1e-13 vntol=1e-8" : "1e-5 abstol=1e-13 vntol=1e-8") << " itl1=500 temp=27 " << (gently > 1 ? "method=gear cshunt=1e-12 itl4=300" : gently ? "method=gear cshunt=1e-14 itl4=200" : "method=trap itl4=100") << "\n.tran " << str (most) << " " << str (c.seconds) << " 0 " << str (most) << "\n.control\nset numdgt=11\nset wr_singlescale\nrun\nlet yy=" << (d.outN == 0 ? "v(" + n (d.outP) + ")" : "v(" + n (d.outP) + ")-v(" + n (d.outN) + ")") << "\nwrdata " << data << " yy\nquit\n.endc\n.end\n"; return o.str();
 }
 struct Wave { std::vector<double> t, y; };
 static double read (const Wave& w, double t, size_t& i)      // a curve through four points
@@ -89,11 +89,11 @@ static double read (const Wave& w, double t, size_t& i)      // a curve through 
 static Wave ngspice (const Case& c, const std::string& exe, const std::string& folder, bool charge, double most)
 {
     const std::string base = folder + "/" + c.name + (charge ? "-charge" : ""), data = base + ".data"; Wave w;
-    for (const bool gently : { false, true })      // where its trapezoids get stuck ("timestep too small"), once more with Gear's method and 10 fF from every node to ground. Half a run is no run
+    for (int gently = 0; gently < 3; ++gently)      // where its trapezoids get stuck ("timestep too small"), once more with Gear's method and 10 fF from every node to ground, and then with 1 pF and less exactly. Half a run is no run
     {
         std::ofstream (base + ".cir") << netlist (c, data, charge, most, gently); std::remove (data.c_str()); const std::string line = "\"\"" + exe + "\" -b \"" + base + ".cir\" > \"" + base + ".log\" 2>&1\""; std::system (line.c_str());
         w = {}; std::ifstream in (data); double t, y; while (in >> t >> y) if (w.t.empty() || t > w.t.back() + 1e-15) { w.t.push_back (t); w.y.push_back (y); }
-        if (w.t.size() >= 100 && w.t.back() > c.seconds * 0.99) { if (gently) std::printf ("(Gear)  "); return w; }
+        if (w.t.size() >= 100 && w.t.back() > c.seconds * 0.99) { if (gently) std::printf (gently > 1 ? "(Gear, 1 pF)  " : "(Gear)  "); return w; }
     }
     std::printf ("ngspice got to %.2f of %.0f ms: see %s.log\n", w.t.empty() ? 0.0 : w.t.back() * 1000, c.seconds * 1000, base.c_str()); return {};
 }

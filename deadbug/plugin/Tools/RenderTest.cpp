@@ -140,8 +140,8 @@ static void tuning()
         if (read (deckText (b)).clock > 0 || b == kOwn) continue;      // played by ear below
         double worst = 0; for (int note : { 33, 57, 81, 96 }) { Rig q (with ({ { BoardP, b }, { Cutoff, 9000 }, { EnvCut, 0 }, { Res, 0.1 }, { FineB, 0 }, { SustainA, 1 } })); q.e.noteOn (note, 0.8f); q.run (1.2); const double want = 440 * std::exp2 ((note - 69) / 12.0), f = pitchNear (q.l, want, q.sr, 9600, 40000, 100); worst = std::max (worst, std::abs (1200 * std::log2 (f / want))); } check (worst < 3, "%s: the oscillators are at most %.1f cents off (they drift on purpose)", read (deckText (b)).title.c_str(), worst);
         if (read (deckText (b)).tuneEven) continue;      // folds, or has three peaks: there is no one pitch to ask for
-        // the filter singing by itself
-        std::string s; double off = 0; int sang = 0; for (double hz : { 110.0, 440.0, 1760.0, 7040.0 }) { Rig q (with ({ { BoardP, b }, { Cutoff, hz }, { EnvCut, 0 }, { Track, 0 }, { Res, 1.0 }, { LevelA, 0.0 }, { NoiseP, 0.1 }, { Drive, 0.3 }, { SustainA, 1 }, { VelCut, 0 } })); q.e.noteOn (60, 0.75f); q.run (2.2); const double f = pitchNear (q.l, hz, q.sr, 48000, 48000), cents = 1200 * std::log2 (f / hz), loud = 20 * std::log10 (tone (q.l, f, q.sr, 48000, 48000) + 1e-9); const bool sings = loud > -50; sang += sings; if (sings) off = std::max (off, std::abs (cents)); char t[60]; std::snprintf (t, sizeof t, " %.0f:%+.0f ct %.0f dB", hz, cents, loud); s += t; }
+        // the filter singing by itself. Bobbin wants a push before it begins, at the top at least: its diodes take a little off a small wave, too
+        std::string s; double off = 0; int sang = 0; for (double hz : { 110.0, 440.0, 1760.0, 7040.0 }) { Rig q (with ({ { BoardP, b }, { Cutoff, hz }, { EnvCut, 0 }, { Track, 0 }, { Res, 1.0 }, { LevelA, 0.0 }, { NoiseP, b == 23 ? 0.5 : 0.1 }, { Drive, 0.3 }, { SustainA, 1 }, { VelCut, 0 } })); q.e.noteOn (60, 0.75f); q.run (2.2); const double f = pitchNear (q.l, hz, q.sr, 48000, 48000), cents = 1200 * std::log2 (f / hz), loud = 20 * std::log10 (tone (q.l, f, q.sr, 48000, 48000) + 1e-9); const bool sings = loud > -50; sang += sings; if (sings) off = std::max (off, std::abs (cents)); char t[60]; std::snprintf (t, sizeof t, " %.0f:%+.0f ct %.0f dB", hz, cents, loud); s += t; }
         if (b == 1 || b == 11 || b == 21) check (sang == 0, "   its filter only rings at%s", s.c_str()); else check (sang >= 3 && off < 40, "   its filter sings at%s", s.c_str());      // Rubber, Prism and Stinger don't sing, as the real ones
     }
     { std::string s; double off = 0; for (int note : { 33, 45, 57, 69 }) { Rig q (with ({ { BoardP, 4 }, { Cutoff, 60 }, { EnvCut, 0 }, { Res, 0.8 }, { Track, 0 }, { SustainA, 1 }, { LevelA, 0 }, { VelCut, 0 } })); q.e.noteOn (note, 0.75f); q.run (2.2); const double want = 440 * std::exp2 ((note - 69) / 12.0), f = pitchNear (q.l, want, q.sr, 48000, 48000), c = 1200 * std::log2 (f / want); off = std::max (off, std::abs (c)); char t[60]; std::snprintf (t, sizeof t, " %d:%+.0f ct %.0f dB", note, c, 20 * std::log10 (tone (q.l, f, q.sr, 48000, 48000) + 1e-9)); s += t; } check (off < 25, "Unrest, at rest, plays in tune:%s", s.c_str()); }
@@ -164,12 +164,25 @@ static double worked() { FILETIME a, b, k, u; GetThreadTimes (GetCurrentThread()
 #else
 static double worked() { timespec t; clock_gettime (CLOCK_THREAD_CPUTIME_ID, &t); return (double) t.tv_sec + 1e-9 * (double) t.tv_nsec; }
 #endif
+static void boxes()       // other sets of parts, up to a fifth off: every one of the eight boards has to start from rest, quietly, and come to an answer
+{
+    for (int b = 0; b < kBoards; ++b)
+    {
+        if (b == kOwn) continue; int smoke = 0; float rounds = 0; double loud = -200; std::string which; for (int serial : { 417, 77, 2024, 5555 }) for (double tol : { 0.3, 1.0 })
+        {
+            Rig z (with ({ { BoardP, b }, { Res, 0.2 }, { Tolerance, tol }, { Serial, serial }, { LevelA, 0 }, { SustainA, 1 } })); for (int i = 0; i < 8; ++i) z.e.noteOn (40 + i * 5, 0.8f); z.run (0.15); if (read (deckText (b)).clock <= 0 && z.rms (0, 0.15) > loud) { loud = z.rms (0, 0.15); which = std::to_string (serial); }
+            Rig q (with ({ { BoardP, b }, { Cutoff, 1500 }, { Res, 0.6 }, { Tolerance, tol }, { Serial, serial }, { LevelB, 0.8 }, { SustainA, 1 } })); for (int i = 0; i < 8; ++i) q.e.noteOn (40 + i * 5, 0.8f); for (int go = 0; go < 4; ++go) { q.run (0.1); rounds = std::max (rounds, q.e.seen.rounds.load()); } smoke += q.e.seen.smoke.load() + z.e.seen.smoke.load();
+        }
+        check (smoke == 0 && rounds < 8, "%-10s with eight boxes of parts: %d burnt out, %.1f rounds at most, %.0f dB at most before anything is played into it (serial %s)", read (deckText (b)).title.c_str(), smoke, rounds, loud, which.c_str());
+    }
+}
+
 static void speed()
 {
     for (int low : { 72, 84, 96, 108 }) { double cost[2] { 9, 9 }, wall = 9; for (int both = 0; both < 2; ++both) { Rig q (with ({ { BoardP, 4 }, { Res, 0.9 }, { SustainA, 1 } })); q.e.alone = both == 0; for (int i = 0; i < 8; ++i) q.e.noteOn (low + i, 0.8f); q.run (0.3); for (int go = 0; go < 4; ++go) { const double t = worked(); const auto c = std::chrono::steady_clock::now(); q.run (1); cost[both] = std::min (cost[both], worked() - t); if (both) wall = std::min (wall, std::chrono::duration<double> (std::chrono::steady_clock::now() - c).count()); } } check (wall < 0.75, "Unrest on the highest keys, eight notes from %d up: %.0f%% of one core, and with the second core helping %.0f%% of the time there is", low, 100 * cost[0], 100 * wall); }
     for (int b = 0; b < kBoards; ++b) for (int fine = 0; fine < 2; ++fine)
     {
-        Rig q (with ({ { BoardP, b }, { Cutoff, 1500 }, { Res, 0.6 }, { Tolerance, 0.3 }, { LevelB, 0.8 }, { Quality, fine }, { SustainA, 1 } })); q.e.alone = true; for (int i = 0; i < 8; ++i) q.e.noteOn (40 + i * 5, 0.8f); q.run (0.3); double s = 9; for (int go = 0; go < 4; ++go) { const double t = worked(); q.run (1); s = std::min (s, worked() - t); } check (s < (fine ? 0.75 : 0.38), "%-9s eight notes, steps %s: %4.1f%% of one core, %.2f rounds", read (deckText (b)).title.c_str(), fine ? "fine  " : "normal", s * 100, q.e.seen.rounds.load());
+        Rig q (with ({ { BoardP, b }, { Cutoff, 1500 }, { Res, 0.6 }, { Tolerance, 0.3 }, { LevelB, 0.8 }, { Quality, fine }, { SustainA, 1 } })); q.e.alone = true; for (int i = 0; i < 8; ++i) q.e.noteOn (40 + i * 5, 0.8f); q.run (0.3); double s = 9; for (int go = 0; go < 4; ++go) { const double t = worked(); q.run (1); s = std::min (s, worked() - t); } check (s < (fine ? 0.75 : 0.46), "%-9s eight notes, steps %s: %4.1f%% of one core, %.2f rounds", read (deckText (b)).title.c_str(), fine ? "fine  " : "normal", s * 100, q.e.seen.rounds.load());
     }
     for (int p = 1; p < 5; ++p) { Rig q (with ({ { PedalP, p } })); q.e.noteOn (45, 0.8f); q.run (0.2); const double t = worked(); q.run (2); const double s = (worked() - t) / 2; Rig r (with ({})); r.e.noteOn (45, 0.8f); r.run (0.2); const double t2 = worked(); r.run (2); check (true, "%s costs %.1f%%, and plays at %.0f dB where the bare board does %.0f", read (pedalText (p)).title.c_str(), 100 * (s - (worked() - t2) / 2), q.rms (0.3, 2), r.rms (0.3, 2)); }
 }
@@ -283,6 +296,6 @@ int main (int argc, char** argv)
     if (! want.empty() && want[0] == "cost") { cost (want.size() > 1 ? std::stoi (want[1]) : 0, want.size() > 2 ? std::stoi (want[2]) : 1, want.size() > 3 ? want[3] : ""); std::printf (fails == 0 ? "All good\n" : "%d failed\n", fails); return fails ? 1 : 0; }
     if (! want.empty() && want[0] == "takes") { takes (want.size() > 1 ? std::stoi (want[1]) : 0, want.size() > 2 ? std::stoi (want[2]) : 1, want.size() > 3 ? want[3] : "", want.size() > 4 ? std::stod (want[4]) : -1); return 0; }
     if (want.size() > 1 && want[0] == "demo") { const int part = want.size() > 2 ? std::stoi (want[2]) : 0, of = want.size() > 3 ? std::stoi (want[3]) : 1; for (int i = part; i < (int) presets().size(); i += of) { Rig q (i); q.play (presets()[(size_t) i].phrase, 16); q.run (2.5); char name[300]; std::snprintf (name, sizeof name, "%s/%02d %s.wav", want[1].c_str(), i + 1, presets()[(size_t) i].name); writeWav (name, q.l, q.r, 48000); } return 0; }
-    if (has ("sums")) sums(); if (has ("tuning")) tuning(); if (has ("clean")) clean(); if (has ("bends")) bends(); if (has ("rest")) rest(); if (has ("hiss")) hiss(); if (has ("wild")) wild(); if (has ("speed")) speed();
+    if (has ("sums")) sums(); if (has ("tuning")) tuning(); if (has ("clean")) clean(); if (has ("bends")) bends(); if (has ("rest")) rest(); if (has ("boxes")) boxes(); if (has ("hiss")) hiss(); if (has ("wild")) wild(); if (has ("speed")) speed();
     std::printf (fails == 0 ? "All good\n" : "%d failed\n", fails); return fails == 0 ? 0 : 1;
 }

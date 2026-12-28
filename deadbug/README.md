@@ -39,7 +39,7 @@ A change to one of the built-in boards becomes your own board, so the built-in o
 
 ## The bin
 
-74 parts: 22 bipolar transistors (silicon and germanium), 15 field-effect transistors, 10 diodes, 6 LEDs, 8 valves, 9 op-amps, 3 amplifiers with a throttle (OTAs) and one that compares currents. Their numbers are typical ones; [NOTICE](../NOTICE.md) says where they are from.
+85 parts: 27 bipolar transistors (silicon and germanium), 17 field-effect transistors, 11 diodes, 6 LEDs, 8 valves, 11 op-amps, 3 amplifiers with a throttle (OTAs), one that compares currents, and a lamp that shines on a resistor (a vactrol). Their numbers are typical ones; [NOTICE](../NOTICE.md) says where they are from.
 
 ## The boards
 
@@ -52,7 +52,7 @@ A change to one of the built-in boards becomes your own board, so the built-in o
 | Unrest | Chua's circuit, made in 1983 to be unpredictable. Cutoff takes it from a clear tone through octaves below it into chaos. Look at the scope as a **loop** |
 | Your own | Text. Press **Circuit text**, change a number, **Power on**. Or drop in a `.cir` file |
 
-Under **Real synths** are eight more, after circuits out of real instruments. Each has a name of its own with the real one beside it, in this list and in the list of sounds:
+Under **Real synths** are eighteen more, after circuits out of real instruments. Each has a name of its own with the real one beside it, in this list and in the list of sounds:
 
 ![Howl, after the later MS-20 filter, in 3D](window3d.png)
 
@@ -66,6 +66,16 @@ Under **Real synths** are eight more, after circuits out of real instruments. Ea
 | Prism | Steiner-Parker Synthacon filter | Two strings of diodes with three ways in: low, middle or high |
 | Briefcase | EMS VCS3 and Synthi filter | A ladder of diodes where every rung leans on the next |
 | Quake | Roland TR-808 bass drum | No oscillator: a click hits a filter that is always about to sing, and the key says how high |
+| Walnut | Moog Minimoog filter | Ten transistors stacked in pairs, and a cable from the headphones back to the way in |
+| Halo | KORG MS-50 filter | A ring of diodes that two amplifiers squeeze |
+| Cathedral | KORG PS-3100 resonators | Three peaks moved by a lamp. They hurry up and stroll down |
+| Crossroads | Shruthi's state-variable filter | Low, middle and top at once, each on its own wire |
+| Origami | Serge wave multiplier, middle part | No filter: it folds the wave, six times in a row |
+| Concertina | Lockhart's wave folder, 1973 | Two transistors a fold, four folds |
+| Firefly | Buchla 292 lowpass gate | Two resistors in the dark with a lamp |
+| Stinger | EDP Wasp filter | Logic chips bent into amplifiers because they were cheap |
+| Venetian | Buchla 259 timbre circuit | Five amplifiers that tip over their rails one after the other |
+| Bobbin | North Coast Synthesis Coiler | A filter with two real coils in it |
 
 **Their knobs** have the names they have on the original where those are different: on Quake, Cutoff is **Tone** and Resonance is **Decay**, on Howl it is **Peak**, on
 Briefcase **Frequency** and **Response**. A red dot marks a knob the original doesn't have. **Drive** is one on every board but Quake, where it does what the accent did.
@@ -79,7 +89,7 @@ Your host still uses the names it always had, so nothing you automated moves.
 | Pitch sinking as it dies | A fixed resistor | Sigh |
 | Pitch | Fixed | The key |
 
-They follow the filter, not the whole synth: the oscillators, the mixer and the amplifier are Deadbug's. Their makers have nothing to do with them. [NOTICE](../NOTICE.md) says where every circuit comes from.
+They follow one circuit, not the whole synth: the oscillators, the mixer and the amplifier are Deadbug's. Their makers have nothing to do with them. [NOTICE](../NOTICE.md) says where every circuit comes from.
 
 Behind them is one of four pedals, solved the same way: a germanium fuzz, a green overdrive, a valve stage and a four-stage phaser.
 
@@ -96,7 +106,7 @@ ordinary sound code. The blue epoxy bricks on the bench are ideal amplifiers: th
 
 If a circuit blows up it is replaced with a fresh one, and the window counts them.
 
-It needs a processor with AVX2 (made since about 2014). On an i7-9700K eight notes cost about 12 to 33% of one core, depending on the board. From the fifth voice on, a second core takes half of the work.
+It needs a processor with AVX2 (made since about 2014). On an i7-9700K eight notes cost about 14 to 42% of one core, depending on the board. From the fifth voice on, a second core takes half of the work.
 **Steps: Fine** is cleaner at the very top and costs nearly twice that.
 
 ## Writing a circuit

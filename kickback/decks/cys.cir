@@ -1,0 +1,85 @@
+Side Man Cymbal
+* After the cymbal of the Wurlitzer Side Man, 1959, the first drum machine you could buy: hiss, let through by a radio valve that never quite
+* closes, so that it fades and fades.
+* Which part goes where, and what each one is, was read from the patent of its maker, US 3,358,069 by Joseph H. Hearne, filed in 1961 and
+* long expired; drawn anew here.
+.knob tone "Hiss" How loud the hiss is that goes in: a resistor. The original has a fixed one
+.knob res "Tail" How long the valve takes to close: a box of capacitors. The original has one fixed one, and a trimmer for the second grid
+.knob shape "Shimmer" How fast the metal shivers: two resistors. The original has fixed ones, and seventeen times a second
+.knob amount "Level" The volume knob of this drum. The original has one trimmer for all of them
+.ours tone res shape amount
+.strike 20m
+.warm 1.2
+.model 6BA6A TRIODE(MU=45 EX=1.4 KG1=493 KP=55.6 KVB=300 RGI=2000)
+.model 6BA6B TRIODE(MU=14.4 EX=1.4 KG1=8070 KP=13.9 KVB=300 RGI=2000)
+* ---- power: what the valves live on, and a line that holds them back
+Vht ht 0 SUPPLY 300
+Vneg neg 0 SUPPLY -22
+* ---- the key: a contact on a turning disc, closed for a fiftieth of a second. The original touches ground with it. How hard you hit is where
+* it leads to here: below ground when you go gently, above it when you don't
+Varm arm 0 TRIG 3
+Vacc acc 0 ACCENT 0.5
+Voff off 0 4
+Eto to 0 acc off 1 RO=10
+Skey j2 to arm 3 RO=10
+R256 j j2 2.2k
+C260 j2 0 .01u
+* this capacitor is missing in the patent. It is printed in that of its sister, US 3,317,649
+C261 j 0 {.15u*6^(2*res-1)}
+R254 neg j 4.7Meg
+R250 j g 1Meg
+R248 neg g 3.3Meg
+* ---- the hiss. In the original a valve that listens to a radio station that isn't there, at 27 megahertz
+Vnoise hn 0 NOISE 4
+Rnoise hn hp 60k
+C166 hp hiss .001u
+C170 hiss 0 390p
+R246 hiss m {470k*4^(1-2*tone)}
+C245 m g 560p
+* ---- the valve that lets it through: a 6BA6, whose first grid is wound close in the middle and wide at the ends. That is two valves in one.
+* What flows through them comes from the second grid and from the plate, a quarter and three quarters: the last two parts share it out
+X1 s g k 6BA6A
+X2 s g k 6BA6B
+Rs g2 s 1k
+Gp p g2 g2 s 0.725m
+* printed as 470 thousand in both patents, and then next to nothing would come through
+R228 k 0 470
+R230 ht p 68k
+R240 ht g2 100k
+* the trimmer, set so that the valve only just closes
+R242 g2 0 10k
+C231 p tank .001u
+* ---- the shimmer: another valve hums at seventeen hertz, and its diode ties a capacitor to the coil and lets go of it again
+X4 ps gs ks 12AX7
+Cpg4 ps gs 1.7p
+Cgk4 gs ks 1.6p
+R266 ht ps 100k
+C268 ps s1 .0068u
+R270 s1 0 {330k*3^(1-2*shape)}
+C272 s1 s2 .0068u
+R274 s2 0 {560k*3^(1-2*shape)}
+* printed ten times as large in this patent, and right in its sister
+C276 s2 gs .0068u
+R278 gs 0 1Meg
+R280 ks 0 2.7k
+C282 ks 0 25u
+C283 ps s3 .047u
+R284 s3 s4 150k
+C286 s4 0 .01u
+R288 s4 0 10k
+D290 s4 s5 1N4148
+R292 s5 0 33k
+C294 s5 tank .001u
+* ---- the coil that makes metal of it, at seven and a half thousand hertz
+* printed ten times as small as this in the patent, and then it would ring beyond hearing
+L296 tank wl 100m
+RL wl 0 160
+C298 tank 0 .0043u
+C300 tank o 220p
+R302 o line 68k
+* ---- the way out: the line all drums share, and the level knob
+Rva line out {100k*(1-amount^1.6)+10}
+Rvb out 0 {100k*amount^1.6+10}
+.out out 0 21.5
+.options vntol=2m predict=0
+.end

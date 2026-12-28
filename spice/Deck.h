@@ -21,7 +21,8 @@
 // pitch (.sense), how much current CUT may carry (.tune), what the knobs are called here (.knob), which of them the
 // instrument it follows never had (.ours), which node other circuits hear as CHOKE (.send), and which op-amps never come
 // near their rails (.calm), so that they can be solved as straight lines, which op-amps are comparators that only ever jump
-// from one side to the other (.flip), where Cutoff isn't a frequency (.percent), how long a hit lasts and how often it comes (.strike, and KEY2 for the last of them) and the pitches of the six square waves (.metal).
+// from one side to the other (.flip), where Cutoff isn't a frequency (.percent), how long a hit lasts and how often it comes (.strike, and KEY2 for the last of them) the pitches of the six square waves (.metal)
+// and how long it has been switched on before the first hit, where something in it never stops (.warm).
 #include "Simd.h"
 #include <array>
 #include <cstdint>
@@ -101,6 +102,7 @@ struct Deck
     bool tuneFine = false;                          // .tune 1u 1m fine: listen in the middle as well, for what bends there
     double strike = 1e-3;                           // .strike 2m: how long KEY stays down and TRIG stays up when a drum is hit
     int strikes = 1; double apart = 0;              // .strike 1m 3 10m: three times, ten milliseconds from one to the next. KEY2 goes down once more after the last
+    double warm = 0;                                // .warm 1.2: switched on this many seconds before the first hit, for what never stops and needs a while to get going
     std::array<double, 6> metal {};                 // .metal f1 to f6: the pitches of SQ1 to SQ6, where they aren't the usual ones
     bool tuneEven = false;                          // .tune 1u 1m even: spread over the knob as it is, for what has no one pitch to follow
 

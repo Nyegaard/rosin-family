@@ -52,6 +52,7 @@ std::unique_ptr<Board> Board::make (const std::string& text, const std::string& 
     {
         double ph[6] {}; for (int i = 0, many = (int) (0.3 / step); i < many; ++i) { for (int q = 0; q < 6; ++q) { ph[q] += kSquares[q] * b->squares[q] * step; ph[q] -= std::floor (ph[q]); sig[sSq1 + q] = ph[q] < 0.5 ? 1.0 : 0.0; } b->batch->step (sig); } b->batch->steps = b->batch->total = b->batch->troubled = 0;
     }
+    if (deck.warm > 0) { sig[sSupply] = 0.9; for (int i = 0, many = (int) (deck.warm / step), on = (int) (2e-3 / step); i < many; ++i) { if (i == on) sig[sSupply] = 1.0; b->batch->step (sig); } b->batch->steps = b->batch->total = b->batch->troubled = 0; }      // switched on, and given time: what never stops needs a push, and a while to get going
     for (int l = 0; l < kLanes; ++l) if (! std::isfinite (b->batch->out()[l])) return fail ("it has no resting point: something in it goes to infinity"); b->rest = std::make_unique<Batch> (*b->batch); return b;
 }
 

@@ -72,7 +72,7 @@ changed so that it plays in tune.
 
 ### The drums in Kickback
 
-Sixteen follow the drums of the Roland TR-808, seven those of the TR-606, seven those of the TR-909, six those of the Boss DR-110, thirteen those of the TR-77, fourteen those of the CompuRhythm CR-78 and ten those of the MFB-501. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
+Sixteen follow the drums of the Roland TR-808, seven those of the TR-606, seven those of the TR-909, six those of the Boss DR-110, thirteen those of the TR-77, fourteen those of the CompuRhythm CR-78, ten those of the MFB-501 and ten those of the Wurlitzer Side Man. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
 drums and the layout on the bench are our own.
 
 | Drums of the TR-808 | Source |
@@ -107,7 +107,16 @@ How hard you hit works at the trigger here; on the original an accent turned up 
 None of the three had an accent for each drum, so how hard you hit works at the trigger. The transistors of the CR-78 and the TR-77 are a 2SC945 here, and the chip in the MFB-501 has typical numbers.
 The drawing of the CR-78 gives two of its coils a colour and no size; they got that of the same coils in the TR-77.
 
-KORG, ARP, Roland, CompuRhythm, Boss, MFB, Vox, Hammond, EMS, Formanta, Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP, Oberheim, Aries and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
+| Drums of the Side Man | Source |
+|---|---|
+| Bass drum, two toms, two temple blocks, wood block, claves, maracas, brush and cymbal | Joseph H. Hearne, [US patent 3,358,069](https://patents.google.com/patent/US3358069A/en), Rhythm device, filed in 1961, granted to Wurlitzer in 1967 and expired: what is connected to what, and the values |
+| Two capacitors of the cymbal | The same inventor's [US patent 3,317,649](https://patents.google.com/patent/US3317649A/en), Manual control of electronic percussion generator with organ, expired as well |
+
+The patent gives no values for the second tom, the second temple block, the wood block and the claves, only their pitches, so their capacitors were chosen for those. It doesn't say how many volts the valves live on either; 300 is a guess.
+Two resistors, a capacitor and a coil are printed ten or a thousand times too small or too large to work, and the decks say what was put there. The hiss came from a valve at 27 megahertz; here it comes from outside.
+The cymbal's valve, a 6BA6, is two of Koren's triodes side by side, set to its data sheet, and two parts that share its current between plate and screen.
+
+KORG, ARP, Roland, CompuRhythm, Boss, MFB, Vox, Hammond, Wurlitzer, EMS, Formanta, Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP, Oberheim, Aries and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
 Rosin, has approved it or has heard it, and none of these boards claims to sound the same as the instrument.
 - Results are checked against [ngspice](https://ngspice.sourceforge.io). It isn't part of this repository.
 

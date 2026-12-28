@@ -575,6 +575,56 @@ hc ......x....x..x.......x....x.x..
 rs ..x.........x.....x.........x...
 cl x.....x...x.....x..x..x...x.....)" },
           {}, "", { { "cp", "909" }, { "oh", "78" }, { "ma", "77" }, { "lc", "77" }, { "mc", "77" }, { "hc", "77" }, { "rs", "501" }, { "cl", "501" } } },
+
+        { "Music Room, 1959", "The Side Man from top to bottom: ten drums made of radio valves, in a wooden cabinet beside the organ. A fox trot, a cha-cha, a beguine and a ride home",
+          { { Tempo, 126 }, { at (bd, Level), 0.68 }, { at (sd, Level), 0.5 }, { at (cy, Level), 0.52 }, { at (ma, Level), 0.5 }, { at (cl, Level), 0.5 }, { at (mc, Level), 0.52 }, { at (hc, Level), 0.5 }, { Swing, 0.3 }, { Room, 0.22 } },
+          { R"(length 16
+bd x.......x.......
+sd ....x.......x...
+cy x...x..ox...x..o)",
+            R"(length 16
+bd x.......x.......
+ma x.o.x.o.x.o.x.o.
+mc x.......x.......
+hc ....x.......x...
+mt ............x.x.
+ht x...............
+cl ......x.........)",
+            R"(length 32
+bd x.....x.x...x...x.....x.x...x...
+ma x.oox.oox.oox.oox.oox.oox.oox.oo
+cl x.....x.....x.......x...x.......
+mt ..........x...x...........x.x...
+ht ....x...............x.........x.)",
+            R"(length 16
+bd x.......x.......
+mc x..ox..ox..ox..o
+hc ..x...x...x...x.
+sd ....x.......x...
+rs ..............x.
+cy X...............)" },
+          {}, "", { { "bd", "side" }, { "sd", "side" }, { "mt", "side" }, { "ht", "side" }, { "rs", "side" }, { "cy", "side" }, { "mc", "side" }, { "hc", "side" }, { "cl", "side" }, { "ma", "side" } } },
+
+        { "Grandfather Clock", "Valves from 1959 over the TR-808's bass drum and the TR-909's clap. Sixty years apart, and they get along",
+          { { Tempo, 116 }, { at (bd, Decay), 0.55 }, { at (bd, Level), 0.62 }, { at (cp, Level), 0.42 }, { at (cp, Send), 0.35 }, { at (sd, Level), 0.45 }, { at (cy, Level), 0.4 }, { at (mc, Send), 0.35 }, { at (hc, Send), 0.35 }, { at (rs, Send), 0.3 }, { Swing, 0.18 }, { Room, 0.2 } },
+          { R"(length 16
+bd X...X...X...X...
+cp ....X.......X...
+sd ..x...x...x...x.
+ma oxoxoxoxoxoxoxox
+mc x.....x...x.....
+hc ...x.....x....x.)",
+            R"(length 32
+bd X...X...X...X...X...X...X...X..x
+cp ....X.......X.......X.......X...
+sd ..x...x...x...x...x...x...x...x.
+ma oxoxoxoxoxoxoxoxoxoxoxoxoxoxoxox
+mc x.....x...x.......x...x.........
+hc ...x.....x....x......x....x..x..
+rs ............x..x............x.xx
+cl ..........................x.x...
+cy X...............................)" },
+          {}, "", { { "cp", "909" }, { "sd", "side" }, { "rs", "side" }, { "cy", "side" }, { "mc", "side" }, { "hc", "side" }, { "cl", "side" }, { "ma", "side" } } },
     };
     return all;
 }
@@ -582,7 +632,7 @@ cl x.....x...x.....x..x..x...x.....)" },
 Values valuesOf (int i) { auto v = defaults(); for (const auto& [k, x] : kits()[(size_t) i].values) v[(size_t) k] = (float) x; v[Volume] = (float) levelOf (i); return v; }
 double levelOf (int i)
 {
-    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5, 2.5, 3.5, -2, 4, 4, 2.5, 1.5 };
+    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5, 2.5, 3.5, -2, 4, 4, 2.5, 1.5, 5, 0 };
     return i >= 0 && i < (int) (sizeof all / sizeof *all) ? all[i] : 0;
 }
 } // namespace kb

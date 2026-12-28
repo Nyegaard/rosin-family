@@ -107,10 +107,18 @@ const std::vector<CircuitAbout>& circuits (int d)
         put ({ 8 }, "501", "MFB-501", "Its short cymbal, where the open hat is, since this machine had none: hiss through a sixth of that chip, held half way for a moment.");
         put ({ 9 }, "501", "MFB-501", "Its long cymbal: the short one's circuit with a bigger capacitor behind it.");
         put ({ 12, 13 }, "501", "MFB-501", "One of its two bongos: a sixth of that chip, asked to turn yes into no and no into yes at once.");
+        put ({ 0 }, "side", "Side Man", "A radio valve that is held a hair short of humming, and given a push. While it is pushed hard it runs a little fast, and that is the thump.");
+        put ({ 1 }, "side", "Side Man", "Its brush, where the snare is, since this machine had none: hiss through a radio valve that takes its time to close, and a coil that shivers seventeen times a second.");
+        put ({ 3, 4 }, "side", "Side Man", "One of its two toms: a radio valve that is held a hair short of humming, and given a push.");
+        put ({ 5 }, "side", "Side Man", "Its wood block, where the rim shot is: a radio valve that is held a hair short of humming, and given a push.");
+        put ({ 9 }, "side", "Side Man", "Hiss through a radio valve that never quite closes, so that it fades and fades, and a coil that shivers seventeen times a second.");
+        put ({ 12, 13 }, "side", "Side Man", "One of its two temple blocks, where the congas are: a radio valve that is held a hair short of humming, and given a push.");
+        put ({ 14 }, "side", "Side Man", "The circuit of its blocks once more, with the smallest capacitors of all.");
+        put ({ 15 }, "side", "Side Man", "Hiss that a radio valve lets through for a moment, and a coil that shivers seventeen times a second.");
         return v;
     }(); return all[(size_t) std::clamp (d, 0, kDrums - 1)];
 }
-static char letterOf (const std::string& id) { return id == "78g" ? 'g' : id == "78" ? '8' : id[0]; }      // what its circuits and their places are called by: bd6 is the TR-606's bass drum, bd7 the TR-77's, bd8 the CR-78's and bd5 the MFB-501's
+static char letterOf (const std::string& id) { return id == "78g" ? 'g' : id == "78" ? '8' : id[0]; }      // what its circuits and their places are called by: bd6 is the TR-606's bass drum, bd7 the TR-77's, bd8 the CR-78's bd5 the MFB-501's and bds the Side Man's
 std::string planOf (int d, const std::string& which) { const std::string id (drum (d).id); if (which.size() > 1 && which[0] == '@') for (const auto& c : circuits (d)) if (which.substr (1) == c.id && c.id[0] != '8') return id + letterOf (c.id); return id; }
 const char* deckText (int i, const std::string& which)
 {
@@ -121,7 +129,8 @@ const char* deckText (int i, const std::string& which)
             { "bd1", DECK (bd1) }, { "sd1", DECK (sd1) }, { "cp1", DECK (cp1) }, { "ch1", DECK (ch1) }, { "oh1", DECK (oh1) }, { "cy1", DECK (cy1) },
             { "bd7", DECK (bd7) }, { "lc7", DECK (lc7) }, { "mc7", DECK (mc7) }, { "hc7", DECK (hc7) }, { "cl7", DECK (cl7) }, { "rs7", DECK (rs7) }, { "cb7", DECK (cb7) }, { "cy7", DECK (cy7) }, { "ch7", DECK (ch7) }, { "ma7", DECK (ma7) }, { "cp7", DECK (cp7) }, { "sd7", DECK (sd7) }, { "oh7", DECK (oh7) },
             { "bd8", DECK (bd8) }, { "lc8", DECK (lc8) }, { "mc8", DECK (mc8) }, { "hc8", DECK (hc8) }, { "cl8", DECK (cl8) }, { "rs8", DECK (rs8) }, { "sd8", DECK (sd8) }, { "cy8", DECK (cy8) }, { "ch8", DECK (ch8) }, { "ma8", DECK (ma8) }, { "cp8", DECK (cp8) }, { "oh8", DECK (oh8) }, { "cb8", DECK (cb8) }, { "ohg", DECK (ohg) },
-            { "bd5", DECK (bd5) }, { "mt5", DECK (mt5) }, { "mc5", DECK (mc5) }, { "hc5", DECK (hc5) }, { "rs5", DECK (rs5) }, { "cl5", DECK (cl5) }, { "ch5", DECK (ch5) }, { "oh5", DECK (oh5) }, { "cy5", DECK (cy5) }, { "sd5", DECK (sd5) } };
+            { "bd5", DECK (bd5) }, { "mt5", DECK (mt5) }, { "mc5", DECK (mc5) }, { "hc5", DECK (hc5) }, { "rs5", DECK (rs5) }, { "cl5", DECK (cl5) }, { "ch5", DECK (ch5) }, { "oh5", DECK (oh5) }, { "cy5", DECK (cy5) }, { "sd5", DECK (sd5) },
+            { "bds", DECK (bds) }, { "sds", DECK (sds) }, { "mts", DECK (mts) }, { "hts", DECK (hts) }, { "rss", DECK (rss) }, { "mcs", DECK (mcs) }, { "hcs", DECK (hcs) }, { "cls", DECK (cls) }, { "mas", DECK (mas) }, { "cys", DECK (cys) } };
         for (const auto& [name, text] : more) if (name == plan) return text.c_str();
     }
     static const std::array<std::string, kDrums> all { DECK (bd), DECK (sd), DECK (lt), DECK (mt), DECK (ht), DECK (rs), DECK (cp), DECK (ch), DECK (oh), DECK (cy), DECK (cb), DECK (lc), DECK (mc), DECK (hc), DECK (cl), DECK (ma) };

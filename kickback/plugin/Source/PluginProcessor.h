@@ -42,7 +42,7 @@ public:
     bool powerOn (const std::string& text, const std::string& newEdits = {});          // makes this text the drum's circuit, and plays it
     void place (const std::string& newEdits, bool undoable, const std::string& ownText = {});      // where things are in the drawing: nothing you hear changes
     bool isOwn() const { const auto& t = decks[(size_t) board()]; return ! t.empty() && t[0] != '@'; }      // its circuit isn't one of those it came with
-    const std::string& which() const { static const std::string none; return isOwn() ? none : decks[(size_t) board()]; }      // whose circuit it has: nothing for the TR-808's, or "@606", "@909", "@110", "@77", "@78", "@78g", "@501"
+    const std::string& which() const { static const std::string none; return isOwn() ? none : decks[(size_t) board()]; }      // whose circuit it has: nothing for the TR-808's, or "@606", "@909", "@110", "@77", "@78", "@78g", "@501", "@side"
     void use (const std::string& which);                                               // another one of those it came with
     bool ownChanged() const { return false; }                                          // every drum has room for a circuit of its own, so nothing is ever in the way
     void asDrawn();                                                                    // this drum as it came

@@ -1,0 +1,48 @@
+Side Man First Temple Block
+* After the first temple block of the Wurlitzer Side Man, 1959, the first drum machine you could buy: a radio valve
+* that is held a hair short of humming, and given a push.
+* Which part goes where, and what each one is, was read from the patent of its maker, US 3,358,069 by Joseph H. Hearne, filed in 1961 and
+* long expired; drawn anew here.
+.knob tone "Wood" How hard the push is: a resistor. The original has a fixed one
+.knob res "Ring" How long it rings: the tap on the resistor under the valve. In the original it is a trimmer inside
+.knob amount "Level" The volume knob of this drum. The original has one trimmer for all of them
+.ours tone amount
+.strike 20m
+* ---- power: what the valves live on, and a line that holds them back
+Vht ht 0 SUPPLY 300
+Vneg neg 0 SUPPLY -22
+* ---- the key: a contact on a turning disc, closed for a fiftieth of a second. The original touches ground with it. How hard you hit is where
+* it leads to here: below ground when you go gently, above it when you don't
+Varm arm 0 TRIG 3
+Vacc acc 0 ACCENT 2.75
+Voff off 0 22
+Eto to 0 acc off 1 RO=10
+Skey j2 to arm 3 RO=10
+R132 j j2 {180k*5^(1-2*tone)}
+C136 j2 0 .01u
+R130 neg j 1Meg
+C128 j d .002u
+R126 d 0 100k
+R124 d b 1Meg
+* ---- the valve: what comes out goes back in through two resistors and two capacitors, and that is almost enough to hum for ever
+C104 p a .047u
+R114 a b 330k
+C116 b 0 .0027u
+R118 b c 680k
+C122 c 0 .0022u
+R120 c g 68k
+X1 p g k 12AX7
+Cpg1 p g 1.7p
+Cgk1 g k 1.6p
+R102 ht p 100k
+R98 k 0 {1393*(1.1+1.36*(1-res)^4)}
+* ---- only the top of it gets out
+C108 a o .0068u
+R112 o 0 4.7k
+R110 o line 18k
+* ---- the way out: the line all drums share, and the level knob
+Rva line out {100k*(1-amount^1.6)+10}
+Rvb out 0 {100k*amount^1.6+10}
+.out out 0 5.34
+.options vntol=2m predict=0
+.end

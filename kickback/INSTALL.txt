@@ -8,6 +8,7 @@ WINDOWS (10 or 11, 64-bit, a processor from about 2014 or newer)
 1. Unpack the zip first (right-click it, Extract All). Then drag the whole folder Kickback.vst3 onto the shortcut next to it,
    "VST3 (drag Kickback.vst3 here)". Windows asks for permission, because the shortcut leads to
        C:\Program Files\Common Files\VST3
+   No such folder yet, on a computer that never had a VST3 plugin? Make one there with that name, and drag again.
 2. Let your music program look for new plugins. In FL Studio: Options, Manage plugins, Find installed plugins.
 
 Kickback.exe is the same drum machine without a music program. It isn't signed, so Windows may ask before it starts:
@@ -19,6 +20,8 @@ MAC (macOS 11 or newer, Apple's own processors and Intel)
 1. Drag Kickback.component onto "Components (drag Kickback.component here)" (for Logic and GarageBand), and Kickback.vst3 onto
    "VST3 (drag Kickback.vst3 here)" (for the others). The Mac may ask for your password. The two lead to
        /Library/Audio/Plug-Ins/Components    and    /Library/Audio/Plug-Ins/VST3
+   A Mac that never had a VST3 plugin doesn't have the second folder, and says that the original can't be found. This makes it, in Terminal:
+       sudo mkdir -p /Library/Audio/Plug-Ins/VST3
 2. Kickback isn't registered with Apple, which costs money every year, so macOS stops it at first. Tell it that you
    trust these two, in Terminal. It asks for your password, and shows nothing while you type it:
        sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/Components/Kickback.component

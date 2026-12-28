@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # on a Mac: for Apple's own processors and Intel ones in the same file, from macOS 11 on. Nobody else looks at these two
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(Deadbug VERSION 0.1.0)
+project(Deadbug VERSION 0.2.0)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")      # everything it needs is inside: nothing else to install
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)

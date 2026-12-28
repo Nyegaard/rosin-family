@@ -46,7 +46,7 @@ std::unique_ptr<Board> Board::make (const std::string& text, const std::string& 
     b->scales = std::make_unique<std::atomic<float>[]> (deck.parts.size()); for (size_t i = 0; i < deck.parts.size(); ++i) b->scales[i] = (float) deck.parts[i].scale;
     if (deck.sendFrom > 0) b->send = c.slot[(size_t) deck.sendFrom];
     int n = 0; for (size_t i = 0; i < wires.size(); ++i) if ((wires[i].a == d || wires[i].b == d) && n < kWires) { const int node = deck.find (wires[i].a == d ? wires[i].from : wires[i].to); if (node > 0) b->ends[n] = { c.slot[(size_t) node], (int) i, wires[i].ohms / 2 + kLine }; ++n; }
-    V sig[kSigs]; for (auto& x : sig) x = 0.0; sig[sOne] = sig[sSupply] = 1.0; sig[sAccent] = sig[sKey] = 4.0; sig[sAmp] = 0.5; bool& metal = b->metal; for (const auto& p : deck.parts) if (p.sig >= sSq1 && p.sig <= sSq6) metal = true; b->strike = deck.strike; for (int q = 0; q < 6; ++q) if (deck.metal[(size_t) q] > 0) b->squares[q] = deck.metal[(size_t) q] / kSquares[q]; for (int q = sSq1; q <= sSq6; ++q) sig[q] = 0.5;
+    V sig[kSigs]; for (auto& x : sig) x = 0.0; sig[sOne] = sig[sSupply] = 1.0; sig[sAccent] = sig[sKey] = sig[sKey2] = 4.0; sig[sAmp] = 0.5; bool& metal = b->metal; for (const auto& p : deck.parts) if (p.sig >= sSq1 && p.sig <= sSq6) metal = true; b->strike = deck.strike; b->times = deck.strikes; b->apart = deck.apart; for (int q = 0; q < 6; ++q) if (deck.metal[(size_t) q] > 0) b->squares[q] = deck.metal[(size_t) q] / kSquares[q]; for (int q = sSq1; q <= sSq6; ++q) sig[q] = 0.5;
     b->batch = std::make_unique<Batch> (b->circuit, 0); b->batch->setStep (step); b->batch->refresh (vars, world, b->scales.get()); b->batch->settle (sig); b->batch->steps = b->batch->total = b->batch->troubled = 0;
     if (metal)      // the squares never stop, so what they go into has long found its balance
     {
@@ -159,13 +159,13 @@ static SPICE_INLINE V square (V& ph, V& last, V inc)      // 0 to 1, with its co
 
 void Engine::run (const int* who, int count, int n)
 {
-    struct Now { Drum* d; Batch* b; int next = 0, part = 1; double h = 0; V inc[6], down { 1e-3 }; bool metal = false; float peak = 0; V sig[kSigs]; const float* gate; }; Now x[kDrums];
+    struct Now { Drum* d; Batch* b; int next = 0, part = 1; double h = 0, times = 1, apart = 0; V inc[6], down { 1e-3 }; bool metal = false; float peak = 0; V sig[kSigs]; const float* gate; }; Now x[kDrums];
     const double base = 1 / (sr * os); int part = 1; const bool looking = seen.board.load (std::memory_order_relaxed) >= 0; const int eye = chosen.load (std::memory_order_relaxed);
     const auto speed = [&] (Now& q, int i, float tune) { q.d->tune = tune; const double f = std::exp2 ((tune + now[(size_t) at (i, Tune)]) / 12.0); q.h = base * f / part; q.b->setStep (q.h); for (int s = 0; s < 6; ++s) q.inc[s] = pitch[s] * (q.d->board->squares[s] * f / (os * part)); };
     for (int c = 0; c < count; ++c) { auto& d = drums[(size_t) who[c]]; float most = (float) d.tune; for (int h = 0; h < d.count; ++h) most = std::max (most, d.hits[(size_t) h].tune); part = std::max (part, (int) std::ceil (std::exp2 ((most + now[(size_t) at (who[c], Tune)]) / 12.0) / 1.27)); }
     for (int c = 0; c < count; ++c)
     {
-        auto& q = x[c]; q.d = &drums[(size_t) who[c]]; q.b = q.d->board->batch.get(); q.metal = q.d->board->metal; q.down = q.d->board->strike; ready (*q.d, who[c], n); for (auto& s : q.sig) s = 0.0; q.sig[sOne] = 1.0; q.sig[sSupply] = (double) now[Supply]; speed (q, who[c], (float) q.d->tune); std::fill_n (q.d->l, n * os, 0.f); std::fill_n (q.d->r, n * os, 0.f);
+        auto& q = x[c]; q.d = &drums[(size_t) who[c]]; q.b = q.d->board->batch.get(); q.metal = q.d->board->metal; q.down = q.d->board->strike; q.times = q.d->board->times; q.apart = q.d->board->apart; ready (*q.d, who[c], n); for (auto& s : q.sig) s = 0.0; q.sig[sOne] = 1.0; q.sig[sSupply] = (double) now[Supply]; speed (q, who[c], (float) q.d->tune); std::fill_n (q.d->l, n * os, 0.f); std::fill_n (q.d->r, n * os, 0.f);
     }
     // hiss of 130 millivolts that ends at 7.2 kHz, as the original's amplifier for it does; and the dark version for the toms, below 273 Hz
     const double a1 = 1 - std::exp (-6.283185307 * 7200 * base), hiss = 0.13 * std::sqrt (3.0) * std::sqrt ((2 - a1) / a1), g = std::tan (3.14159265 * 273 * base), k1 = 1 / 0.736, d1 = 1 / (1 + g * (g + k1)), d2 = g * d1, d3 = g * d2, dcs = 1 - std::exp (-6.283185307 * 5 * base), tck = 1 - std::exp (-base / 0.002);
@@ -185,7 +185,7 @@ void Engine::run (const int* who, int count, int n)
             {
                 for (int c = 0; c < count; ++c)
                 {
-                    auto& q = x[c]; auto& d = *q.d; const V down2 = lt (d.since, 0.0), on = lt (d.since, q.down); q.sig[sKey] = sel (down2, d.volts, sel (on, 0.0, d.volts)); q.sig[sTrig] = sel (down2, 0.0, sel (on, 1.0, 0.0)); d.since = d.since + q.h; if (q.metal) for (int z = 0; z < 6; ++z) q.sig[sSq1 + z] = square (d.squares.ph[z], d.squares.last[z], q.inc[z]);
+                    auto& q = x[c]; auto& d = *q.d; const V down2 = lt (d.since, 0.0); V on = lt (d.since, q.down); if (q.apart > 0) { const V many = vfloor (d.since * (1 / q.apart)); on = lt (d.since - vmin (many, V (q.times - 1)) * q.apart, q.down); const V past = d.since - q.times * q.apart; q.sig[sKey2] = sel (lt (past, 0.0), d.volts, sel (lt (past, q.down), 0.0, d.volts)); } else q.sig[sKey2] = sel (down2, d.volts, sel (on, 0.0, d.volts)); q.sig[sKey] = sel (down2, d.volts, sel (on, 0.0, d.volts)); q.sig[sTrig] = sel (down2, 0.0, sel (on, 1.0, 0.0)); d.since = d.since + q.h; if (q.metal) for (int z = 0; z < 6; ++z) q.sig[sSq1 + z] = square (d.squares.ph[z], d.squares.last[z], q.inc[z]);
                     if (who[c] == 8) q.sig[sChoke] = choke[(ticks + i * os + o - kChunk * os) & (kPast - 1)];
                     for (int w = 0; w < kWires; ++w) q.sig[sWire1 + w] = d.wave[w];
                 }

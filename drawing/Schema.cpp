@@ -24,7 +24,7 @@ static std::string shortened (const std::string& s, size_t most) { return s.size
 
 std::string portLabel (const spice::Part& p)
 {
-    static const char* const names[] { "", "", "Osc A", "Osc B", "Sub", "Noise", "Cutoff", "Volume", "In", "Key", "LFO", "Hum", "Accent", "Dull hiss", "Square 1", "Square 2", "Square 3", "Square 4", "Square 5", "Square 6", "Choke", "Wire 1", "Wire 2", "Wire 3", "Wire 4", "Trigger", "Bright hiss" }; static_assert (std::size (names) == (size_t) spice::kSigs);
+    static const char* const names[] { "", "", "Osc A", "Osc B", "Sub", "Noise", "Cutoff", "Volume", "In", "Key", "LFO", "Hum", "Accent", "Dull hiss", "Square 1", "Square 2", "Square 3", "Square 4", "Square 5", "Square 6", "Choke", "Wire 1", "Wire 2", "Wire 3", "Wire 4", "Trigger", "Bright hiss", "Key again" }; static_assert (std::size (names) == (size_t) spice::kSigs);
     if (p.sig > spice::sSupply && p.sig < spice::kSigs) return names[p.sig]; if (! p.value.plain()) return p.name; const double v = p.value.code[0].x * p.scale * (p.n.size() > 1 && p.n[0] == 0 ? -1 : 1); return spice::write (v) + " V";
 }
 

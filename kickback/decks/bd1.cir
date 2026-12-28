@@ -1,0 +1,39 @@
+DR-110 Bass Drum
+* After the bass drum of the Boss DR-110, 1983: one transistor whose way out runs back into its way in over four capacitors. A little more
+* and it would hum for ever; a push, and it goes boom.
+* Which part goes where, and what each one is, was read from Roland's own service drawing of it, kept at E-Music DIY; drawn anew here.
+.knob tone "Click" How much of the push itself gets through: a box of capacitors, and the original has one fixed one. The push pulls against the drum, so less of it is rounder and louder
+.knob res "Decay" How near it is to humming for ever: the resistor under the transistor. The original has a fixed one
+.knob amount "Level" The volume knob of the machine, one for every drum here
+.ours tone res
+* ---- the push: a line that is pulled down for a millisecond, from as many volts as you hit hard. In the original they are always 6, and the
+* accent turns up the whole machine at its volume knob
+Vcc vcc 0 SUPPLY 6
+Vkey key 0 KEY 0.43
+R68 key a 68k
+C44 a 0 0.022u
+R67 a n3 68k
+C46 a bus {0.022u*2.2^(2*tone-1)}
+* ---- the transistor, and the four capacitors back
+R87 vcc c 10k
+R69 c b 2.2Meg
+C41 c n1 0.033u
+R65 n1 0 68k
+C40 n1 n2 0.033u
+R64 n2 0 68k
+C39 n2 n3 0.033u
+R66 n3 0 68k
+C38 n3 b 0.033u
+Q10 c b e 2SC2603
+R70 e 0 {470*2.3^(1-2*res)}
+C45 c r1 0.068u
+R86 r1 bus 15k
+* ---- the way out: half of the balance knob between drums and metal, and the volume knob, one for every drum here
+RV2 bus p 10k
+R116 p 0 15k
+R118 p lv 180k
+RV1a lv out {50k*(1-amount^1.6)+10}
+RV1b out 0 {50k*amount^1.6+10}
+.out out 0 10.8
+.options vntol=2m predict=0
+.end

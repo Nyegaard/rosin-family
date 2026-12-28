@@ -1,0 +1,69 @@
+DR-110 Hand Clap
+* After the hand clap of the Boss DR-110, 1983: three quick pulses open the hiss three times, and a fourth on a line of its own opens it for
+* longer, twice over: one envelope for the last hand and one for the room.
+* Which part goes where, and what each one is, was read from Roland's own service drawing of it, kept at E-Music DIY; drawn anew here.
+* The drawing shows the four pulses evenly spaced but not how far apart they are: ten milliseconds here.
+.knob tone "Tone" Where the hands sit: two capacitors. The original has fixed ones
+.knob res "Room" How long the slow envelope takes: a box of capacitors. The original has one fixed one
+.knob amount "Level" The volume knob of the machine, one for every drum here
+.ours tone res
+.strike 1m 3 10m
+* ---- the triggers: two lines that are pulled down for a millisecond, the first one three times. The original's always fall by 6 volts
+* and its accent turns up the whole drum machine at the volume knob; here how hard you hit is the voltage that Q15 and Q16 hand on
+Vcc vcc 0 SUPPLY 6
+Vacc acc 0 ACCENT 0.43
+Vkey key 0 KEY 0.43
+Ekey line acc key acc 10 LIM=6 RO=100
+Vkey2 key2 0 KEY2 0.43
+Ekey2 line2 acc key2 acc 10 LIM=6 RO=100
+R102 line b16 100k
+R109 acc b16 33k
+Q16 c16 b16 acc 2SA1115
+R103 line2 b15 68k
+R104 acc b15 33k
+Q15 c15 b15 acc 2SA1115
+* ---- three envelopes: the hands, the last hand and the room
+R110 c16 h1 220
+C48 h1 0 0.47u
+R108 h1 0 10k
+R111 h1 g 33k
+R107 c15 h2 220
+C49 h2 0 1u
+R112 h2 g 33k
+D16 c15 h3 1SS133
+C50 h3 0 {2.2u*4^(2*res-1)}
+R113 h3 r 68k
+C51 r 0 0.022u
+* ---- hiss: a chip in the original, that throws out ones and noughts 80 000 times a second. Here hiss is cut off above and below
+Vnoise wn 0 WHITE 1
+Rwn wn wf 1k
+Cwn wf 0 6.8n
+Vmid mid 0 SUPPLY 3
+Ewn chip mid wf 0 30 LIM=3 RO=100
+* ---- the hiss switches Q12 on and off, and what the envelopes still hold goes up and down with it
+R55 chip nl 33k
+R54 nl 0 10k
+R79 nl b12 100k
+Q12 chop b12 0 2SC2603
+C32 chop 0 470p
+D14 g chop 1SS133
+D15 r chop 1SS133
+R115 g s 33k
+R114 r s 68k
+* ---- and out of it, what sounds like hands: 800 Hz and round about
+R128 s 0 33k
+C61 s c {1200p*2.5^(1-2*tone)}
+C63 s b {1200p*2.5^(1-2*tone)}
+Q24 c b 0 2SC2603
+R127 c b 2.2Meg
+R120 vcc c 10k
+R121 c r1 33k
+C59 r1 p 2.2n
+* ---- the way out: the clap comes in behind the balance knob; and the volume knob, one for every drum here
+R116 p 0 15k
+R118 p lv 180k
+RV1a lv out {50k*(1-amount^1.6)+10}
+RV1b out 0 {50k*amount^1.6+10}
+.out out 0 43
+.options vntol=2m predict=0
+.end

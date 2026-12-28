@@ -155,7 +155,7 @@ struct Sub { std::vector<std::string> ports; std::vector<Line> lines; };
 
 const std::pair<const char*, int> kSignals[] = { { "SUPPLY", sSupply }, { "OSCA", sOscA }, { "OSCB", sOscB }, { "SUB", sSub }, { "NOISE", sNoise }, { "CUT", sCut }, { "AMP", sAmp }, { "IN", sIn }, { "KEY", sKey }, { "LFO", sLfo }, { "HUM", sHum },
     { "ACCENT", sAccent }, { "PINK", sPink }, { "SQ1", sSq1 }, { "SQ2", sSq2 }, { "SQ3", sSq3 }, { "SQ4", sSq4 }, { "SQ5", sSq5 }, { "SQ6", sSq6 }, { "CHOKE", sChoke }, { "WIRE1", sWire1 }, { "WIRE2", sWire2 }, { "WIRE3", sWire3 }, { "WIRE4", sWire4 },
-    { "TRIG", sTrig }, { "WHITE", sWhite } };
+    { "TRIG", sTrig }, { "WHITE", sWhite }, { "KEY2", sKey2 } };
 } // namespace
 
 // ------------------------------------------------------------------ the parts bin
@@ -355,7 +355,7 @@ Deck read (const std::string& text)
                     else if (k == ".knob") { const auto rest = l.text.substr (5); const auto a = rest.find ('"'), b = rest.find ('"', a + 1); if (a == std::string::npos || b == std::string::npos) throw std::string (".knob needs a name in \"quotes\""); const auto which = words (rest.substr (0, a)); auto& knob = d.knob[which.empty() ? (int) vShape : knobOf (which[0])]; knob.name = rest.substr (a + 1, b - a - 1); knob.tip = rest.substr (std::min (rest.size(), rest.find_first_not_of (' ', b + 1))); }
                     else if (k == ".ours") for (size_t i = 1; i < w.size(); ++i) d.knob[knobOf (w[i])].ours = true;
                     else if (k == ".clock") { double x; if (w.size() < 2 || ! number (w[1], x) || x <= 0) throw std::string (".clock needs a frequency"); d.clock = x; if (w.size() > 2) { if (! number (w[2], x) || x < 1e-7) throw std::string (".clock's second number is the longest step it may take, in seconds"); d.longest = x; } }
-                    else if (k == ".strike") { double x; if (w.size() < 2 || ! number (w[1], x) || x < 1e-5 || x > 0.1) throw std::string (".strike needs a time, from 10u to 100m"); d.strike = x; }
+                    else if (k == ".strike") { double x; if (w.size() < 2 || ! number (w[1], x) || x < 1e-5 || x > 0.1) throw std::string (".strike needs a time, from 10u to 100m"); d.strike = x; if (w.size() > 2) { double many, apart; if (w.size() < 4 || ! number (w[2], many) || ! number (w[3], apart) || many < 1 || many > 8 || apart < x || apart > 0.1) throw std::string ("after the time, .strike needs how many times (1 to 8) and how far apart (up to 100m)"); d.strikes = (int) many; d.apart = apart; } }
                     else if (k == ".metal") { if (w.size() < 7) throw std::string (".metal needs six frequencies"); for (size_t i = 0; i < 6; ++i) { double x; if (! number (w[i + 1], x) || x < 10 || x > 20000) throw std::string (".metal needs six frequencies, from 10 to 20k"); d.metal[i] = x; } }
                     else if (k == ".tune") { double a, b; if (w.size() < 3 || ! number (w[1], a) || ! number (w[2], b) || a <= 0 || b <= a) throw std::string (".tune needs the smallest and the largest current"); d.tuneLo = a; d.tuneHi = b; d.tuneEven = w.size() > 3 && w[3] == "even"; d.tuneFine = w.size() > 3 && w[3] == "fine"; }
                     else if ((k == ".options" || k == ".option") && w.size() > 1 && w[1].rfind ("vntol=", 0) == 0)

@@ -68,6 +68,12 @@ const std::vector<CircuitAbout>& circuits (int d)
         put ({ 2, 3, 4 }, "909", "TR-909", "Three oscillators that start together on every hit and fall together, each with a volume of its own, and a puff of hiss on top.");
         put ({ 5 }, "909", "TR-909", "Three bells hit so hard that they run into their own limits, then two diodes that flatten what is left. All bite.");
         put ({ 6 }, "909", "TR-909", "The TR-808's idea with other parts: hiss through a gate that opens three times in a row and once more slowly, and a room behind it.");
+        put ({ 0 }, "110", "DR-110", "One transistor whose way out runs back into its way in over four capacitors, a hair short of humming for ever. Round, short and small, out of a box that ran on four batteries.");
+        put ({ 1 }, "110", "DR-110", "One transistor that rings over three capacitors, and hiss chopped up by another. More paper than wood.");
+        put ({ 6 }, "110", "DR-110", "Three quick pulses open the hiss three times, and a fourth on a line of its own opens it twice over: once for the last hand, once for the room.");
+        put ({ 7 }, "110", "DR-110", "Four square waves and a little hiss, chopped by a transistor whose supply is the envelope. Thin and quick, like a match.");
+        put ({ 8 }, "110", "DR-110", "The closed hat's circuit with a slower envelope, and the closed hat empties it, as on the original.");
+        put ({ 9 }, "110", "DR-110", "Four squares and hiss in two bands. The top starts at once; the body has to be filled first, so it swells up behind the stroke.");
         return v;
     }(); return all[(size_t) std::clamp (d, 0, kDrums - 1)];
 }
@@ -77,7 +83,8 @@ const char* deckText (int i, const std::string& which)
     if (const auto plan = planOf (i, which); plan.size() == 3)
     {
         static const std::vector<std::pair<std::string, std::string>> more { { "bd6", DECK (bd6) }, { "sd6", DECK (sd6) }, { "lt6", DECK (lt6) }, { "ht6", DECK (ht6) }, { "ch6", DECK (ch6) }, { "oh6", DECK (oh6) }, { "cy6", DECK (cy6) },
-            { "bd9", DECK (bd9) }, { "sd9", DECK (sd9) }, { "lt9", DECK (lt9) }, { "mt9", DECK (mt9) }, { "ht9", DECK (ht9) }, { "rs9", DECK (rs9) }, { "cp9", DECK (cp9) } };
+            { "bd9", DECK (bd9) }, { "sd9", DECK (sd9) }, { "lt9", DECK (lt9) }, { "mt9", DECK (mt9) }, { "ht9", DECK (ht9) }, { "rs9", DECK (rs9) }, { "cp9", DECK (cp9) },
+            { "bd1", DECK (bd1) }, { "sd1", DECK (sd1) }, { "cp1", DECK (cp1) }, { "ch1", DECK (ch1) }, { "oh1", DECK (oh1) }, { "cy1", DECK (cy1) } };
         for (const auto& [name, text] : more) if (name == plan) return text.c_str();
     }
     static const std::array<std::string, kDrums> all { DECK (bd), DECK (sd), DECK (lt), DECK (mt), DECK (ht), DECK (rs), DECK (cp), DECK (ch), DECK (oh), DECK (cy), DECK (cb), DECK (lc), DECK (mc), DECK (hc), DECK (cl), DECK (ma) };

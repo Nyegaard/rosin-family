@@ -1,0 +1,98 @@
+DR-110 Cymbal
+* After the cymbal of the Boss DR-110, 1983: four square waves and hiss through two filters, each switched on and off by a transistor of its
+* own. A quick envelope and a slow one share the top, and a third one, that has to be filled first, swells up in the body.
+* Which part goes where, and what each one is, was read from Roland's own service drawing of it, kept at E-Music DIY; drawn anew here.
+.knob tone "Tone" From the body to the shimmer: two resistors that turn against each other. The original has fixed ones
+.knob res "Decay" How long the slow envelope takes: the resistor that empties it. The original has a fixed one
+.knob amount "Level" The volume knob of the machine, one for every drum here
+.ours tone res
+* ---- the trigger: a line that is pulled down for a millisecond. The original's always falls by 6 volts and its accent turns up the whole
+* drum machine at the volume knob; here how hard you hit is the voltage that Q5 hands on
+Vcc vcc 0 SUPPLY 6
+Vlow low 0 SUPPLY 1.6
+Vacc acc low ACCENT 0.314
+Vkey key low KEY 0.314
+Ekey line acc key acc 10 LIM=6 RO=100
+R39 line b5 100k
+R40 acc b5 33k
+Q5 c5 b5 acc 2SA1115
+* ---- the quick envelope, the slow one, and the one that swells
+R38 c5 q 220
+C17 q 0 0.47u
+R41 q z 10k
+D2 c5 s 1SS133
+C18 s 0 1u
+R44 s 0 {680k*4^(2*res-1)}
+Q6 vcc s e6 2SC2603
+R42 e6 z 100k
+R45 e6 f 33k
+C21 f 0 1u
+R47 f w 33k
+* ---- hiss: a chip in the original, that throws out ones and noughts 80 000 times a second. Here hiss is cut off above and below
+Vnoise wn 0 WHITE 1
+Rwn wn wf 1k
+Cwn wf 0 6.8n
+Vmid mid 0 SUPPLY 3
+Ewn chip mid wf 0 30 LIM=3 RO=100
+* ---- four square waves that have nothing to do with each other, and a little hiss. SQ5 and SQ6 are not used
+.metal 1216 840 320 470 540 800
+Vsq1 q1 0 SQ1 6
+Vsq2 q2 0 SQ2 6
+Vsq3 q3 0 SQ3 6
+Vsq4 q4 0 SQ4 6
+R5 q1 hum 100k
+R10 q2 hum 100k
+R2 q3 hum 100k
+R9 q4 hum 100k
+R1 chip hum 330k
+R6 hum 0 560
+R14 vcc half 100k
+R15 half 0 100k
+* ---- 7.1 kHz, cut out of them
+C2 hum y1 1n
+R8 y1 y2 22k
+R12 y3 0 560
+C4 y2 y3 3.3n
+C5 y3 hi 3.3n
+R11 y2 hi 82k
+X5a half y2 vcc 0 hi RC4558
+* ---- and 3.45 kHz
+C3 hum x1 2.2n
+R24 x1 x2 33k
+R16 x3 0 560
+C9 x2 x3 6.8n
+C10 x3 lo 6.8n
+R23 x2 lo 82k
+X5b half x2 vcc 0 lo RC4558
+* ---- the squares switch Q7 and Q9 on and off, and what the envelopes hold goes up and down with them
+C19 hi b7 0.047u
+R43 vcc b7 1Meg
+Q7 c7 b7 0 2SC2603
+D3 z c7 1SS133
+C22 z m 1n
+C20 lo b9 0.047u
+R46 vcc b9 1Meg
+Q9 c9 b9 0 2SC2603
+D6 w c9 1SS133
+C30 w v 470p
+R74 v 0 68k
+C42 v u 470p
+R89 u bus {10k*6^(2*tone-1)}
+* ---- only the top of it
+C24 m b8 1n
+R51 vcc b8 100k
+R48 b8 0 100k
+Q8 vcc b8 e8 2SC2603
+R49 e8 0 10k
+R50 m e8 5.6k
+C43 e8 z1 2.2n
+R88 z1 bus {5.6k*6^(1-2*tone)}
+* ---- the way out: half of the balance knob between drums and metal, and the volume knob, one for every drum here
+RV2 bus p 10k
+R116 p 0 15k
+R118 p lv 180k
+RV1a lv out {50k*(1-amount^1.6)+10}
+RV1b out 0 {50k*amount^1.6+10}
+.out out 0 10.5
+.options vntol=2m predict=0
+.end

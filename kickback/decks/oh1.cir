@@ -1,0 +1,79 @@
+DR-110 Open Hat
+* After the open hi-hat of the Boss DR-110, 1983: the closed one's circuit with a slower envelope, which the closed hat's envelope empties.
+* Which part goes where, and what each one is, was read from Roland's own service drawing of it, kept at E-Music DIY; drawn anew here.
+.knob res "Decay" How long the envelope lasts: the resistor that empties it. The original has a fixed one
+.knob tone "Hiss" How much of the hiss is among the squares. The original has a fixed resistor
+.knob amount "Level" The volume knob of the machine, one for every drum here
+.ours res tone
+* ---- the trigger: a line that is pulled down for a millisecond. The original's always falls by 6 volts and its accent turns up the whole
+* drum machine at the volume knob; here how hard you hit is the voltage that Q2 hands on
+Vcc vcc 0 SUPPLY 6
+Vlow low 0 SUPPLY 0.7
+Vacc acc low ACCENT 0.38
+Vkey key low KEY 0.38
+Ekey line acc key acc 10 LIM=6 RO=100
+R36 line b2 100k
+R37 acc b2 33k
+Q2 c2 b2 acc 2SA1115
+* ---- the envelope, and the closed hat that cuts it short
+R21 c2 env 220
+C8 env 0 1u
+R20 env 0 {470k*4^(2*res-1)}
+Q3 vcc env e3 2SC2603
+R52 e3 w 33k
+Vchoke ck 0 CHOKE 1
+R18 ck b4 220k
+Q4 c4 b4 0 2SC2603
+R19 env c4 82k
+* ---- hiss: a chip in the original, that throws out ones and noughts 80 000 times a second. Here hiss is cut off above and below
+Vnoise wn 0 WHITE 1
+Rwn wn wf 1k
+Cwn wf 0 6.8n
+Vmid mid 0 SUPPLY 3
+Ewn chip mid wf 0 30 LIM=3 RO=100
+* ---- four square waves that have nothing to do with each other, and a little hiss. SQ5 and SQ6 are not used
+.metal 1216 840 320 470 540 800
+Vsq1 q1 0 SQ1 6
+Vsq2 q2 0 SQ2 6
+Vsq3 q3 0 SQ3 6
+Vsq4 q4 0 SQ4 6
+R5 q1 hum 100k
+R10 q2 hum 100k
+R2 q3 hum 100k
+R9 q4 hum 100k
+R1 chip hum {330k*6^(1-2*tone)}
+R6 hum 0 560
+R14 vcc half 100k
+R15 half 0 100k
+* ---- 7.1 kHz, cut out of them
+C2 hum y1 1n
+R8 y1 y2 22k
+R12 y3 0 560
+C4 y2 y3 3.3n
+C5 y3 hi 3.3n
+R11 y2 hi 82k
+X5a half y2 vcc 0 hi RC4558
+* ---- the squares switch Q7 on and off, and what the envelope still holds goes up and down with them
+C19 hi b7 0.047u
+R43 vcc b7 1Meg
+Q7 c7 b7 0 2SC2603
+D5 w c7 1SS133
+C25 w m 470p
+* ---- only the top of it
+C24 m b8 1n
+R51 vcc b8 100k
+R48 b8 0 100k
+Q8 vcc b8 e8 2SC2603
+R49 e8 0 10k
+R50 m e8 5.6k
+C43 e8 z1 2.2n
+R88 z1 bus 5.6k
+* ---- the way out: half of the balance knob between drums and metal, and the volume knob, one for every drum here
+RV2 bus p 10k
+R116 p 0 15k
+R118 p lv 180k
+RV1a lv out {50k*(1-amount^1.6)+10}
+RV1b out 0 {50k*amount^1.6+10}
+.out out 0 20
+.options vntol=2m predict=0
+.end

@@ -84,7 +84,7 @@ static void eachDrum()
 // the circuits a drum can have instead: as loud as the TR-808's (halfway between as high and as loud), in tune, and well behaved with every knob at either end. "others1" and "others2" are one half each
 static void others (int half)
 {
-    struct Known { const char* plan; float hz, peak; }; static const Known known[] { { "bd6", 60, .41f }, { "sd6", 0, .32f }, { "lt6", 132, .22f }, { "ht6", 196, .24f }, { "ch6", 0, .20f }, { "oh6", 0, .17f }, { "cy6", 0, .20f }, { "bd9", 52, .37f }, { "sd9", 0, .34f }, { "lt9", 0, .25f }, { "mt9", 0, .26f }, { "ht9", 0, .28f }, { "rs9", 0, .19f }, { "cp9", 0, .44f } };
+    struct Known { const char* plan; float hz, peak; }; static const Known known[] { { "bd6", 60, .41f }, { "sd6", 0, .32f }, { "lt6", 132, .22f }, { "ht6", 196, .24f }, { "ch6", 0, .20f }, { "oh6", 0, .17f }, { "cy6", 0, .20f }, { "bd9", 52, .37f }, { "sd9", 0, .34f }, { "lt9", 0, .25f }, { "mt9", 0, .26f }, { "ht9", 0, .28f }, { "rs9", 0, .19f }, { "cp9", 0, .44f }, { "bd1", 50, .40f }, { "sd1", 0, .33f }, { "cp1", 0, .41f }, { "ch1", 0, .15f }, { "oh1", 0, .14f }, { "cy1", 0, .24f } };
     const auto made = std::make_unique<Rig>(); auto& r = *made; r.e.prepare (r.sr, r.v); int count = 0; for (int d = 0; d < kDrums; ++d) for (size_t k = 1; k < circuits (d).size(); ++k)
     {
         if (count++ % 2 != half) continue; r.which[(size_t) d] = "@" + std::string (circuits (d)[k].id); const auto plan = planOf (d, r.which[(size_t) d]); if (! r.build (d)) continue; const Known* w = nullptr; for (const auto& x : known) if (plan == x.plan) w = &x;

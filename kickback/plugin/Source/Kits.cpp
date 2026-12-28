@@ -415,6 +415,44 @@ rs ...x......x........x......x..x..
 cb ......x...x...........x...x.....
 cp ............X...............X...)" },
           {}, "", { { "sd", "909" }, { "rs", "909" }, { "ch", "606" }, { "oh", "606" } } },
+
+        { "Four Batteries", "The DR-110 from top to bottom. It fitted in a coat pocket, and every bedroom had room for it",
+          { { Tempo, 116 }, { at (bd, Level), 0.64 }, { at (bd, Decay), 0.6 }, { at (sd, Level), 0.52 }, { at (cp, Level), 0.46 }, { at (ch, Level), 0.5 }, { at (cp, Send), 0.35 }, { Room, 0.12 } },
+          { R"(length 16
+bd X..x..x.X.....x.
+sd ....X.......X...
+ch x.xox.xox.xox.xo
+oh ..............x.)",
+            R"(length 32
+bd X..x..x.X.....x.X..x..x.X..x..x.
+sd ....X.......X.......X.......X..o
+cp ............X...............X.xx
+ch x.xox.xox.xox.xxx.xox.xox.xox.x.
+oh ......x...............x.......x.
+cy X...............................)" ,
+            R"(length 32
+bd X.....X...X.....X.....X...X..x..
+cp ....X.......X.......X.......X...
+sd ..........o....o..........o..o.X
+ch xoxoxoxoxoxoxoxoxoxoxoxoxoxoxoxo
+cy X.......x.......X.......x.......)" },
+          {}, "", { { "bd", "110" }, { "sd", "110" }, { "cp", "110" }, { "ch", "110" }, { "oh", "110" }, { "cy", "110" } } },
+
+        { "Night Bus", "The DR-110's clap, hats and cymbal far out over the TR-808's bass drum. Rain on the window",
+          { { Tempo, 92 }, { at (bd, Decay), 0.74 }, { at (bd, Level), 0.58 }, { at (cp, Level), 0.44 }, { at (cp, Decay), 0.7 }, { at (cp, Send), 0.6 }, { at (ch, Level), 0.42 }, { at (oh, Decay), 0.6 }, { at (rs, Level), 0.35 }, { at (rs, Send), 0.5 }, { at (cy, Send), 0.5 }, { Swing, 0.22 }, { Room, 0.3 }, { RoomSize, 2.6 } },
+          { R"(length 16
+bd X.........x.....
+cp ....X.......X...
+ch x.xxx.xox.xxx.x.
+oh ......x.........)",
+            R"(length 32
+bd X.........x....x..X.......x.....
+cp ....X.......X.......X.......X...
+ch x.xox.xxx.xox.xxx.xox.x.xoxox.xx
+oh ......x.................x.......
+rs ...o......x........o......x..o..
+cy X...............................)" },
+          {}, "", { { "cp", "110" }, { "ch", "110" }, { "oh", "110" }, { "cy", "110" } } },
     };
     return all;
 }
@@ -422,7 +460,7 @@ cp ............X...............X...)" },
 Values valuesOf (int i) { auto v = defaults(); for (const auto& [k, x] : kits()[(size_t) i].values) v[(size_t) k] = (float) x; v[Volume] = (float) levelOf (i); return v; }
 double levelOf (int i)
 {
-    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5 };
+    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5, 2.5, 3.5 };
     return i >= 0 && i < (int) (sizeof all / sizeof *all) ? all[i] : 0;
 }
 } // namespace kb

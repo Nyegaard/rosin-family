@@ -1,0 +1,66 @@
+DR-110 Snare Drum
+* After the snare drum of the Boss DR-110, 1983: one transistor that rings over three capacitors, and hiss that another one chops up.
+* Which part goes where, and what each one is, was read from Roland's own service drawing of it, kept at E-Music DIY; drawn anew here.
+* The drawing gives C29 no value; it is taken to be as big as its two neighbours.
+.knob shape "Snappy" From the drum to the hiss: two resistors that turn against each other. The original has fixed ones
+.knob res "Decay" How long the hiss lasts: a box of capacitors. The original has one fixed one
+.knob tone "Ring" How long the drum rings: the resistor under the transistor. The original has 180 ohms, and a crossed-out 120 on the drawing, with which it would nearly sing
+.knob amount "Level" The volume knob of the machine, one for every drum here
+.ours tone res shape
+* ---- the trigger: a line that is pulled down for a millisecond. The original's always falls by 6 volts and its accent turns up the whole
+* drum machine at the volume knob; here how hard you hit is the voltage that Q14 hands on
+Vcc vcc 0 SUPPLY 6
+Vacc acc 0 ACCENT 0.43
+Vkey key 0 KEY 0.43
+Ekey line acc key acc 10 LIM=6 RO=100
+R83 line b14 100k
+R84 acc b14 33k
+Q14 c14 b14 acc 2SA1115
+R72 key k1 33k
+C36 k1 bus 2.2n
+* ---- the envelope of the hiss
+R106 c14 env 220
+C52 env 0 {1u*5^(2*res-1)}
+R105 env w 15k
+* ---- hiss: a chip in the original, that throws out ones and noughts 80 000 times a second. Here hiss is cut off above and below
+Vnoise wn 0 WHITE 1
+Rwn wn wf 1k
+Cwn wf 0 6.8n
+Vmid mid 0 SUPPLY 3
+Ewn chip mid wf 0 30 LIM=3 RO=100
+* ---- the hiss switches Q12 on and off, and what the envelope still holds goes up and down with it
+R55 chip nl 33k
+R54 nl 0 10k
+R79 nl b12 100k
+Q12 chop b12 0 2SC2603
+C32 chop 0 470p
+D9 w chop 1SS133
+C33 w b13 3.3n
+R82 vcc b13 100k
+R81 b13 0 100k
+Q13 vcc b13 e13 2SC2603
+R80 e13 0 10k
+C37 e13 h1 6.8n
+R85 h1 bus {5.6k*5^(1-2*shape)}
+* ---- the drum: a transistor, and three capacitors back
+R73 vcc c 10k
+R78 c b 2.2Meg
+C28 c n1 6800p
+R45 n1 0 33k
+C29 n1 n2 6800p
+R76 n2 0 33k
+C31 n2 b 6800p
+Q11 c b e 2SC945
+R77 e 0 {180+400*max(0,1-2*tone)^2-45*max(0,2*tone-1)}
+C35 c14 n2 1n
+C34 c r1 0.047u
+R71 r1 bus {10k*5^(2*shape-1)}
+* ---- the way out: half of the balance knob between drums and metal, and the volume knob, one for every drum here
+RV2 bus p 10k
+R116 p 0 15k
+R118 p lv 180k
+RV1a lv out {50k*(1-amount^1.6)+10}
+RV1b out 0 {50k*amount^1.6+10}
+.out out 0 4.7
+.options vntol=2m predict=0
+.end

@@ -33,6 +33,7 @@ jobs:
             code: Kick
             engine: DrumTest
             engineparts: drums kits1 kits2 kits3 kits4
+            others: others1 others2 others3 others4 others5 others6
             window: WindowTest
             windowparts: beat saving steps solder across outputs export storm pictures drawings round kits
     env: { NAME: '${{ matrix.name }}', ENGINE: '${{ matrix.engine }}', WINDOW: '${{ matrix.window }}' }
@@ -47,6 +48,9 @@ jobs:
         run: cmake --build build --config Release --parallel --target ${NAME}_VST3 ${NAME}_Standalone $ENGINE $WINDOW HostTest
       - name: Check the engine
         run: deadbug/plugin/Tools/check.sh build/Release/$ENGINE.exe ${{ matrix.engineparts }}
+      - name: Check the drums of the other machines
+        if: matrix.others
+        run: deadbug/plugin/Tools/check.sh build/Release/$ENGINE.exe ${{ matrix.others }}
       - name: Check the plugin
         run: deadbug/plugin/Tools/check.sh build/${WINDOW}_artefacts/Release/$WINDOW.exe ${{ matrix.windowparts }}
       - name: Check the finished file
@@ -68,7 +72,7 @@ jobs:
     strategy: *both
     env: { NAME: '${{ matrix.name }}', ENGINE: '${{ matrix.engine }}', WINDOW: '${{ matrix.window }}' }
     runs-on: macos-15
-    timeout-minutes: 110      # Deadbug has 27 boards to look at, and three cores to do it with
+    timeout-minutes: 110      # Deadbug has 32 boards to look at, and three cores to do it with
     steps:
       - uses: actions/checkout@v7
       - name: Set up
@@ -77,6 +81,9 @@ jobs:
         run: cmake --build build --parallel 4 --target ${NAME}_VST3 ${NAME}_AU ${NAME}_Standalone $ENGINE $WINDOW HostTest
       - name: Check the engine, on Apple's processor
         run: deadbug/plugin/Tools/check.sh build/$ENGINE ${{ matrix.engineparts }}
+      - name: Check the drums of the other machines
+        if: matrix.others
+        run: deadbug/plugin/Tools/check.sh build/$ENGINE ${{ matrix.others }}
       - name: Check the plugin
         env: { KEEP: checked }
         run: deadbug/plugin/Tools/check.sh build/${WINDOW}_artefacts/Release/$WINDOW ${{ matrix.windowparts }}
@@ -129,6 +136,9 @@ jobs:
       - run: tar -xf checks.tar && sysctl -n machdep.cpu.brand_string hw.optional.avx2_0
       - name: Check the engine
         run: deadbug/plugin/Tools/check.sh ./${{ matrix.engine }} ${{ matrix.engineparts }}
+      - name: Check the drums of the other machines
+        if: matrix.others
+        run: deadbug/plugin/Tools/check.sh ./${{ matrix.engine }} ${{ matrix.others }}
       - name: Check the plugin       # no graphics card here: SLOW draws two of the boards in 3D instead of all, which took half an hour
         env: { SLOW: 1 }
         run: deadbug/plugin/Tools/check.sh ./${{ matrix.window }}_artefacts/Release/${{ matrix.window }} ${{ matrix.windowparts }}

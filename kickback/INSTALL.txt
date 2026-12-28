@@ -5,7 +5,8 @@ https://github.com/Nyegaard/rosin-family
 
 WINDOWS (10 or 11, 64-bit, a processor from about 2014 or newer)
 
-1. Copy the whole folder Kickback.vst3 to
+1. Unpack the zip first (right-click it, Extract All). Then drag the whole folder Kickback.vst3 onto the shortcut next to it,
+   "VST3 (drag Kickback.vst3 here)". Windows asks for permission, because the shortcut leads to
        C:\Program Files\Common Files\VST3
 2. Let your music program look for new plugins. In FL Studio: Options, Manage plugins, Find installed plugins.
 
@@ -15,13 +16,14 @@ More info, Run anyway.
 
 MAC (macOS 11 or newer, Apple's own processors and Intel)
 
-1. Copy Kickback.component to  Library/Audio/Plug-Ins/Components  in your home folder (Logic, GarageBand),
-   and Kickback.vst3 to        Library/Audio/Plug-Ins/VST3        (the others).
-   The Library folder is hidden: in Finder choose Go, Go to Folder, and type  ~/Library/Audio/Plug-Ins
+1. Drag Kickback.component onto "Components (drag Kickback.component here)" (for Logic and GarageBand), and Kickback.vst3 onto
+   "VST3 (drag Kickback.vst3 here)" (for the others). The Mac may ask for your password. The two lead to
+       /Library/Audio/Plug-Ins/Components    and    /Library/Audio/Plug-Ins/VST3
 2. Kickback isn't registered with Apple, which costs money every year, so macOS stops it at first. Tell it that you
-   trust these two, in Terminal:
-       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Kickback.component
-       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Kickback.vst3
+   trust these two, in Terminal. It asks for your password, and shows nothing while you type it:
+       sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/Components/Kickback.component
+       sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Kickback.vst3
+   Did you have an older version in the Library folder of your home folder? Throw that one away, or your music program may go on using it.
 3. Start your music program again.
 
 The Mac version is built and tested by a machine. Nobody has played it on a real Mac yet: please say how it goes at

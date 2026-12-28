@@ -56,6 +56,9 @@ jobs:
           O="out/$NAME for Windows"; A=build/${NAME}_artefacts/Release; mkdir -p "$O"
           cp -r $A/VST3/$NAME.vst3 $A/Standalone/$NAME.exe LICENSE LICENSES NOTICE.md "$O/"
           cp ${{ matrix.dir }}/INSTALL.txt "$O/READ ME FIRST.txt"
+          # a shortcut to the folder it has to go to. Made here, because Windows writes the name of the computer into it
+          LINK="$(cygpath -w "$PWD/$O")\\VST3 (drag $NAME.vst3 here).lnk" powershell -NoProfile -Command '$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:LINK); $s.TargetPath = "%CommonProgramFiles%\VST3"; $s.Description = "Where music programs look for VST3 plugins"; $s.Save()'
+          test -s "$O/VST3 (drag $NAME.vst3 here).lnk"
           cd out && 7z a -tzip $NAME-Windows.zip "$NAME for Windows"
       - uses: actions/upload-artifact@v7
         with: { name: '${{ matrix.name }}-Windows', path: 'out/${{ matrix.name }}-Windows.zip', if-no-files-found: error }
@@ -93,7 +96,14 @@ jobs:
           ditto "$A/VST3/$NAME.vst3" "$O/$NAME.vst3"; ditto "$A/AU/$NAME.component" "$O/$NAME.component"; ditto "$A/Standalone/$NAME.app" "$O/$NAME.app"
           for x in vst3 component app; do codesign --force --deep --sign - "$O/$NAME.$x"; codesign --verify --strict --verbose "$O/$NAME.$x"; lipo -archs "$O/$NAME.$x/Contents/MacOS/$NAME"; done
           cp -r LICENSE LICENSES NOTICE.md "$O/"; cp ${{ matrix.dir }}/INSTALL.txt "$O/READ ME FIRST.txt"
+          # two links to the folders they have to go to, so that nobody has to look for them
+          ln -s /Library/Audio/Plug-Ins/Components "$O/Components (drag $NAME.component here)"; ln -s /Library/Audio/Plug-Ins/VST3 "$O/VST3 (drag $NAME.vst3 here)"
           ditto -c -k --keepParent "$O" out/$NAME-Mac.zip
+      - name: Do the two links still lead there once it is unpacked?
+        run: |
+          mkdir unpacked && ditto -x -k out/$NAME-Mac.zip unpacked && ls -la "unpacked/$NAME for Mac"
+          for x in component:Components vst3:VST3; do test "$(readlink "unpacked/$NAME for Mac/${x#*:} (drag $NAME.${x%:*} here)")" = "/Library/Audio/Plug-Ins/${x#*:}"; done
+          ls -lde /Library/Audio/Plug-Ins/Components /Library/Audio/Plug-Ins/VST3
       - name: Ask Apple's own checker about the Audio Unit
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components; ditto "out/$NAME for Mac/$NAME.component" ~/Library/Audio/Plug-Ins/Components/$NAME.component

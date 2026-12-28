@@ -60,7 +60,7 @@ void Engine::swap()
     if (auto* n = next.exchange (nullptr))
     {
         if (n->same && live != nullptr) for (int b = 0; b < kBatches; ++b) n->batch[b]->adopt (*live->batch[b]);
-        away (live); live.reset (n); for (auto& l : lanes) l.swapped = true;
+        away (live); live.reset (n); for (auto& l : lanes) { l.swapped = true; l.fresh = ! n->same; }
         for (auto& x : low) x = 0.0; for (auto& x : high) x = 0.0; seen.board = n->board; seen.circuit = n->circuit.get();
     }
     if (auto* n = nextPedal.exchange (nullptr)) { away (pedalLive); pedalLive.reset (n); pedalNow = n->board; if (fading && pedalNow > 0) hush = (int) (0.015 * sr); }      // plugged into a sound that is already there, its capacitors thump
@@ -169,7 +169,7 @@ void Engine::tick (const Clock& clock)
             l.width1.set (i, std::clamp (v[Width] + 0.48f * v[LfoWidth] * lfo, 0.03f, 0.97f)); l.amp1.set (i, a * (1 - v[VelAmp] * (1 - x.vel))); l.panL.set (i, std::cos (angle)); l.panR.set (i, std::sin (angle)); if (live->circuit->deck.clock > 0) h.set (i, std::clamp (fa * per / live->circuit->deck.clock, 1e-9, 4e-5));
             if (index == newest) { seen.cutAmps = (float) live->tuning.amps (safe); seen.cutHz = (float) hz; seen.loud = a; }
         }
-        if (waking) { l.dtA = l.dtA1; l.dtB = l.dtB1; l.amps = l.amps1; l.width = l.width1; }
+        if (waking || l.fresh) { l.fresh = false; l.dtA = l.dtA1; l.dtB = l.dtB1; l.amps = l.amps1; l.width = l.width1; }
         k[vCut] = cutKnob; auto& board = *live->batch[b]; l.often = live->circuit->deck.clock > 0 ? std::clamp ((int) std::ceil (largest (h) / live->circuit->deck.longest), 1, 16) : 1; board.setStep (h * (1.0 / l.often)); board.touch (fingerSlot.load(), finger.load() > 0 ? 1.0 / (4000.0 + 700000.0 * std::pow (1.0 - finger.load(), 3)) : 1e-15, 1.4 * std::sin (6.2831853f * hum) + 0.35 * std::sin (18.849556f * hum)); board.refresh (k, w, live->scales.get()); k[vCut] = 0.0;      // a board that runs faster with the key takes shorter steps up there
     }
     seen.voices = sounding(); (void) steps;

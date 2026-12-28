@@ -78,7 +78,7 @@ private:
     std::atomic<float> bender { 0 }, modwheel { 0 }, pressure { 0 }; float bendNow = 0, wheelNow = 0;
     int left = 0;                                                    // samples until the next tick
     double lfoPhase = 0, lfoBeat = 0; float lfoChance = 0; double pedalPhase = 0; float sag = 0, hum = 0; double lfoWas = 0, lfoNow = 0, humWas = 0, humNow = 0; std::uint32_t dice = 0x1234567;
-    struct Lanes { int often = 1; Osc a, b; spice::V sub { 1.0 }, subLast { 0.0 }, dtA { 0.001 }, dtB { 0.001 }, dtA1 { 0.001 }, dtB1 { 0.001 }, amps { 1e-6 }, amps1 { 1e-6 }, amp { 0.0 }, amp1 { 0.0 }, width { 0.5 }, width1 { 0.5 }, panL { 0.5 }, panR { 0.5 }, jump { 0.0 }, was { 0.0 }, key { 0.0 }; bool on = false, swapped = false; };
+    struct Lanes { int often = 1; Osc a, b; spice::V sub { 1.0 }, subLast { 0.0 }, dtA { 0.001 }, dtB { 0.001 }, dtA1 { 0.001 }, dtB1 { 0.001 }, amps { 1e-6 }, amps1 { 1e-6 }, amp { 0.0 }, amp1 { 0.0 }, width { 0.5 }, width1 { 0.5 }, panL { 0.5 }, panR { 0.5 }, jump { 0.0 }, was { 0.0 }, key { 0.0 }; bool on = false, swapped = false, fresh = false; };
     Lanes lanes[kBatches]; spice::Noise noise[kBatches]; spice::V dull[kBatches][2];
     spice::V supplyNow { 1.0 };
     std::vector<float> fir; std::array<std::vector<float>, 2> hist; int histAt = 0; std::array<float, 2> dcX {}, dcY {};

@@ -1,0 +1,49 @@
+TR-77 Snare Drum
+* After the snare drum of the Roland TR-77, 1972: a coil of 3.8 henries for the drum, and hiss that one transistor lets through for the
+* snares.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1976, kept at Synfo; drawn anew here.
+.knob tone "Snares" How loud the hiss is that goes in. The original has a trimmer inside
+.knob res "Length" How long the snares go on: a box of capacitors. The original has one fixed one
+.knob shape "Drum" How hard the coil is hit. The original has a fixed resistor
+.knob amount "Level" The volume knob of this drum. In the original it was a slider on the front
+.ours res shape
+* ---- power, and the trigger: a line that is pulled below nothing for a millisecond, as far as you hit hard. The original has no accent
+Vcc vcc 0 SUPPLY 13.5
+Vacc acc 0 ACCENT 1.5
+Vkey key 0 KEY 1.5
+Ekey trg 0 key acc 1 RO=1k
+Esn sn 0 acc key 1.6 LIM=20 RO=10
+D315 t1 trg 1N4148
+* ---- the snares: off for as long as the trigger lasts, and then its collector is up
+R343 t1 b1 220k
+R344 vcc b1 820k
+R345 sn c1 10k
+Q5 c1 b1 0 2SC945
+D313 c1 e1 1N4148
+C385 e1 0 {.022u*5^(2*res-1)}
+R346 e1 n 2.7Meg
+* ---- the hiss: in the original a transistor the wrong way round, and another that makes it as loud as it can. And its trimmer
+Vnoise hn 0 NOISE 1
+Ehiss wn 0 hn 0 8 LIM=1 RO=100
+RV312a wn w {50k*(1-0.36*min(1,0.32+1.35*tone))}
+RV312b w 0 {50k*0.36*min(1,0.32+1.35*tone)+10}
+C357 w n .01u
+R347 n b4 5.6k
+R348 b4 0 470k
+Q6 c4 b4 0 2SC945
+C358 vcc c4 .0022u
+R349 vcc c4 5.6k
+C359 c4 lv 470p
+* ---- the drum. RL is the wire the coil is wound of
+R350 t1 tk {150k*5^(1-2*shape)}
+C362 tk 0 .056u
+L310 tk wl 3.8
+RL wl 0 330
+C363 tk lv .0022u
+R351 tk lv 1Meg
+* ---- the way out, with the level knob
+RVa lv out {50k*(1-amount^1.6)+10}
+RVb out 0 {50k*amount^1.6+10}
+.out out 0 0.29
+.options vntol=2m predict=0
+.end

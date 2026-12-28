@@ -1,7 +1,7 @@
 # Kickback
 
 A drum machine where all sixteen drums are real circuits, solved part by part while they play. They follow the drums of Roland's TR-808 from 1980,
-and for ten of them you can choose the circuit of a TR-606 (1981), a TR-909 (1983) or a DR-110 (1983) instead.
+and for every one of them you can choose the circuit of another machine instead: the TR-77 (1972), the CR-78 (1978), the MFB-501 (around 1980), the TR-606 (1981), the TR-909 (1983) or the DR-110 (1983).
 There are no samples in it: a hit pulls a transistor down for a thousandth of a second, and what you hear is what the rest of the board does about it.
 
 ![The bass drum, with two wires to other drums](bench.png)
@@ -43,6 +43,10 @@ There are no samples in it: a hit pulls a transistor down for a thousandth of a 
 **Next to a drum's name** you choose whose circuit it is. The TR-606 has a bass drum, snare, two toms, hats and a cymbal here; the TR-909 a bass drum, snare, three toms, rim shot and hand clap;
 the little DR-110, which ran on four batteries, a bass drum, snare, hand clap, two hats and a cymbal.
 The hats and cymbals of the TR-909 were recordings, not circuits, so they aren't here. The kits **Little Silver Box**, **Warehouse**, **Three Generations**, **Four Batteries** and **Night Bus** use them.
+
+Three are older or odder. The **TR-77** makes nearly everything with a coil and a capacitor that are given a push: soft, dark and wooden. The **CR-78** has transistors that are a hair short of humming, and its metallic beat.
+In the **MFB-501**, from Berlin, every drum is a sixth of a cheap chip that was meant to turn yes into no. What those machines had and the TR-808 didn't lives where there was room: tambourine under Hand Clap,
+guiro and metallic beat under Open Hat, two pieces of wood under Rim Shot and Claves. The kits **Hotel Lounge**, **Slow Weather**, **Mirror Ball**, **Berlin Basement** and **Family Reunion** use them.
 The toms and the snare of the TR-909 are the most work: each keeps close to half a core busy while it sounds.
 
 A **red dot** marks a knob the original doesn't have. The ones without a dot are its own, with the names they had.
@@ -60,7 +64,9 @@ The closed hat stops the open one, as on the original. Here it does so a chunk o
   bass drum, snare and toms of the TR-909 our oscillators run 0.5 to 1% higher than ngspice's, whose comparator is slower to turn round; the loudness is within 0.1 dB. The hand clap is 0.7 dB louder as it plays.
 - The circuits after the **DR-110**: the bass drum lies 99 dB from ngspice with finer steps, the others, which are chopped up by hiss, 31 to 58 dB; the loudness is within 0.1 dB. Its drawing doesn't say how far apart
   the three claps are; ten milliseconds is a guess.
-- Against **a real TR-808, TR-606, TR-909 or DR-110**: never done. The circuits are from published studies and values, and the loudness of the drums against each other was set by measurements.
+- The circuits after the **TR-77, CR-78 and MFB-501**: the drums that ring lie 40 to 89 dB from ngspice with finer steps and those made of hiss 29 to 54 dB, all but one within 0.1 dB in loudness. As it plays, a hat or a cymbal is up to 2 dB off.
+  The CR-78's cow bell and the two guiros hum by themselves and are somewhere else in their round, so only their loudness can be compared: within 1.2 dB. Pitches and lengths of the TR-77 and the CR-78 were set against the tables in Roland's service notes.
+- Against **a real one of any of these machines**: never done. The circuits are from published studies and values, and the loudness of the drums against each other was set by measurements.
 
 ## Build and check
 

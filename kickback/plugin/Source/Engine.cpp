@@ -169,6 +169,7 @@ void Engine::run (const int* who, int count, int n)
     }
     // hiss of 130 millivolts that ends at 7.2 kHz, as the original's amplifier for it does; and the dark version for the toms, below 273 Hz
     const double a1 = 1 - std::exp (-6.283185307 * 7200 * base), hiss = 0.13 * std::sqrt (3.0) * std::sqrt ((2 - a1) / a1), g = std::tan (3.14159265 * 273 * base), k1 = 1 / 0.736, d1 = 1 / (1 + g * (g + k1)), d2 = g * d1, d3 = g * d2, dcs = 1 - std::exp (-6.283185307 * 5 * base), tck = 1 - std::exp (-base / 0.002);
+    const int probe = seen.probe.load (std::memory_order_relaxed); if (looking) for (int c = 0; c < count; ++c) if (const int joints = drums[(size_t) who[c]].board->circuit->slots; who[c] == eye && (seen.of.load() != eye || seen.ofProbe.load() != probe || seen.ofJoints.load() != joints)) { for (auto& s : seen.phase) s.store (0.f, std::memory_order_relaxed); seen.of = eye; seen.ofProbe = probe; seen.ofJoints = joints; ++seen.fresh; }      // another drum, joint or circuit: the old curve isn't this one's
     for (int i = 0; i < n; ++i)
     {
         bool struck = false; for (int c = 0; c < count; ++c)
@@ -205,7 +206,7 @@ void Engine::run (const int* who, int count, int n)
                 if (looking && who[c] == eye)
                 {
                     const int nodes = std::min (Seen::kNodes, d.board->circuit->slots); if ((o & 1) == 0) for (int z = 1; z < nodes; ++z) { const V v = q.b->voltage (z); low[z] = vmin (low[z], v); high[z] = vmax (high[z], v); }
-                    if (o == os - 1) { const int probe = seen.probe.load (std::memory_order_relaxed), to = seen.head.load (std::memory_order_relaxed); seen.trace[to] = probe > 0 && probe < nodes ? (float) q.b->voltage (probe)[0] : 0.f; seen.phase[to] = struck ? 1.f : 0.f; seen.head.store ((to + 1) & (Seen::kScope - 1), std::memory_order_release); }
+                    if (o == os - 1) { const int to = seen.head.load (std::memory_order_relaxed); seen.trace[to] = probe > 0 && probe < nodes ? (float) q.b->voltage (probe)[0] : 0.f; seen.phase[to] = struck ? 1.f : 0.f; seen.head.store ((to + 1) & (Seen::kScope - 1), std::memory_order_release); }
                 }
             }
         }

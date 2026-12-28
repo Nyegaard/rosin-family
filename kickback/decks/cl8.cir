@@ -1,0 +1,32 @@
+CR-78 Claves
+* After the claves of the Roland CompuRhythm CR-78, 1978: a coil and a capacitor, given a push, as in the drum machines before it.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+* The drawing gives the coil no size, only a colour. The TR-77 has the same one, and there it is 0.7 henries.
+.knob tone "Knock" How sharp the push is: a box of capacitors. The original has one fixed one
+.knob res "Decay" How long it rings: how good the wire of the coil is. The original has the coil it has
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res tone amount
+* ---- the trigger: a line that falls for a millisecond, as far as you hit hard. The original always falls as far
+Vacc acc 0 ACCENT 1.5
+Vkey key 0 KEY 1.5
+Ekey trg 0 key acc 1 RO=1k
+C500 trg t1 .027u
+R500 t1 0 270k
+D500 t2 t1 1N4148
+R501 t2 0 2.2Meg
+R502 t2 t3 47k
+C501 t3 0 {.0047u*6^(1-2*tone)}
+C502 t3 tk .0022u
+* ---- the coil and its capacitor. RL is the wire the coil is wound of
+C506 tk 0 .0047u
+L1 tk w 700m
+RL w 0 {180*5^(1-2*res)}
+C503 tk o1 250p
+C505 o1 0 .0056u
+C504 o1 bus .001u
+* ---- the mixer, with the level knob
+R643 bus out 1k
+RV out 0 {2k*amount^1.6+10}
+.out out 0 1.4e+03
+.options vntol=2m predict=0
+.end

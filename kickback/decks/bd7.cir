@@ -1,0 +1,32 @@
+TR-77 Bass Drum
+* After the bass drum of the Roland TR-77, 1972: a coil of sixteen henries and a capacitor, given a push. No transistor in it at all.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1976, kept at Synfo; drawn anew here.
+.knob tone "Knock" How sharp the push is: a box of capacitors. The original has one fixed one
+.knob res "Decay" How long it rings: how good the wire of the coil is. The original has the coil it has
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res tone
+* ---- the trigger: a line that is pulled below nothing for a millisecond, as far as you hit hard. The original always pulls as far
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+Ekey trg 0 key acc 1 RO=1k
+C341 trg 0 .0047u
+D308 t1 trg 1N4148
+R323 t1 0 4.7Meg
+R324 t1 t2 33k
+C342 t2 0 {.056u*6^(1-2*tone)}
+C343 t2 tk .033u
+* ---- the coil and its capacitor. RL is the wire the coil is wound of
+C344 tk 0 .22u
+C345 tk 0 .1u
+L308 tk w 16
+RL w 0 {560*5^(1-2*res)}
+C346 tk o1 .033u
+C347 o1 0 .1u
+R325 o1 lv 10k
+C348 lv 0 .22u
+* ---- the way out, with the level knob
+RVa lv out {50k*(1-amount^1.6)+10}
+RVb out 0 {50k*amount^1.6+10}
+.out out 0 51.5
+.options vntol=2m predict=0
+.end

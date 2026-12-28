@@ -1,0 +1,41 @@
+MFB-501 Bass Drum
+* After the bass drum of the MFB-501, a small drum machine from Berlin, around 1980: a sixth of a cheap chip that
+* was meant to turn yes into no, and rings when it is asked to do both.
+* Which part goes where, and what each one is, was read from a hand-drawn plan of it that Synfo keeps; drawn anew here.
+.knob tone "Skin" How tight it is: a box of capacitors. The original has one fixed one
+.knob res "Decay" How long it rings: the resistor across the inverter. The original has a trimmer inside
+.knob shape "Hit" How hard it is hit: a resistor. The original has a fixed one
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone shape amount
+* ---- power, and the trigger: a line at 5 volts that is pulled down for a millisecond, as far as you hit hard. The original has no accent, and
+* always pulls it all the way
+Vcc vcc 0 SUPPLY 5
+Vacc acc 0 ACCENT 0.6
+Vkey key 0 KEY 0.6
+Ekey trg vcc key acc 1 LIM=5 RO=1k
+.model CD4069N NMOS(VTO=1.75 KP=0.75m LAMBDA=20m)
+.model CD4069P PMOS(VTO=-1.45 KP=0.75m LAMBDA=20m)
+R52 trg t {47k*5^(1-2*shape)}
+R48 vcc t 22k
+* ---- a sixth of a 4069: two transistors, one that pulls up and one that pulls down
+Mp o i vcc vcc CD4069P
+Mn o i 0 0 CD4069N
+RP3 i o {700k*min(1,2^(tone-0.5))*(1-0.7*(1-res)^2.6)*min(1,1.48-0.96*shape)}
+* ---- what comes back from the way out to the way in, and is weakest at the drum's own pitch
+C15 i t 39n
+C29 t o 39n
+R16 i u 68k
+R27 u o 68k
+C7 u vcc {82n*2^(1-2*tone)}
+R1 o bus 68k
+R2 o bus 68k
+* ---- all the other drums hang on the same wire, and hold it down
+Rbus bus mid 5.1k
+Vmid mid 0 SUPPLY 2.5
+Cb bus lv 1u
+* ---- the way out, with the level knob
+RVa lv out {50k*(1-amount^1.6)+10}
+RVb out 0 {50k*amount^1.6+10}
+.out out 0 2.93
+.options vntol=2m predict=0
+.end

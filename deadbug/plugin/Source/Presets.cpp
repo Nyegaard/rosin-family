@@ -9,7 +9,7 @@
 
 namespace db
 {
-enum { Saw, Square, Triangle, Sine }; enum { kLadder, kRubber, kScream, kHothouse, kUnrest, kOwnBoard, kHowl, kRasp, kSilk, kTide, kFrost, kPrism, kBriefcase, kQuake, kWalnut, kHalo, kCathedral, kCrossroads, kOrigami, kConcertina, kFirefly, kStinger, kVenetian, kBobbin, kLighthouse, kPendulum, kCarillon }; enum { Many, One, Sliding, Stack }; enum { NoPedal, Fuzz, Green, Valve, Phases }; enum { LTri, LSine, LSquare, LSawDown, LChance };
+enum { Saw, Square, Triangle, Sine }; enum { kLadder, kRubber, kScream, kHothouse, kUnrest, kOwnBoard, kHowl, kRasp, kSilk, kTide, kFrost, kPrism, kBriefcase, kQuake, kWalnut, kHalo, kCathedral, kCrossroads, kOrigami, kConcertina, kFirefly, kStinger, kVenetian, kBobbin, kLighthouse, kPendulum, kCarillon, kVesper, kTreadle, kGnat, kHoneycomb, kCarousel }; enum { Many, One, Sliding, Stack }; enum { NoPedal, Fuzz, Green, Valve, Phases }; enum { LTri, LSine, LSquare, LSawDown, LChance };
 
 const std::vector<Preset>& presets()
 {
@@ -175,6 +175,26 @@ const std::vector<Preset>& presets()
             { { BoardP, kCarillon }, { WaveA, Sine }, { WaveB, Sine }, { LevelA, 0.8 }, { LevelB, 0.9 }, { SemiB, 22 }, { FineB, -31 }, { Drive, 0.4 }, { Cutoff, 260 }, { Res, 0.85 }, { Track, 0 }, { EnvCut, 5 }, { DecayF, 1.1 }, { SustainF, 0 }, { ReleaseF, 1 }, { VelCut, 1 }, { DecayA, 2.6 }, { SustainA, 0 }, { ReleaseA, 1.8 }, { Tolerance, 0.1 }, { Echo, 0.2 }, { EchoTime, 0 }, { Room, 0.42 }, { RoomSize, 4.5 } } },
         { "Rust", "A saw and a square that can't stand each other. The harder you play, the less is left of either", BassLine,
             { { BoardP, kCarillon }, { WaveA, Saw }, { WaveB, Square }, { LevelB, 0.85 }, { SemiB, 7 }, { FineB, 12 }, { SubP, 0.5 }, { Drive, 0.6 }, { Cutoff, 260 }, { Res, 0.85 }, { Track, 0 }, { EnvCut, 5 }, { DecayF, 0.3 }, { SustainF, 0.1 }, { VelCut, 2.4 }, { SustainA, 0.85 }, { ReleaseA, 0.08 }, { Mode, One }, { Echo, 0.14 }, { Room, 0.1 } } },
+        { "Evening Service", "A choir made of two saws and fourteen peaks. Nobody is singing, and still they breathe", Chords,
+            { { BoardP, kVesper }, { LevelB, 0.75 }, { SemiB, 12 }, { FineB, 5 }, { Drive, 0.3 }, { Cutoff, 1000 }, { Res, 0.55 }, { Shape, 0.5 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { AttackA, 0.28 }, { SustainA, 0.95 }, { ReleaseA, 1.3 }, { LfoWave, LSine }, { LfoRate, 5.4 }, { LfoPitch, 0.09 }, { Tolerance, 0.5 }, { Chorus, 0.55 }, { Room, 0.5 }, { RoomSize, 4.8 } } },
+        { "Tall Men", "The same throat, twice as long, on the lower half of the keyboard. They hum while they carry something heavy", Riff,
+            { { BoardP, kVesper }, { WaveB, Square }, { LevelB, 0.4 }, { SemiB, 12 }, { FineB, -4 }, { Drive, 0.45 }, { Cutoff, 620 }, { Res, 0.62 }, { Shape, 0 }, { Track, 0 }, { EnvCut, 0.5 }, { AttackF, 0.09 }, { DecayF, 0.5 }, { SustainF, 0.3 }, { VelCut, 0.5 }, { AttackA, 0.05 }, { SustainA, 0.9 }, { ReleaseA, 0.3 }, { Mode, Sliding }, { Glide, 0.08 }, { Tolerance, 0.4 }, { Chorus, 0.3 }, { Room, 0.34 }, { RoomSize, 3.6 } } },
+        { "Heel and Toe", "The envelope has its foot on the pedal: every note says wah, the hard ones louder", Riff,
+            { { BoardP, kTreadle }, { WaveA, Square }, { LevelB, 0.45 }, { WaveB, Saw }, { FineB, 4 }, { Drive, 0.4 }, { Cutoff, 460 }, { Res, 0.6 }, { Track, 0 }, { EnvCut, 2.1 }, { AttackF, 0.02 }, { DecayF, 0.24 }, { SustainF, 0.05 }, { VelCut, 1.2 }, { DecayA, 0.6 }, { SustainA, 0.55 }, { ReleaseA, 0.07 }, { Mode, One }, { Room, 0.08 } } },
+        { "Lazy Foot", "Chords through a pedal that somebody rocks without thinking about it", Chords,
+            { { BoardP, kTreadle }, { LevelB, 0.7 }, { FineB, 9 }, { Drive, 0.35 }, { Cutoff, 920 }, { Res, 0.5 }, { Track, 0 }, { EnvCut, 0.3 }, { VelCut, 0.4 }, { LfoWave, LSine }, { LfoRate, 0.9 }, { LfoCut, 1.0 }, { AttackA, 0.02 }, { SustainA, 0.9 }, { ReleaseA, 0.35 }, { Tolerance, 0.4 }, { Chorus, 0.3 }, { Room, 0.24 } } },
+        { "Losing the Thread", "One long note. The mod wheel walks it from a clear tone over the edge, and out on the other side", Sweep,
+            { { BoardP, kGnat }, { LevelA, 0.4 }, { Shape, 0 }, { Drive, 0.5 }, { Cutoff, 900 }, { Res, 0.5 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { WheelCut, 3.2 }, { AttackA, 0.02 }, { SustainA, 1 }, { ReleaseA, 0.6 }, { Echo, 0.24 }, { Room, 0.28 }, { RoomSize, 3 } } },
+        { "Swatted", "A bass that starts every note in a rage and has calmed down before the next one", BassLine,
+            { { BoardP, kGnat }, { LevelA, 0.7 }, { Shape, 0.1 }, { Drive, 0.65 }, { Cutoff, 420 }, { Res, 0.5 }, { Track, 0 }, { EnvCut, 1.9 }, { DecayF, 0.16 }, { SustainF, 0 }, { VelCut, 1.1 }, { SustainA, 0.85 }, { ReleaseA, 0.06 }, { Mode, One }, { Room, 0.05 } } },
+        { "Fourteen Windows", "Somebody walks past them with a lamp. Slow chords, and only a few filters open at a time", Chords,
+            { { BoardP, kHoneycomb }, { LevelB, 0.8 }, { FineB, 10 }, { SubP, 0.3 }, { Drive, 0.45 }, { Cutoff, 900 }, { Res, 0.62 }, { Shape, 0.45 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { LfoWave, LSine }, { LfoRate, 0.16 }, { LfoCut, 2.2 }, { AttackA, 0.12 }, { SustainA, 0.95 }, { ReleaseA, 1.1 }, { Tolerance, 0.4 }, { Chorus, 0.35 }, { Room, 0.36 }, { RoomSize, 3.8 } } },
+        { "Bee Line", "Straight through the bank from the top to the bottom, one filter after the other, and it stings on the way", BassLine,
+            { { BoardP, kHoneycomb }, { WaveB, Square }, { LevelB, 0.7 }, { SemiB, -12 }, { FineB, 5 }, { Drive, 0.7 }, { Cutoff, 130 }, { Res, 0.8 }, { Shape, 0.3 }, { Track, 0 }, { EnvCut, 4.6 }, { DecayF, 0.26 }, { SustainF, 0.06 }, { VelCut, 1.4 }, { SustainA, 0.85 }, { ReleaseA, 0.07 }, { Mode, One }, { Room, 0.06 } } },
+        { "Sunday Organ", "Three plain waves, and the scanner at its deepest with the chorus on, as every organist leaves it", Chords,
+            { { BoardP, kCarousel }, { WaveA, Triangle }, { LevelA, 0.8 }, { WaveB, Sine }, { LevelB, 0.75 }, { SemiB, 19 }, { FineB, 0 }, { SubP, 0.4 }, { Drive, 0.45 }, { Cutoff, 20000 }, { Res, 1 }, { Shape, 0.5 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { LfoWave, LSine }, { LfoRate, 6.87 }, { AttackA, 0.004 }, { SustainA, 1 }, { ReleaseA, 0.05 }, { Tolerance, 0.2 }, { Room, 0.3 }, { RoomSize, 2.8 } } },
+        { "Last Ride Home", "A lead that sways like the seat you are on. The line is longer than Hammond's, and the arm goes slower", Lead,
+            { { BoardP, kCarousel }, { LevelB, 0.6 }, { FineB, 6 }, { Drive, 0.6 }, { Cutoff, 9000 }, { Res, 0.35 }, { Shape, 0.85 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { LfoWave, LSine }, { LfoRate, 4.3 }, { Mode, Sliding }, { Glide, 0.07 }, { AttackA, 0.01 }, { SustainA, 0.9 }, { ReleaseA, 0.3 }, { Echo, 0.3 }, { Room, 0.26 } } },
     };
     return all;
 }

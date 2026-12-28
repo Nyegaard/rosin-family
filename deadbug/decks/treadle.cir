@@ -1,0 +1,67 @@
+Treadle
+* After the wah pedal of Vox, as in the factory's drawing of 1993: a coil, a capacitor, and a transistor that makes the capacitor look
+* bigger or smaller depending on where the foot is. Connections and values as there; drawn anew here.
+.knob cut "Foot" Where the peak is: heel down at 400 Hz, toe down at 2000. The envelope, the LFO and the keys can all stand on it
+.knob res "Ring" How long the coil rings: the resistor across it. In the middle it is as the original
+.knob "Bass foot" A bigger capacitor, for a wah that reaches down to a bass. All the way down it is as the original
+.ours res drive shape
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+V9 bat 0 SUPPLY 9
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {2+22*drive^2} LIM=4 RO=100
+* ---- the first transistor, with the coil at its base
+R1 in i1 68k
+C1 i1 b1 .01u
+R2 b1 n 1.5k
+L1 n b 500m
+R3 n b {33k*9^(2*min(res,1)-1)}
+C2 b 0 4.7u
+R4 b 0 100k
+R5 c1 b 470k
+Q1 c1 b1 e1 MPSA18
+R7 bat c1 22k
+R8 e1 0 510
+* ---- the foot: how much of what comes out goes to the second transistor
+C3 c1 top .22u
+Rtoe top w {100k*(1-min(1,max(0,((2050*2^-shape/(20*exp(6.9078*cut)))^2-1)/24)))+100}
+Rheel w 0 {100k*min(1,max(0,((2050*2^-shape/(20*exp(6.9078*cut)))^2-1)/24))+100}
+* ---- the second transistor, which pushes the capacitor from the other side
+C4 w b2 .22u
+R6 c1 b2 470k
+Q2 bat2 b2 e2 MPSA18
+R9 bat bat2 1k
+R10 e2 0 10k
+C5 e2 n {.01u*4^shape}
+Gout 0 tap top 0 {2.5m/(1+drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

@@ -1,0 +1,60 @@
+MFB-501 Snare Drum
+* After the snare drum of the MFB-501, a small drum machine from Berlin, around 1980: two sixths of a cheap chip that was meant to turn
+* yes into no. One rings, and one lets hiss through for a moment.
+* Which part goes where, and what each one is, was read from a hand-drawn plan of it that Synfo keeps; drawn anew here.
+.knob tone "Snares" How loud the hiss is: a resistor. The original has a fixed one
+.knob res "Length" How long the hiss goes on: a box of capacitors. The original has one fixed one
+.knob shape "Drum" How long the drum rings: the resistor across the inverter. The original has a trimmer inside
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res amount
+.strike 3m
+* ---- power, and the trigger: a line at 5 volts that is pulled down for three milliseconds, as far as you hit hard. The original has no accent, and
+* always pulls it all the way
+Vcc vcc 0 SUPPLY 5
+Vacc acc 0 ACCENT 2.4
+Vkey key 0 KEY 2.4
+Ekey trg vcc key acc 1 LIM=5 RO=1k
+.model CD4069N NMOS(VTO=1.75 KP=0.75m LAMBDA=20m)
+.model CD4069P PMOS(VTO=-1.45 KP=0.75m LAMBDA=20m)
+* ---- the drum: a sixth of a 4069
+R56 trg t 68k
+R55 vcc t 10k
+Mp o i vcc vcc CD4069P
+Mn o i 0 0 CD4069N
+RP6 i o {690k*(1-0.7*(1-shape)^2.6)}
+C17 i t 15n
+C31 t o 15n
+R30 i u 100k
+R19 u o 100k
+C10 u vcc 82n
+R7 o bus1 47k
+Cb bus1 bus 1u
+* ---- the snares: another sixth, held against its stop until the trigger pulls it to its middle
+D3 k trg 1N4148
+R59 e k {10k*min(1,5^(1-2*res))}
+C35 vcc e {82n*5^(2*res-1)}
+R34 e i2 2.2Meg
+R33 vcc i2 2.7Meg
+* ---- hiss: in the original a transistor the wrong way round, made louder by two more sixths of the chip and kept small by two diodes
+Vnoise wn 0 WHITE 1
+Rwn wn wf 1k
+Cwn wf 0 15n
+Vmid mid 0 SUPPLY 2.5
+Ewn chip mid wf 0 30 LIM=0.18 RO=100
+Mp2 o2 i2 vcc vcc CD4069P
+Mn2 o2 i2 0 0 CD4069N
+R21 i2 o2 10Meg
+R32 chip m 100k
+C20 m i2 56p
+C21 m o2 10p
+R9 o2 o1 {47k*5^(1-2*tone)}
+C3 o1 bus 3.3n
+Rbus bus 0 5.1k
+* ---- the way out, with the level knob
+RVa bus out {50k*(1-amount^1.6)+10}
+RVb out 0 {50k*amount^1.6+10}
+* ---- the lead to the mixer, which is as good as a small capacitor
+Clead out 0 2.2n
+.out out 0 1.57
+.options vntol=2m predict=0
+.end

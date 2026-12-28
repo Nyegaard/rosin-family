@@ -104,6 +104,7 @@ private:
     struct Ota { Pins p; int part, top; double head, vt, a, k; V is, off, ratio, crit; V d, b, y, hi, lo, near; };
     struct Norton { Pins p; int part, top; double head, low, go, bf, iq, c, leak, vt, a; V is, ratio, crit; V x, gain, hist, mid, swing, vp, vn, edge, gmost; };
     struct Cell { Pins p; int part; V is, a, vt, crit; double slope, dark, rise, fall; V per, vd, lit, g; };      // a lamp and, across from it, a resistor that listens to its light
+    struct Contact { Pins p; int part; double on; V g; };                                                       // a resistor that comes and goes with where the arm is
     struct Lin3 { V i[3]; V g[3][3]; };
 
     static void curve (const Diode&, V vd, V& i, V& g);
@@ -122,7 +123,7 @@ private:
     int first;
     std::vector<V> v, before, rhs, rhs0, W, base, D, vals, gains;
     std::vector<V> cv, ci, li, lv, amounts;                  // capacitor volts and amps, coil amps and volts, source sizes
-    std::vector<Diode> diodes; std::vector<Bjt> bjts; std::vector<Fet> fets; std::vector<Triode> triodes; std::vector<Opamp> opamps; std::vector<Limited> limits; std::vector<Ota> otas; std::vector<Norton> nortons; std::vector<Cell> cells;
+    std::vector<Diode> diodes; std::vector<Bjt> bjts; std::vector<Fet> fets; std::vector<Triode> triodes; std::vector<Opamp> opamps; std::vector<Limited> limits; std::vector<Ota> otas; std::vector<Norton> nortons; std::vector<Cell> cells; std::vector<Contact> contacts;
     std::vector<V> z1, z2, to1, to2, go1, go2;                         // how far off each part is, in standard deviations, and where that is going: another serial number slides in
     bool sliding = false;
     std::vector<float> scaleNow;

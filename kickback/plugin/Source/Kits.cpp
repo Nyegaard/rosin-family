@@ -453,6 +453,128 @@ oh ......x.................x.......
 rs ...o......x........o......x..o..
 cy X...............................)" },
           {}, "", { { "cp", "110" }, { "ch", "110" }, { "oh", "110" }, { "cy", "110" } } },
+        { "Hotel Lounge", "The TR-77 from top to bottom: coils, brushes and a guiro. Somebody at the bar has asked for a cha-cha",
+          { { Tempo, 120 }, { at (cb, Level), 0.5 }, { at (cb, Decay), 0.4 }, { at (cp, Level), 0.5 }, { at (cy, Level), 0.55 }, { at (cy, Decay), 0.65 }, { at (cl, Level), 0.55 }, { at (bd, Decay), 0.6 }, { Swing, 0.06 }, { Room, 0.2 }, { RoomSize, 1.1 } },
+          { R"(length 32
+bd X.....x.X.....x.X.....x.X.....x.
+rs X.....x.....x.......x.....x.....
+ch xoxoxoxoxoxoxoxoxoxoxoxoxoxoxoxo
+ma o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.
+lc ..............................x.)",
+            R"(length 32
+bd X.......X.....x.X.......X.....x.
+cb X...X...X...X...X...X...X...X...
+oh X...x.x.X...x.x.X...x.x.X...x.x.
+mc ........X...............X.......
+hc ............X.X.............X.X.
+cl X.....x.....x.......x...x.......)",
+            R"(length 16
+bd X..x..x.X..x..x.
+sd ....X..o....X..o
+cp ..x...x...x...x.
+ch xoxoxoxoxoxoxoxo
+mc x..x............
+hc ......x...x.x...
+lc ........X.....x.)",
+            R"(length 24
+bd X.....x.....X.....x.....
+sd ......X...........X.....
+ch X...x.X...x.X...x.X...x.
+cy X.......................
+cp ..........x...........x.)" },
+          {}, "", { { "bd", "77" }, { "sd", "77" }, { "rs", "77" }, { "cp", "77" }, { "ch", "77" }, { "oh", "77" }, { "cy", "77" }, { "cb", "77" }, { "lc", "77" }, { "mc", "77" }, { "hc", "77" }, { "cl", "77" }, { "ma", "77" } } },
+
+        { "Slow Weather", "The CR-78 on its own in a large room, late. The metallic beat keeps the time, and nobody is in a hurry",
+          { { Tempo, 86 }, { at (bd, Decay), 0.56 }, { at (bd, Level), 0.6 }, { at (sd, Send), 0.5 }, { at (rs, Send), 0.5 }, { at (oh, Level), 0.5 }, { at (oh, Decay), 0.55 }, { at (oh, Send), 0.35 }, { at (ch, Level), 0.5 }, { at (lc, Send), 0.4 }, { at (mc, Send), 0.4 }, { at (cp, Level), 0.45 }, { Room, 0.28 }, { RoomSize, 2.8 } },
+          { R"(length 16
+bd X.....x.X.......
+sd ....X.......X...
+ch x.xox.xox.xox.xo
+oh X...x...X...x.x.)",
+            R"(length 32
+bd X.....x.X.........X...x.X.......
+sd ....X.......X.......X.......X...
+ch x.xox.xox.xox.xxx.xox.xox.xoxoxo
+oh X...x...X...x.x.X...x...X...x.x.
+lc ..............x..............x..
+mc ............................x...
+rs ..........x...............x.....)",
+            R"(length 32
+bd X..x......X.....X..x......X...x.
+rs ....X.......X.......X.......X...
+oh x.x.X.x.x.x.X.x.x.x.X.x.x.x.X.x.
+ma oxoxoxoxoxoxoxoxoxoxoxoxoxoxoxox
+cl ......x........x......x..x......
+hc ..............................x.
+cp ............x...............x...)" },
+          {}, "", { { "bd", "78" }, { "sd", "78" }, { "rs", "78" }, { "cp", "78" }, { "ch", "78" }, { "oh", "78" }, { "cy", "78" }, { "cb", "78" }, { "lc", "78" }, { "mc", "78" }, { "hc", "78" }, { "cl", "78" }, { "ma", "78" } } },
+
+        { "Mirror Ball", "The CR-78 again, dressed to go out: four on the floor, its guiro where the open hat was, and both bongos",
+          { { Tempo, 117 }, { at (bd, Decay), 0.42 }, { at (bd, Level), 0.64 }, { at (ch, Level), 0.55 }, { at (oh, Level), 0.5 }, { at (cb, Level), 0.5 }, { at (cp, Level), 0.55 }, { at (cy, Level), 0.55 }, { Swing, 0.1 }, { Room, 0.14 } },
+          { R"(length 16
+bd X...X...X...X...
+sd ....X.......X...
+ch x.xox.xox.xox.xx
+cp ..x...x...x...x.
+mc ...x......x.....
+hc ......x......x..)",
+            R"(length 32
+bd X...X...X...X...X...X...X...X.x.
+sd ....X.......X.......X.......X..o
+ch xoxxxoxxxoxxxoxxxoxxxoxxxoxxxoxx
+oh ........X.x.............X.x.....
+cb ..x..x....x..x....x..x....x..x..
+lc ..............x.x.............x.
+cy X...............................)" },
+          {}, "", { { "bd", "78" }, { "sd", "78" }, { "rs", "78" }, { "cp", "78" }, { "ch", "78" }, { "oh", "78g" }, { "cy", "78" }, { "cb", "78" }, { "lc", "78" }, { "mc", "78" }, { "hc", "78" }, { "cl", "78" }, { "ma", "78" } } },
+
+        { "Berlin Basement", "The MFB-501 from top to bottom: every drum is a piece of a chip that was meant for sums. Loud guitars next door",
+          { { Tempo, 152 }, { at (bd, Level), 0.66 }, { at (bd, Decay), 0.45 }, { at (sd, Level), 0.62 }, { at (ch, Level), 0.55 }, { at (cy, Level), 0.55 }, { at (mt, Decay), 0.6 }, { Room, 0.1 } },
+          { R"(length 16
+bd X.x.....X.x.....
+sd ....X.......X...
+ch x.x.x.x.x.x.x.x.
+cl ......x.......x.
+rs ..........x....x)",
+            R"(length 32
+bd X...X...X...X...X...X...X...X...
+sd ....X.......X.......X.......X.xx
+ch xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+mt ......x.x.............x.x.......
+mc ..........x...............x.....
+hc ...........x...............x....
+cy X...............X...............)",
+            R"(length 16
+bd X..x..x...x..x..
+sd ....X..x....X...
+oh ..x...x...x...x.
+mt x.......x.......
+mc ...x.......x....
+hc .....x.......x.x
+cl .x....x..x......)" },
+          {}, "", { { "bd", "501" }, { "sd", "501" }, { "mt", "501" }, { "rs", "501" }, { "ch", "501" }, { "oh", "501" }, { "cy", "501" }, { "mc", "501" }, { "hc", "501" }, { "cl", "501" } } },
+
+        { "Family Reunion", "The TR-808's bass drum, the TR-909's clap, the CR-78's metallic beat, the TR-77's bongos and maracas, the MFB-501's wood. They all came",
+          { { Tempo, 108 }, { at (bd, Decay), 0.6 }, { at (bd, Level), 0.58 }, { at (cp, Level), 0.42 }, { at (cp, Send), 0.3 }, { at (oh, Level), 0.45 }, { at (oh, Send), 0.25 }, { at (ma, Level), 0.55 }, { Swing, 0.16 }, { Room, 0.18 } },
+          { R"(length 16
+bd X.....x...x.....
+cp ....X.......X...
+oh ..x.x..x..x.x..x
+ma oxoxoxoxoxoxoxox
+mc ...x....x.......
+hc ......x....x..x.
+cl x.....x...x.....)",
+            R"(length 32
+bd X.....x...x.....X.....x...x..x..
+cp ....X.......X.......X.......X...
+oh ..x.x..x..x.x..x..x.x..x..x.x.x.
+ma oxoxoxoxoxoxoxoxoxoxoxoxoxoxoxox
+lc ..........x.............x.....x.
+mc ...x....x..........x....x.......
+hc ......x....x..x.......x....x.x..
+rs ..x.........x.....x.........x...
+cl x.....x...x.....x..x..x...x.....)" },
+          {}, "", { { "cp", "909" }, { "oh", "78" }, { "ma", "77" }, { "lc", "77" }, { "mc", "77" }, { "hc", "77" }, { "rs", "501" }, { "cl", "501" } } },
     };
     return all;
 }
@@ -460,7 +582,7 @@ cy X...............................)" },
 Values valuesOf (int i) { auto v = defaults(); for (const auto& [k, x] : kits()[(size_t) i].values) v[(size_t) k] = (float) x; v[Volume] = (float) levelOf (i); return v; }
 double levelOf (int i)
 {
-    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5, 2.5, 3.5 };
+    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5, 2.5, 3.5, -2, 4, 4, 2.5, 1.5 };
     return i >= 0 && i < (int) (sizeof all / sizeof *all) ? all[i] : 0;
 }
 } // namespace kb

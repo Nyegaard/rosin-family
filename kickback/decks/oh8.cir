@@ -1,0 +1,54 @@
+CR-78 Metallic Beat
+* After the metallic beat of the Roland CompuRhythm CR-78, 1978: three square waves that have nothing to do with each other, let through by one transistor that slowly
+* runs out of current. The sound the CR-78 is known by. It lives where the open hat is, since this machine had none.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+.knob tone "Third" How much of the lowest of the three there is. The original has a fixed resistor
+.knob res "Length" How long it stays: a box of capacitors. The original has one fixed one
+.knob shape "Ring" How narrow the coil is: a resistor. The original has a fixed one
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res shape amount
+* ---- power, and the trigger: a line that falls for a millisecond. How hard you hit is the supply of the first transistor for
+* that moment; the original has no accent there, and always the same
+Vcc vcc 0 SUPPLY 15
+Vhow how 0 ACCENT 2.6
+Vkey key 0 KEY 2.6
+Vhalf half 0 SUPPLY 8
+Ehalf low 0 half key 20 LIM=8 RO=10
+Eacc acc low how key 0.55 LIM=16 RO=10
+Ekey trg 0 key how 20 LIM=15 RO=1k
+Ct trg t1 .027u
+Rt t1 0 270k
+Dt t2 t1 1N4148
+* ---- off for as long as the trigger lasts, and then its collector is up
+R566 t2 b1 470k
+R567 vcc b1 820k
+R568 acc c1 10k
+Q526 c1 b1 0 2SC945
+D524 c1 e1 1N4148
+C540 e1 0 {.022u*5^(2*res-1)}
+R569 e1 n 4.7Meg
+* ---- the three squares: six inverters in the original, two for each, on 5 volts
+.metal 6170 5620 4080 5200 4600 3700
+Vsq1 q1 0 SQ1 5
+Vsq2 q2 0 SQ2 5
+Vsq3 q3 0 SQ3 5
+R578 q1 m 470k
+R579 q2 m 470k
+R580 q3 m {470k*6^(1-2*tone)}
+R581 m 0 10k
+C541 m n .015u
+* ---- the last transistor: the less current is left for its base, the less it lets through. Its load is a coil
+R570 n b4 100k
+R571 b4 0 270k
+Q510 c4 b4 0 2SC945
+C542 vcc c4 .018u
+R668 vcc c4 {10k*5^(2*shape-1)}
+L6 vcc wl 45m
+RL wl c4 60
+C543 c4 lv 100p
+* ---- the way out, with the level knob
+RV22a lv out {10k*(1-amount^1.6)+10}
+RV22b out 0 {10k*amount^1.6+10}
+.out out 0 23
+.options vntol=2m predict=0
+.end

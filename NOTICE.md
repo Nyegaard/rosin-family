@@ -38,7 +38,7 @@ KiCad is a registered trademark of LF Projects, LLC. Rosin and Deadbug are not a
 
 ### The boards after real synths
 
-Twenty-one boards follow circuits from real instruments: filters, wave folders, a ring modulator, a lowpass gate, resonators and one drum. The drawings are new: only what is connected to what, and the values, were taken over, and
+Twenty-six boards follow circuits from real instruments and studies: filters, wave folders, a ring modulator, a lowpass gate, resonators, a choir, a vibrato and one drum. The drawings are new: only what is connected to what, and the values, were taken over, and
 each deck says at its top where from, and what in it is our own. The input mixer and the amplifier at the end are Deadbug's own, and here and there a value was
 changed so that it plays in tune.
 
@@ -64,10 +64,15 @@ changed so that it plays in tune.
 | Lighthouse | Oberheim SEM, the filter | The circuit notes in [Highstead](https://github.com/idlefoundry/highstead) 0.1.3 by Idle Foundry, Apache License 2.0, which read Oberheim's drawings part by part. Facts only: none of its code or text is in here |
 | Pendulum | Aries AR-314, a filter | Aries' [own drawing](https://www.emusic-diy.org/_media/schematics:filters:ar314.gif), kept at E-Music DIY. Facts only |
 | Carillon | Aries AR-315, a balanced modulator | Aries' [own drawing](https://www.emusic-diy.org/_media/schematics:effects:ar315.gif), in the same place. The chip in it, the MC1595, is opened up after Motorola's data sheet. Facts only |
+| Vesper | Roland VP-330, the human voice section | Roland's [service notes](https://www.synfo.nl/servicemanuals/Roland/VP-330_SERVICE_NOTES_2nd.pdf), second edition, 1980, kept at Synfo. Facts only: no drawing or text from it is in here |
+| Treadle | The wah pedal of Vox | The factory's [drawing](https://www.synfo.nl/servicemanuals/Vox/VOX_WAHWAH-93_SCHEMATICS.pdf) of 1993, in the same place. Facts only |
+| Gnat | A chaotic circuit of two transistors by Lars Keuninckx, Guy Van der Sande and Jan Danckaert, 2015 | [Chaotic-Circuits](https://github.com/Sariel-Hodisan/Chaotic-Circuits) by Sariel Hodisan, whose values these are, [CERN-OHL-P 2.0](https://ohwr.org/cern_ohl_p_v2.txt). The capacitors were made two hundred times bigger |
+| Honeycomb | Moog 914 fixed filter bank | Moog's drawing, and the capacitors and resistors it leaves out as the author of [Analogue Realities](https://analoguerealities.com/projects/fixed-filter-bank-914/) worked them out. Facts only |
+| Carousel | The vibrato scanner of the Hammond organs | Kurt James Werner, W. Ross Dunkel and François G. Germain, [A Computational Model of the Hammond Organ Vibrato/Chorus using Wave Digital Filters](https://dafx16.vutbr.cz/dafxpapers/38-DAFx-16_paper_54-PN.pdf), DAFx-16, 2016. Facts only |
 
 ### The drums in Kickback
 
-Sixteen follow the drums of the Roland TR-808, seven those of the TR-606, seven those of the TR-909 and six those of the Boss DR-110. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
+Sixteen follow the drums of the Roland TR-808, seven those of the TR-606, seven those of the TR-909, six those of the Boss DR-110, thirteen those of the TR-77, fourteen those of the CompuRhythm CR-78 and ten those of the MFB-501. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
 drums and the layout on the bench are our own.
 
 | Drums of the TR-808 | Source |
@@ -93,7 +98,16 @@ The hats and cymbals of the TR-909 are recordings that belong to Roland, so they
 The drawing leaves two things open, and the decks say what was put there: C29 in the snare has no value on it and got that of its neighbours, and how far apart the three claps are isn't written down, so it is ten milliseconds.
 How hard you hit works at the trigger here; on the original an accent turned up the whole machine at its volume knob.
 
-KORG, ARP, Roland, Boss, EMS, Formanta, Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP, Oberheim, Aries and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
+| Drums of the TR-77, the CR-78 and the MFB-501 | Source |
+|---|---|
+| Bass drum, snare, rim shot, hi-hat, cymbal, tambourine, guiro, cow bell, conga, two bongos, claves and maracas of the TR-77 | Roland's [service notes](https://www.synfo.nl/servicemanuals/Roland/ROLAND_TR-77_SERVICE_NOTES.pdf), 1976, kept at Synfo: the drawing, and the table of pitches and lengths. Facts only |
+| The same drums of the CR-78, and its metallic beat | Roland's [service notes](https://www.synfo.nl/servicemanuals/Roland/ROLAND_CR-78_SERVICE_NOTES.pdf), 20 June 1979, in the same place. Facts only |
+| Bass drum, snare, tom, two bongos, two pieces of wood, hi-hat and two cymbals of the MFB-501 | A [plan of it](https://www.synfo.nl/servicemanuals/BME/MFB-501_SCHEMATICS.jpg) drawn by hand, in the same place. Facts only |
+
+None of the three had an accent for each drum, so how hard you hit works at the trigger. The transistors of the CR-78 and the TR-77 are a 2SC945 here, and the chip in the MFB-501 has typical numbers.
+The drawing of the CR-78 gives two of its coils a colour and no size; they got that of the same coils in the TR-77.
+
+KORG, ARP, Roland, CompuRhythm, Boss, MFB, Vox, Hammond, EMS, Formanta, Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP, Oberheim, Aries and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
 Rosin, has approved it or has heard it, and none of these boards claims to sound the same as the instrument.
 - Results are checked against [ngspice](https://ngspice.sourceforge.io). It isn't part of this repository.
 

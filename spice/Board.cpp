@@ -40,7 +40,7 @@ static constexpr double kGmin = 1e-12, kStiff = 10.0;       // SPICE's own small
 Circuit::Circuit (Deck d) : deck (std::move (d)) { if (ok()) arrange(); }
 
 // how many of its nodes a part pulls at. An amplifier only looks at a supply it doesn't share a current with
-static size_t touching (const Part& p) { return p.kind == 'U' ? 3 : p.kind == 'O' ? 5 : p.kind == 'N' ? 4 : p.n.size(); }
+static size_t touching (const Part& p) { return p.kind == 'U' ? 3 : p.kind == 'O' ? 5 : p.kind == 'N' ? 4 : p.kind == 'S' ? 2 : p.n.size(); }
 Pins Circuit::pins (const Part& p) const
 {
     Pins q; q.n = (int) std::min<size_t> (5, p.n.size());
@@ -63,7 +63,7 @@ void Circuit::arrange()
     // which of the rest touch something bent
     std::vector<char> bent ((size_t) nodes, 0);
     const auto flips = [&] (const Part& p) { for (const auto& f : deck.flips) if (p.kind == 'U' && lower (f) == lower (p.name)) return true; return false; };      // what a comparator says is settled before the step, so within it nothing about it is bent
-    for (const auto& p : deck.parts) { const bool curved = ! flips (p) && (p.kind == 'D' || p.kind == 'Q' || p.kind == 'J' || p.kind == 'M' || p.kind == 'T' || p.kind == 'U' || p.kind == 'O' || p.kind == 'N' || p.kind == 'H' || (p.kind == 'E' && p.lim > 0) || (p.kind == 'G' && p.lim > 0)); if (curved) for (size_t k = 0; k < touching (p); ++k) bent[(size_t) p.n[k]] = 1; }
+    for (const auto& p : deck.parts) { const bool curved = ! flips (p) && (p.kind == 'D' || p.kind == 'Q' || p.kind == 'J' || p.kind == 'M' || p.kind == 'T' || p.kind == 'U' || p.kind == 'O' || p.kind == 'N' || p.kind == 'H' || p.kind == 'S' || (p.kind == 'E' && p.lim > 0) || (p.kind == 'G' && p.lim > 0)); if (curved) for (size_t k = 0; k < touching (p); ++k) bent[(size_t) p.n[k]] = 1; }
 
     // who is whose neighbour
     std::vector<std::set<int>> next ((size_t) nodes);
@@ -76,7 +76,8 @@ void Circuit::arrange()
         for (;;)
         {
             int best = -1; for (int i = 1; i < nodes; ++i) if (slot[(size_t) i] < 0 && ! done[(size_t) i] && (bent[(size_t) i] != 0) == (pass == 1) && (best < 0 || graph[(size_t) i].size() < graph[(size_t) best].size())) best = i;
-            if (best < 0) break; done[(size_t) best] = 1; order.push_back (best); if (pass == 0) ++straight;
+            if (best < 0) break; if (pass == 0 && graph[(size_t) best].size() > 9) { bent[(size_t) best] = 1; continue; }      // the foot of a long line, that everything stands on: taken out beforehand, it would tie all of them to each other
+            done[(size_t) best] = 1; order.push_back (best); if (pass == 0) ++straight;
             const auto near = graph[(size_t) best]; for (int a : near) { graph[(size_t) a].erase (best); for (int b : near) if (a != b) graph[(size_t) a].insert (b); }
         }
     unknown = (int) order.size(); slots = known + unknown; for (int i = 0; i < unknown; ++i) slot[(size_t) order[(size_t) i]] = known + i;
@@ -152,6 +153,7 @@ Batch::Batch (std::shared_ptr<const Circuit> circ, int firstLane) : c (std::move
         else if (p.kind == 'O') { Ota o {}; o.p = pins; o.part = id; o.top = c->slot[(size_t) p.n[5]]; o.d = o.b = o.y = o.near = zero; o.hi = 1.0; o.lo = -1.0; otas.push_back (o); most = std::max (most, 30); }
         else if (p.kind == 'N') { Norton o {}; o.p = pins; o.part = id; o.top = c->slot[(size_t) p.n[4]]; o.x = o.vp = o.vn = zero; nortons.push_back (o); most = std::max (most, 30); }
         else if (p.kind == 'H') { Cell o {}; o.p = pins; o.part = id; o.vd = o.lit = zero; o.g = 1e-7; cells.push_back (o); }
+        else if (p.kind == 'S') { Contact o {}; o.p = pins; o.part = id; o.on = 1 / p.ro; o.g = zero; contacts.push_back (o); }
         else if ((p.kind == 'E' || p.kind == 'G') && p.lim > 0) { Limited l {}; l.p = pins; l.part = id; l.lim = p.lim; l.go = p.kind == 'E' ? 1 / p.ro : -1; l.d = zero; limits.push_back (l); }
     }
 }
@@ -389,6 +391,10 @@ void Batch::load()
         if (p.row[2] >= 0) { put (hot, p, 2, 2, r); put (hot, p, 2, 3, -r); }
         if (p.row[3] >= 0) { put (hot, p, 3, 3, r); put (hot, p, 3, 2, -r); }
     }
+    for (auto& o : contacts)
+    {
+        const auto& p = o.p; const V r = o.g; if (p.row[0] >= 0) { put (hot, p, 0, 0, r); put (hot, p, 0, 1, -r); } if (p.row[1] >= 0) { put (hot, p, 1, 1, r); put (hot, p, 1, 0, -r); }
+    }
     for (auto& l : limits)
     {
         const V d = at (l.p, 2) - at (l.p, 3), k = l.go > 0 ? l.go : -1.0; l.d = d; V slope; const V y = l.lim * vtanh (l.gain * d / l.lim, slope), g = l.gain * slope * k, r = y * k - g * d;      // for a G the current leaves at pin 0
@@ -500,6 +506,7 @@ void Batch::step (const V* sig)
         const V now = vmax (o.is * (vexp (vmin ((volt[o.p.slot[0]] - volt[o.p.slot[1]]) * o.a, 60.0)) - 1.0), 0.0), slow = sel (gt (now, o.lit), o.rise, o.fall);
         o.lit += (now - o.lit) * (h / (h + slow)); o.g = o.per * vexp (vlog (vmax (o.lit * 1e3, 1e-9)) * o.slope) + o.dark;
     }
+    for (auto& o : contacts) o.g = vmax (1.0 - vabs (volt[o.p.slot[2]] - partValue[(size_t) o.part]), 0.0) * o.on;      // the arm was here when the step began
     for (auto& o : otas) { o.hi = volt[o.top] - o.head; o.lo = volt[o.p.slot[4]] + o.head; }
     for (auto& o : nortons) { const V hi = volt[o.top] - o.head, lo = volt[o.p.slot[3]] + o.low; o.mid = (hi + lo) * 0.5; o.swing = vmax ((hi - lo) * 0.5, 0.05); const V g = h / o.c, k = 1.0 / (1.0 + g * o.leak); o.gain = g * k; o.hist = (o.x + g * o.leak * o.mid) * k; const V i = (o.iq + vmax (o.hist - o.mid + o.swing * 4.0, 0.0) / o.gain) / o.bf; o.edge = o.vt * vlog (i * o.bf / o.is + 1.0); o.gmost = i * o.a + kGmin; }      // Euler's way for its own small capacitor: the trapezoid would ring there, step after step, and every step would need a second round
     for (int k = 0; k < S; ++k) { const auto& p = piv[k]; const V bk = b[k]; for (const Row *q = row + p.first, *end = q + p.count; q != end; ++q) b[q->row] = fnma (g0[q->ik], bk, b[q->row]); }
@@ -540,6 +547,10 @@ void Batch::adopt (const Batch& o)
     for (auto& x : fets) if (const int j = match (x.part, o.fets); j >= 0) { x.gs = o.fets[(size_t) j].gs; x.gd = o.fets[(size_t) j].gd; }
     for (auto& x : triodes) if (const int j = match (x.part, o.triodes); j >= 0) { x.pk = o.triodes[(size_t) j].pk; x.gk = o.triodes[(size_t) j].gk; }
     for (auto& x : opamps) if (const int j = match (x.part, o.opamps); j >= 0) { x.x = o.opamps[(size_t) j].x; x.d0 = o.opamps[(size_t) j].d0; x.d1 = o.opamps[(size_t) j].d1; }
+        else if (! x.flips && x.part >= 0 && b.part (a.parts[(size_t) x.part].name) >= 0)      // it was a plain amplifier until now (.calm), so what it has inside is read off its output
+        {
+            const V hi = v[(size_t) x.p.slot[3]] - x.head, lo = v[(size_t) x.p.slot[4]] + x.head, mid = (hi + lo) * 0.5, swing = vmax ((hi - lo) * 0.5, 0.05), r = clampv ((v[(size_t) x.p.slot[0]] - mid) / swing, -0.9999, 0.9999); x.x = mid + swing * 0.5 * vlog ((1.0 + r) / (1.0 - r)); x.d0 = x.d1 = x.d = v[(size_t) x.p.slot[1]] - v[(size_t) x.p.slot[2]];
+        }
     for (auto& x : otas) if (const int j = match (x.part, o.otas); j >= 0) { x.d = o.otas[(size_t) j].d; x.b = o.otas[(size_t) j].b; }
     for (auto& x : nortons) if (const int j = match (x.part, o.nortons); j >= 0) { const auto& y = o.nortons[(size_t) j]; x.x = y.x; x.vp = y.vp; x.vn = y.vn; }
 }
@@ -576,6 +587,7 @@ void Batch::response (int lane, const double* weights, const double* hz, int cou
     const auto s = [] (const Pins& p, int k) { return p.slot[k]; };
     for (const auto& d : diodes) { V i, g; curve (d, v[(size_t) s (d.p, 0)] - v[(size_t) s (d.p, 1)], i, g); between (G, s (d.p, 0), s (d.p, 1), L (g)); }
     for (const auto& o : cells) { V i, g; diodeCurve<V> (o.is, o.a, v[(size_t) s (o.p, 0)] - v[(size_t) s (o.p, 1)], i, g); between (G, s (o.p, 0), s (o.p, 1), L (g)); between (G, s (o.p, 2), s (o.p, 3), L (o.g)); }
+    for (const auto& o : contacts) between (G, s (o.p, 0), s (o.p, 1), L (o.g));
     const auto three = [&] (const Pins& p, double g0a, double g0b, double g1a, double g1b) { for (int r = 0; r < 3; ++r) { const double a = r == 0 ? g0a : r == 1 ? g1a : -(g0a + g1a), b = r == 0 ? g0b : r == 1 ? g1b : -(g0b + g1b); add (G, s (p, r), s (p, 1), a + b); add (G, s (p, r), s (p, 2), -a); add (G, s (p, r), s (p, 0), -b); } };
     for (const auto& q : bjts) { V ic, ib, a, b, e, f; const V x (q.s), base1 = v[(size_t) s (q.p, 1)]; curve (q, x * (base1 - v[(size_t) s (q.p, 2)]), x * (base1 - v[(size_t) s (q.p, 0)]), ic, ib, a, b, e, f); three (q.p, L (a), L (b), L (e), L (f)); }
     for (const auto& f : fets) { const V x (f.s), g = v[(size_t) s (f.p, 1)], gs = x * (g - v[(size_t) s (f.p, 2)]), gd = x * (g - v[(size_t) s (f.p, 0)]), ds = gs - gd, back = lt (ds, 0.0); V i, gm, gds; curve (f, sel (back, gd, gs), vabs (ds), i, gm, gds); three (f.p, L (sel (back, gds, gm + gds)), L (sel (back, -(gm + gds), -gds)), kGmin, kGmin); }

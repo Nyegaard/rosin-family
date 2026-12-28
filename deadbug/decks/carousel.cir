@@ -1,0 +1,121 @@
+Carousel
+* After the vibrato scanner of the Hammond organs: eighteen coils in a row, along which a wave takes nearly a thousandth of a second, nineteen
+* places to listen on the way, and an arm that wanders from the first to the last and back again. What it hears comes sooner, then later,
+* and that is vibrato. Values from Werner, Dunkel and Germain's paper of 2016; here one arm turns past nineteen contacts, not sixteen.
+.knob cut "Depth" How far along the line the arm goes. All the way up is Hammond's third setting. The LFO turns it: about 6.9 rounds a second, as a sine, is what the organ's motor did
+.knob res "Chorus" All the way down it is vibrato. Up: the foot of the line lifts off the ground, and the wave as it came mixes in with the one that wanders
+.knob "Line" How long the line is. In the middle it is as the original. Longer bends further and is darker, for it lets nothing by above 7000 Hz
+.percent
+.ours shape drive
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {5+45*drive^2} LIM=8 RO=100
+* ---- the arm: what the LFO says, from the first contact to as far as Depth lets it
+Vturn turn 0 LFO {9*cut}
+Vhalf arm turn {9*cut}
+* ---- the foot of the line: on the ground for vibrato, on 22k for chorus
+Rfoot foot 0 {22k*min(1,res)^2+10}
+* ---- the first six places are quieter, so that all are as loud
+RA1 in v1 27k
+RB1 v1 foot 68k
+S1 v1 ear arm 0
+L1 in l2 {500m*2.5^(2*shape-1)}
+C1 l2 foot {.004u*2.5^(2*shape-1)}
+RA2 l2 v2 56k
+RB2 v2 foot 150k
+S2 v2 ear arm 1
+L2 l2 l3 {500m*2.5^(2*shape-1)}
+C2 l3 foot {.004u*2.5^(2*shape-1)}
+RA3 l3 v3 39k
+RB3 v3 foot 150k
+S3 v3 ear arm 2
+L3 l3 l4 {500m*2.5^(2*shape-1)}
+C3 l4 foot {.004u*2.5^(2*shape-1)}
+RA4 l4 v4 33k
+RB4 v4 foot 180k
+S4 v4 ear arm 3
+L4 l4 l5 {500m*2.5^(2*shape-1)}
+C4 l5 foot {.004u*2.5^(2*shape-1)}
+RA5 l5 v5 18k
+RB5 v5 foot 180k
+S5 v5 ear arm 4
+L5 l5 l6 {500m*2.5^(2*shape-1)}
+C5 l6 foot {.004u*2.5^(2*shape-1)}
+RA6 l6 v6 12k
+RB6 v6 foot 180k
+S6 v6 ear arm 5
+L6 l6 l7 {500m*2.5^(2*shape-1)}
+C6 l7 foot {.004u*2.5^(2*shape-1)}
+* ---- and from the seventh on it listens to the line itself
+S7 l7 ear arm 6
+L7 l7 l8 {500m*2.5^(2*shape-1)}
+C7 l8 foot {.004u*2.5^(2*shape-1)}
+S8 l8 ear arm 7
+L8 l8 l9 {500m*2.5^(2*shape-1)}
+C8 l9 foot {.004u*2.5^(2*shape-1)}
+S9 l9 ear arm 8
+L9 l9 l10 {500m*2.5^(2*shape-1)}
+C9 l10 foot {.004u*2.5^(2*shape-1)}
+S10 l10 ear arm 9
+L10 l10 l11 {500m*2.5^(2*shape-1)}
+C10 l11 foot {.004u*2.5^(2*shape-1)}
+S11 l11 ear arm 10
+L11 l11 l12 {500m*2.5^(2*shape-1)}
+C11 l12 foot {.004u*2.5^(2*shape-1)}
+S12 l12 ear arm 11
+L12 l12 l13 {500m*2.5^(2*shape-1)}
+C12 l13 foot {.004u*2.5^(2*shape-1)}
+S13 l13 ear arm 12
+L13 l13 l14 {500m*2.5^(2*shape-1)}
+C13 l14 foot {.004u*2.5^(2*shape-1)}
+S14 l14 ear arm 13
+L14 l14 l15 {500m*2.5^(2*shape-1)}
+C14 l15 foot {.004u*2.5^(2*shape-1)}
+S15 l15 ear arm 14
+L15 l15 l16 {500m*2.5^(2*shape-1)}
+C15 l16 foot {.004u*2.5^(2*shape-1)}
+S16 l16 ear arm 15
+L16 l16 l17 {500m*2.5^(2*shape-1)}
+C16 l17 foot {.004u*2.5^(2*shape-1)}
+S17 l17 ear arm 16
+L17 l17 l18 {500m*2.5^(2*shape-1)}
+C17 l18 foot {.004u*2.5^(2*shape-1)}
+S18 l18 ear arm 17
+L18 l18 l19 {500m*2.5^(2*shape-1)}
+C18 l19 foot {.001u*2.5^(2*shape-1)}
+S19 l19 ear arm 18
+Rend l19 foot 15k
+Rear ear 0 100MEG
+Gout 0 tap ear 0 {1m/(1+2*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

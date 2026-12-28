@@ -1,0 +1,158 @@
+Vesper
+* After the human voice section of the Roland VP-330 of 1979: seven filters that never move, each a pair of peaks close together, and a choir is
+* what comes out when a plain wave goes through all of them at once. Which of the seven a wave goes into, and how strongly, is what
+* makes it sound like men or like women. Values as in Roland's own service notes; drawn anew here.
+.knob cut "Throat" How big the throat is: this is where the fourth peak sits. At 1000 Hz it is the original's, an octave down a giant's, two up a mouse's
+.knob res "Ring" How sharp the peaks are. In the middle it is as the original
+.knob "Men to women" From the lower to the upper half of the original's keyboard. Oscillator A is its 8' wave and oscillator B its 4', so tune B an octave up
+.ours cut res drive
+.calm XA1 XB1 XA2 XB2 XA3 XB3 XA4 XB4 XA5 XB5 XA6 XB6 XA7 XB7
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- two ways in, one for each octave of the original's
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Rb oscb mixb 100k
+Rmixb mixb 0 2k
+E8m m8 0 mix 0 {(6+60*drive^2)*(1-shape)} LIM=10 RO=100
+E8w w8 0 mix 0 {(6+60*drive^2)*shape} LIM=10 RO=100
+E4m m4 0 mixb 0 {(6+60*drive^2)*(1-shape)} LIM=10 RO=100
+E4w w4 0 mixb 0 {(6+60*drive^2)*shape} LIM=10 RO=100
+* ---- filter 1
+RI1 m8 x1 220k
+RA1 x1 0 {1.2k/(4^(res-0.5))^2}
+CA1 x1 y1 {.056u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CB1 x1 g1 {.056u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RB1 g1 y1 {220k*(4^(res-0.5))^2}
+XA1 0 g1 vcc vee y1 RC4558
+RC1 y1 z1 27k
+RD1 z1 0 {1k/(4^(res-0.5))^2}
+CC1 z1 s1 {.056u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CD1 z1 h1 {.056u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RE1 h1 s1 {180k*(4^(res-0.5))^2}
+XB1 0 h1 vcc vee s1 RC4558
+RO1 s1 sum 100k
+* ---- filter 2
+RI2 w8 x2 330k
+RI3 m4 x2 470k
+RA2 x2 0 {1.2k/(4^(res-0.5))^2}
+CA2 x2 y2 {.047u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CB2 x2 g2 {.047u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RB2 g2 y2 {220k*(4^(res-0.5))^2}
+XA2 0 g2 vcc vee y2 RC4558
+RC2 y2 z2 27k
+RD2 z2 0 {1k/(4^(res-0.5))^2}
+CC2 z2 s2 {.047u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CD2 z2 h2 {.047u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RE2 h2 s2 {180k*(4^(res-0.5))^2}
+XB2 0 h2 vcc vee s2 RC4558
+RO2 s2 sum 100k
+* ---- filter 3
+RI4 w4 x3 390k
+RI5 w8 x3 68k
+RI6 m4 x3 68k
+RI7 m8 x3 68k
+RA3 x3 0 {1.2k/(4^(res-0.5))^2}
+CA3 x3 y3 {.018u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CB3 x3 g3 {.018u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RB3 g3 y3 {220k*(4^(res-0.5))^2}
+XA3 0 g3 vcc vee y3 RC4558
+RC3 y3 z3 27k
+RD3 z3 0 {1k/(4^(res-0.5))^2}
+CC3 z3 s3 {.018u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CD3 z3 h3 {.018u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RE3 h3 s3 {180k*(4^(res-0.5))^2}
+XB3 0 h3 vcc vee s3 RC4558
+RO3 s3 sum 100k
+* ---- filter 4
+RI8 w4 x4 68k
+RI9 w8 x4 68k
+RI10 m4 x4 68k
+RI11 m8 x4 68k
+RA4 x4 0 {1.2k/(4^(res-0.5))^2}
+CA4 x4 y4 {.012u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CB4 x4 g4 {.012u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RB4 g4 y4 {220k*(4^(res-0.5))^2}
+XA4 0 g4 vcc vee y4 RC4558
+RC4 y4 z4 27k
+RD4 z4 0 {1k/(4^(res-0.5))^2}
+CC4 z4 s4 {.012u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CD4 z4 h4 {.012u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RE4 h4 s4 {180k*(4^(res-0.5))^2}
+XB4 0 h4 vcc vee s4 RC4558
+RO4 s4 sum 100k
+* ---- filter 5
+RI12 w4 x5 100k
+RA5 x5 0 {1.2k/(4^(res-0.5))^2}
+CA5 x5 y5 {.0082u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CB5 x5 g5 {.0082u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RB5 g5 y5 {220k*(4^(res-0.5))^2}
+XA5 0 g5 vcc vee y5 RC4558
+RC5 y5 z5 27k
+RD5 z5 0 {1k/(4^(res-0.5))^2}
+CC5 z5 s5 {.0082u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CD5 z5 h5 {.0082u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RE5 h5 s5 {180k*(4^(res-0.5))^2}
+XB5 0 h5 vcc vee s5 RC4558
+RO5 s5 sum 100k
+* ---- filter 6
+RI13 w8 x6 220k
+RI14 m4 x6 220k
+RI15 m8 x6 220k
+RA6 x6 0 {1.2k/(4^(res-0.5))^2}
+CA6 x6 y6 {.0039u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CB6 x6 g6 {.0039u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RB6 g6 y6 {220k*(4^(res-0.5))^2}
+XA6 0 g6 vcc vee y6 RC4558
+RC6 y6 z6 27k
+RD6 z6 0 {1k/(4^(res-0.5))^2}
+CC6 z6 s6 {.0039u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CD6 z6 h6 {.0039u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RE6 h6 s6 {180k*(4^(res-0.5))^2}
+XB6 0 h6 vcc vee s6 RC4558
+RO6 s6 sum 100k
+* ---- filter 7
+RI16 w4 x7 330k
+RA7 x7 0 {1.2k/(4^(res-0.5))^2}
+CA7 x7 y7 {.0033u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CB7 x7 g7 {.0033u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RB7 g7 y7 {220k*(4^(res-0.5))^2}
+XA7 0 g7 vcc vee y7 RC4558
+RC7 y7 z7 27k
+RD7 z7 0 {1k/(4^(res-0.5))^2}
+CC7 z7 s7 {.0033u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+CD7 z7 h7 {.0033u*2^min(2,max(-2,9.966*(0.5663-cut)))}
+RE7 h7 s7 {180k*(4^(res-0.5))^2}
+XB7 0 h7 vcc vee s7 RC4558
+RO7 s7 sum 100k
+* ---- all seven together
+Rsum sum 0 4.7k
+Gout 0 tap sum 0 {60m*8^(0.5-min(1,res))/(1+2*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

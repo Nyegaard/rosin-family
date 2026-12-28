@@ -1,0 +1,25 @@
+TR-77 Rim Shot
+* After the rim shot of the Roland TR-77, 1972: a coil of 0.7 henries that is stopped by a resistor almost before it starts.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1976, kept at Synfo; drawn anew here.
+.knob tone "Knock" How hard the push is: a resistor. The original has a fixed one
+.knob res "Decay" How long it rings: the resistor that stops it. The original has a fixed one
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res tone amount
+* ---- the trigger: a line that is pulled below nothing for a millisecond, as far as you hit hard. The original always pulls as far
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+Ekey trg 0 key acc 1 RO=1k
+C307 trg 0 .0047u
+D302 t1 trg 1N4148
+R304 t1 0 4.7Meg
+R305 t1 tk {100k*5^(1-2*tone)}
+* ---- the coil and its capacitor. RL is the wire the coil is wound of
+R312 tk 0 {47k*5^(2*res-1)}
+C310 tk 0 .027u
+L302 tk w 700m
+RL w 0 {200*3^(1-2*res)}
+C312 tk out .001u
+R392 out 0 {1.6k*amount^1.6+10}
+.out out 0 249
+.options vntol=2m predict=0
+.end

@@ -1,0 +1,46 @@
+MFB-501 Hi-Hat
+* After the hi-hat of the MFB-501, a small drum machine from Berlin, around 1980: hiss through a
+* sixth of a cheap chip that was meant to turn yes into no, and is held half way for a moment.
+* Which part goes where, and what each one is, was read from a hand-drawn plan of it that Synfo keeps; drawn anew here.
+.knob tone "Hiss" How loud the hiss is that goes in: a resistor. The original has a fixed one
+.knob res "Length" How long the gate stays open: a box of capacitors, and a resistor that empties the big ones in time. The original has one fixed one
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res amount
+.strike 3m
+* ---- power, and the trigger: a line at 5 volts that is pulled down for three milliseconds, as far as you hit hard. The original has no accent, and
+* always pulls it all the way
+Vcc vcc 0 SUPPLY 5
+Vacc acc 0 ACCENT 2.4
+Vkey key 0 KEY 2.4
+Ekey trg vcc key acc 1 LIM=5 RO=1k
+.model CD4069N NMOS(VTO=1.75 KP=0.75m LAMBDA=20m)
+.model CD4069P PMOS(VTO=-1.45 KP=0.75m LAMBDA=20m)
+R42 trg k {47k*min(1,5^(1-2*res))}
+D4 e k 1N4148
+C36 vcc e {15n*5^(2*res-1)}
+R36 e i 2.7Meg
+R37 vcc i 2.7Meg
+* ---- hiss: in the original a transistor the wrong way round, made louder by two more sixths of the chip and kept small by two diodes
+Vnoise wn 0 WHITE 1
+Rwn wn wf 1k
+Cwn wf 0 15n
+Vmid mid 0 SUPPLY 2.5
+Ewn chip mid wf 0 30 LIM=0.3 RO=100
+* ---- a sixth of a 4069 that is held against its stop, and lets hiss through while the trigger has pulled it to its middle
+Mp o i vcc vcc CD4069P
+Mn o i 0 0 CD4069N
+R22 i o 10Meg
+R35 chip m {47k*5^(1-2*tone)}
+C22 m i 10p
+C23 m o 10p
+R10 o o1 47k
+C3 o1 bus 3.3n
+Rbus bus 0 5.1k
+* ---- the way out, with the level knob
+RVa bus out {50k*(1-amount^1.6)+10}
+RVb out 0 {50k*amount^1.6+10}
+* ---- the lead to the mixer, which is as good as a small capacitor
+Clead out 0 2.2n
+.out out 0 7.58
+.options vntol=2m predict=0
+.end

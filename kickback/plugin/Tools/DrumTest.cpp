@@ -81,24 +81,25 @@ static void eachDrum()
         char t[160]; std::snprintf (t, sizeof t, "%.1f Hz, %+.1f dB from what it was, quiet after %.2f s, burnt out %d", hz, off, (double) L.size() / 48000, r.e.seen.smoke.load()); check (real && ! r.e.sounding() && r.e.seen.smoke == 0 && std::abs (off) < (drum (d).metal ? 5 : 3) && (pitch[d] == 0 || std::abs (hz / pitch[d] - 1) < 0.03), drum (d).name, t);
     }
 }
-// the circuits a drum can have instead: as loud as the TR-808's (halfway between as high and as loud), in tune, and well behaved with every knob at either end. "others1" and "others2" are one half each
-static void others (int half)
+// the circuits a drum can have instead: as loud as the TR-808's (halfway between as high and as loud), in tune, and well behaved with every knob at either end. "others1" to "others6" are a sixth each
+static void others (int part)
 {
-    struct Known { const char* plan; float hz, peak; }; static const Known known[] { { "bd6", 60, .41f }, { "sd6", 0, .32f }, { "lt6", 132, .22f }, { "ht6", 196, .24f }, { "ch6", 0, .20f }, { "oh6", 0, .17f }, { "cy6", 0, .20f }, { "bd9", 52, .37f }, { "sd9", 0, .34f }, { "lt9", 0, .25f }, { "mt9", 0, .26f }, { "ht9", 0, .28f }, { "rs9", 0, .19f }, { "cp9", 0, .44f }, { "bd1", 50, .40f }, { "sd1", 0, .33f }, { "cp1", 0, .41f }, { "ch1", 0, .15f }, { "oh1", 0, .14f }, { "cy1", 0, .24f } };
+    struct Known { const char* plan; float hz, peak; }; static const Known known[] { { "bd6", 60, .41f }, { "sd6", 0, .32f }, { "lt6", 132, .22f }, { "ht6", 196, .24f }, { "ch6", 0, .20f }, { "oh6", 0, .17f }, { "cy6", 0, .20f }, { "bd9", 52, .37f }, { "sd9", 0, .34f }, { "lt9", 0, .25f }, { "mt9", 0, .26f }, { "ht9", 0, .28f }, { "rs9", 0, .19f }, { "cp9", 0, .44f }, { "bd1", 50, .40f }, { "sd1", 0, .33f }, { "cp1", 0, .41f }, { "ch1", 0, .15f }, { "oh1", 0, .14f }, { "cy1", 0, .24f },
+        { "bd7", 64, .33f }, { "sd7", 0, .30f }, { "rs7", 1119, .30f }, { "cp7", 0, .24f }, { "ch7", 0, .15f }, { "oh7", 0, .16f }, { "cy7", 0, .17f }, { "cb7", 0, .31f }, { "lc7", 141, .22f }, { "mc7", 216, .20f }, { "hc7", 356, .22f }, { "cl7", 2339, .22f }, { "ma7", 0, .25f }, { "bd8", 64, .41f }, { "sd8", 0, .27f }, { "rs8", 1483, .33f }, { "cp8", 0, .25f }, { "ch8", 0, .15f }, { "oh8", 0, .15f }, { "cy8", 0, .20f }, { "cb8", 0, .22f }, { "lc8", 207, .21f }, { "mc8", 389, .25f }, { "hc8", 644, .26f }, { "cl8", 2343, .23f }, { "ma8", 0, .28f }, { "ohg", 0, .18f }, { "bd5", 81, .30f }, { "sd5", 0, .29f }, { "mt5", 120, .22f }, { "rs5", 1215, .21f }, { "ch5", 0, .17f }, { "oh5", 0, .19f }, { "cy5", 0, .17f }, { "mc5", 204, .21f }, { "hc5", 308, .24f }, { "cl5", 1454, .22f } };
     const auto made = std::make_unique<Rig>(); auto& r = *made; r.e.prepare (r.sr, r.v); int count = 0; for (int d = 0; d < kDrums; ++d) for (size_t k = 1; k < circuits (d).size(); ++k)
     {
-        if (count++ % 2 != half) continue; r.which[(size_t) d] = "@" + std::string (circuits (d)[k].id); const auto plan = planOf (d, r.which[(size_t) d]); if (! r.build (d)) continue; const Known* w = nullptr; for (const auto& x : known) if (plan == x.plan) w = &x;
+        if (count++ % 6 != part) continue; r.which[(size_t) d] = "@" + std::string (circuits (d)[k].id); const auto plan = planOf (d, r.which[(size_t) d]); if (! r.build (d)) continue; const Known* w = nullptr; for (const auto& x : known) if (plan == x.plan) w = &x;
         for (int way = 0; way < 7; ++way)
         {
             const DrumParam turn[] { Tone, Decay, Extra }; for (auto q : turn) r.v[(size_t) at (d, q)] = 0.5f; if (way > 0) r.v[(size_t) at (d, turn[(way - 1) / 2])] = way % 2 ? 0.f : 1.f; std::vector<float> L, R; r.play (0.3, L, R); r.e.hit (d, way > 0 ? 1.f : 0.66f, 0, 0); L.clear(); R.clear(); const auto before = r.e.seen.smoke.load(); while (L.size() < 9 * 48000) { r.play (0.02, L, R); if (! r.e.sounding()) break; }
-            float peak = 0; bool real = true; for (float x : L) { peak = std::max (peak, std::abs (x)); real = real && std::isfinite (x); } size_t last = 0; for (size_t i = 0; i < L.size(); ++i) if (std::abs (L[i]) > peak * 0.1f) last = i; const double hz = pitchOf (L, 48000, (int) (last * 0.3), (int) std::min (9600.0, last * 1.6)), off = w ? 20 * std::log10 (peak / w->peak + 1e-9) : 99; const bool quiet = ! r.e.sounding() && r.e.seen.smoke == before && real;
+            float peak = 0; bool real = true; for (float x : L) { peak = std::max (peak, std::abs (x)); real = real && std::isfinite (x); } size_t last = 0; for (size_t i = 0; i < L.size(); ++i) if (std::abs (L[i]) > peak * 0.1f) last = i; const double hz = pitchOf (L, 48000, (int) (last * 0.3), (int) std::min (9600.0, last * 1.6)), off = w ? 20 * std::log10 (peak / w->peak + 1e-9) : 99; const bool quiet = ! r.e.sounding() && r.e.seen.smoke == before && real; if (r.e.sounding()) { std::vector<float> a, b; r.e.silence(); r.play (0.3, a, b); }
             char t[180]; std::snprintf (t, sizeof t, "%s, %.1f Hz, peak %.3f, quiet after %.2f s", way == 0 ? "middle" : (std::string (turn[(way - 1) / 2] == Tone ? "Tone" : turn[(way - 1) / 2] == Decay ? "Decay" : "Extra") + (way % 2 ? " down" : " up")).c_str(), hz, peak, (double) L.size() / 48000); check (quiet && (way > 0 ? peak > 0.02f && peak < 1.8f : std::abs (off) < (drum (d).metal ? 5 : 3) && (w->hz == 0 || std::abs (hz / w->hz - 1) < 0.05)), plan.c_str(), t);
         }
     }
 }
 int main (int argc, char** argv)
 {
-    if (argc > 1 && ! std::strncmp (argv[1], "others", 6)) { spice::noTinyNumbers(); if (argv[1][6] != '2') others (0); if (argv[1][6] != '1') others (1); return bad; }
+    if (argc > 1 && ! std::strncmp (argv[1], "others", 6)) { spice::noTinyNumbers(); for (int i = 0; i < 6; ++i) if (argv[1][6] == 0 || argv[1][6] == '1' + i) others (i); return bad; }
     if (argc > 1 && ! std::strcmp (argv[1], "drums")) { spice::noTinyNumbers(); eachDrum(); return bad; }
     if (argc > 1 && ! std::strncmp (argv[1], "kits", 4) && argv[1][4] >= '1' && argv[1][4] <= '4') { spice::noTinyNumbers(); for (int i = argv[1][4] - '1'; i < (int) kits().size(); i += 4) kitTest (i, {}, true); return bad; }
     if (argc > 2 && ! std::strcmp (argv[1], "join")) { spice::noTinyNumbers(); for (int i = 2; i < argc; ++i) join (argv[i]); return 0; }

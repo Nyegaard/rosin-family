@@ -1,0 +1,56 @@
+TR-77 Guiro
+* After the guiro of the Roland TR-77, 1972: two transistors that turn each other off some eighty times a second, and every time a breath of
+* hiss comes through. A stick over a row of teeth. It lives where the open hat is, since this machine had none.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1976, kept at Synfo; drawn anew here.
+.knob tone "Speed" How close the teeth are. The original has a trimmer inside
+.knob res "Length" How long the stick is on its way: a box of capacitors that isn't in the original, where the rhythm itself held the line up
+.knob amount "Level" The volume knob of this drum. In the original it was a slider on the front
+.ours res
+* ---- power. How hard you hit is the supply of one transistor; the original has no accent
+Vcc vcc 0 SUPPLY 13.5
+Vhow how 0 ACCENT 1.5
+Vkey key 0 KEY 1.5
+Eacc acc 0 how 0 1 LIM=12 RO=10
+* ---- the line that lets it scrape, held up by a capacitor
+Ekey g0 0 how key 20 LIM=13.5 RO=10
+Dg g0 gu 1N4148
+Cg gu 0 {5.6u*4^(2*res-1)}
+R363 gu t1 82k
+R364 t1 0 18k
+D317 y9 t1 1N4148
+* ---- two transistors that turn each other off, over and over, once the line lets go of the first one
+R362 vs vcc 3.9k
+R359 vs x9 5.6k
+C368 x9 y10 .068u
+Q9 x9 y9 em 2SC945
+R360 vs z 15k
+C369 y9 z .068u
+D316 z x10 1N4148
+R361 acc x10 10k
+Q10 x10 y10 em 2SC945
+R366 r y9 68k
+R367 r y10 68k
+R368 r r2 56k
+RV309 r2 vs {100k*(1-tone)+10}
+R373 vcc em 10k
+R374 em 0 820
+C373 em 0 100u
+* ---- the hiss
+Vnoise hn 0 NOISE 1
+Ehiss wn 0 hn 0 8 LIM=0.22 RO=100
+Rwn wn w 5k
+R369 x10 n 2.2Meg
+C370 w n .0022u
+R370 n b4 22k
+R371 b4 em 470k
+Q11 c4 b4 em 2SC945
+C371 vcc c4 .015u
+L312 vcc wl 45m
+RL wl c4 120
+C372 c4 lv 470p
+* ---- the way out, with the level knob
+RVa lv out {50k*(1-amount^1.6)+10}
+RVb out 0 {50k*amount^1.6+10}
+.out out 0 0.341
+.options vntol=2m predict=0
+.end

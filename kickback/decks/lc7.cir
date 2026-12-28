@@ -1,0 +1,32 @@
+TR-77 Low Conga
+* After the low conga of the Roland TR-77, 1972: a coil of ten henries and a capacitor, given a push. No transistor in it at all.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1976, kept at Synfo; drawn anew here.
+.knob tone "Knock" How sharp the push is: a box of capacitors. The original has one fixed one
+.knob res "Decay" How long it rings: how good the wire of the coil is. The original has the coil it has
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res tone
+* ---- the trigger: a line that is pulled below nothing for a millisecond, as far as you hit hard. The original always pulls as far
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+Ekey trg 0 key acc 1 RO=1k
+C334 trg 0 .0047u
+D307 t1 trg 1N4148
+R320 t1 0 4.7Meg
+R321 t1 t2 33k
+C335 t2 0 {.033u*6^(1-2*tone)}
+C336 t2 tk .01u
+* ---- the coil and its capacitor. RL is the wire the coil is wound of
+C337 tk 0 .01u
+C338 tk 0 .1u
+L307 tk w 10
+RL w 0 {390*5^(1-2*res)}
+C339 tk lv .01u
+C340 lv 0 .056u
+* ---- the trimmer of the original is the level knob here
+RV307a lv p {50k*(1-amount^1.6)+10}
+RV307b p 0 {50k*amount^1.6+10}
+R322 p out 15k
+R392 out 0 1k
+.out out 0 819
+.options vntol=2m predict=0
+.end

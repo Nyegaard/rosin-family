@@ -1,0 +1,29 @@
+CR-78 Rim Shot
+* After the rim shot of the Roland CompuRhythm CR-78, 1978: a coil that is stopped by a resistor almost before it starts.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+* The drawing gives the coil no size, only a colour. The TR-77 has the same one, and there it is 0.7 henries.
+.knob tone "Knock" How hard the push is: a resistor. The original has a fixed one
+.knob res "Decay" How long it rings: the resistor that stops it. The original has a fixed one
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res tone amount
+* ---- the trigger: a line that falls for a millisecond, as far as you hit hard. The original always falls as far
+Vacc acc 0 ACCENT 1.5
+Vkey key 0 KEY 1.5
+Ekey trg 0 key acc 1 RO=1k
+C590 trg t1 .027u
+R503 t1 0 270k
+D501 t2 t1 1N4148
+R504 t2 tk {47k*5^(1-2*tone)}
+R505 tk 0 {47k*5^(2*res-1)}
+* ---- the coil and its capacitors. RL is the wire the coil is wound of
+C591 tk 0 .015u
+C592 tk 0 .0015u
+L2 tk w 700m
+RL w 0 {200*3^(1-2*res)}
+C593 tk bus 470p
+* ---- the mixer, with the level knob
+R643 bus out 1k
+RV out 0 {2k*amount^1.6+10}
+.out out 0 80.1
+.options vntol=2m predict=0
+.end

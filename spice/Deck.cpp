@@ -171,6 +171,7 @@ const std::vector<Model>& bin()
         make ("2N2222A", "NPN", { { "IS", 1.4e-14 }, { "BF", 220 }, { "BR", 6 }, { "VAF", 75 }, { "CJE", 2.2e-11 }, { "CJC", 7.3e-12 } }),
         make ("BC547B", "NPN", { { "IS", 2.4e-14 }, { "BF", 300 }, { "BR", 8 }, { "VAF", 63 }, { "CJE", 1.35e-11 }, { "CJC", 3.7e-12 } }),
         make ("BC109C", "NPN", { { "IS", 1.8e-14 }, { "BF", 650 }, { "BR", 3 }, { "VAF", 80 }, { "CJE", 1.3e-11 }, { "CJC", 4e-12 } }),
+        make ("BC547C", "NPN", { { "IS", 2.4e-14 }, { "BF", 520 }, { "BR", 8 }, { "VAF", 52 }, { "CJE", 1.35e-11 }, { "CJC", 3.7e-12 } }),
         make ("2N5088", "NPN", { { "IS", 5.9e-15 }, { "BF", 450 }, { "BR", 1.3 }, { "VAF", 62 }, { "CJE", 5e-12 }, { "CJC", 4e-12 } }),
         make ("MPSA18", "NPN", { { "IS", 3.4e-14 }, { "BF", 1000 }, { "BR", 5 }, { "VAF", 45 }, { "CJE", 8e-12 }, { "CJC", 3e-12 } }),
         make ("MPSA13", "NPN", { { "IS", 3.2e-13 }, { "NF", 2 }, { "NR", 2 }, { "BF", 10000 }, { "BR", 10 }, { "VAF", 60 }, { "CJE", 1e-11 }, { "CJC", 7e-12 } }),
@@ -353,6 +354,7 @@ Deck read (const std::string& text)
                     else if (k == ".flip") for (size_t i = 1; i < w.size(); ++i) d.flips.push_back (prefix + w[i]);
                     else if (k == ".tap") { if (w.size() < 2) throw std::string (".tap needs the name of an E or G part"); tapName = prefix + w[1]; tapLine = l.no; }
                     else if (k == ".knob") { const auto rest = l.text.substr (5); const auto a = rest.find ('"'), b = rest.find ('"', a + 1); if (a == std::string::npos || b == std::string::npos) throw std::string (".knob needs a name in \"quotes\""); const auto which = words (rest.substr (0, a)); auto& knob = d.knob[which.empty() ? (int) vShape : knobOf (which[0])]; knob.name = rest.substr (a + 1, b - a - 1); knob.tip = rest.substr (std::min (rest.size(), rest.find_first_not_of (' ', b + 1))); }
+                    else if (k == ".percent") d.percent = true;
                     else if (k == ".ours") for (size_t i = 1; i < w.size(); ++i) d.knob[knobOf (w[i])].ours = true;
                     else if (k == ".clock") { double x; if (w.size() < 2 || ! number (w[1], x) || x <= 0) throw std::string (".clock needs a frequency"); d.clock = x; if (w.size() > 2) { if (! number (w[2], x) || x < 1e-7) throw std::string (".clock's second number is the longest step it may take, in seconds"); d.longest = x; } }
                     else if (k == ".strike") { double x; if (w.size() < 2 || ! number (w[1], x) || x < 1e-5 || x > 0.1) throw std::string (".strike needs a time, from 10u to 100m"); d.strike = x; if (w.size() > 2) { double many, apart; if (w.size() < 4 || ! number (w[2], many) || ! number (w[3], apart) || many < 1 || many > 8 || apart < x || apart > 0.1) throw std::string ("after the time, .strike needs how many times (1 to 8) and how far apart (up to 100m)"); d.strikes = (int) many; d.apart = apart; } }
@@ -401,6 +403,7 @@ Deck read (const std::string& text)
                     }
                     case 'E': case 'G':
                         need (6, "two nodes out, two nodes in and a gain"); p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[4]) }; p.value = value (w[5], d.params); for (const auto& x : w) if (x.rfind ("lim=", 0) == 0 || x.rfind ("ro=", 0) == 0) { double plain; if (! number (x.substr (x.find ('=') + 1), plain)) throw std::string (w[0] + ": LIM and RO have to be plain numbers"); } p.lim = option ("lim", 0); p.ro = option ("ro", p.kind == 'E' ? 1.0 : 0.0); if (p.ro < 0.01 && p.kind == 'E') p.ro = 0.01; break;
+                    case 'S': { need (5, "two nodes, the node that says where the arm is, and where this contact is"); p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]) }; p.value = value (w[4], d.params); p.ro = option ("ro", 1e6); if (p.ro < 1) p.ro = 1; break; }
                     case 'D': need (4, "two nodes and a model"); p.n = { nodeOf (w[1]), nodeOf (w[2]) }; p.model = upper (w[3]); break;
                     case 'Q': { need (5, "collector, base, emitter and a model"); p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]) }; size_t m = 4; if (w.size() > 5 && d.model (w[4]) == nullptr && d.model (w[5]) != nullptr) m = 5; p.model = upper (w[m]); break; }
                     case 'J': need (5, "drain, gate, source and a model"); p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]) }; p.model = upper (w[4]); break;
@@ -423,7 +426,7 @@ Deck read (const std::string& text)
                         else if (m->type == "OPTO") { need (6, "two nodes for the lamp, two for the resistor and a vactrol"); p.kind = 'H'; p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[4]) }; }
                         else throw std::string (w.back() + " isn't a valve or an amplifier; those are the X parts that need no .subckt"); break;
                     }
-                    default: throw std::string ("I don't have parts that start with " + std::string (1, p.kind) + ". There are R C L D Q J M V I E G and X");
+                    default: throw std::string ("I don't have parts that start with " + std::string (1, p.kind) + ". There are R C L D Q J M S V I E G and X");
                 }
                 if (! p.model.empty())
                 {

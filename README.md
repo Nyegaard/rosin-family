@@ -9,9 +9,9 @@ while you play. Take a resistor out and you hear what happens when that resistor
 
 | | |
 |---|---|
-| [Deadbug](deadbug/README.md) | An eight-voice synth soldered together in the air over a sheet of copper. Five boards of its own, twenty-one after circuits from real synths, four pedals, and one you write yourself |
-| [Kickback](kickback/README.md) | A drum machine: sixteen drums after the TR-808, twenty after the TR-606, TR-909 and DR-110, each a circuit of its own, with wires between them if you like |
-| [spice](spice) | The solver they share, and a bin of 85 real parts. Plain C++, no JUCE |
+| [Deadbug](deadbug/README.md) | An eight-voice synth soldered together in the air over a sheet of copper. Five boards of its own, twenty-six after circuits from real instruments, four pedals, and one you write yourself |
+| [Kickback](kickback/README.md) | A drum machine: sixteen drums after the TR-808, fifty-seven after the TR-77, CR-78, MFB-501, TR-606, TR-909 and DR-110, each a circuit of its own, with wires between them if you like |
+| [spice](spice) | The solver they share, and a bin of 86 real parts. Plain C++, no JUCE |
 | [solid](solid) | Parts, wires and glass with depth, drawn by the graphics card. The shapes are after [Kelvin](https://github.com/hridaya423/kelvin). Needs JUCE only to reach OpenGL |
 | [drawing](drawing) | Lays out and wires a circuit the way an engineer draws it, and edits it with your hands. Built on [Kelvin](https://github.com/hridaya423/kelvin). Plain C++, no JUCE |
 
@@ -35,8 +35,8 @@ What is different: it only ever plays in time. It takes four voices at once (AVX
 Circuits have been solved in real time in effects before (LiveSPICE for one). An instrument you can solder in while you play is the fun part here.
 
 It has been checked against arithmetic (dividers, filters and resonances with a known answer) and against ngspice 47, the free modern SPICE, with the
-same parts and the same model numbers. With the steps the synth plays with, the tone colour of all 31 steady circuits is within 0.4 dB of ngspice, and
-with steps sixteen times finer the two waves lie 57 to 108 dB apart. Close to the point where a filter sings by itself, the last decimals decide: there
+same parts and the same model numbers. With the steps the synth plays with, the tone colour of all 36 steady circuits is within 0.4 dB of ngspice, and
+with steps sixteen times finer the two waves lie 57 to 111 dB apart. Close to the point where a filter sings by itself, the last decimals decide: there
 the colour is up to 6 dB off, and in Ladder and Briefcase a faint tone far below the rest is in one and not in the other. Two places couldn't be laid side by side,
 because ngspice doesn't get through them: Concertina driven hard, and Rasp when it sings. The chaotic
 board follows ngspice for the first moments and then goes its own way, as chaos does. Its tone colour over a longer stretch is as close to ngspice as ngspice

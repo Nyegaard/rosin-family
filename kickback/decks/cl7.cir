@@ -1,0 +1,28 @@
+TR-77 Claves
+* After the claves of the Roland TR-77, 1972: a coil of 0.7 henries and a capacitor, given a push. No transistor in it at all.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1976, kept at Synfo; drawn anew here.
+.knob tone "Knock" How sharp the push is: a box of capacitors. The original has one fixed one
+.knob res "Decay" How long it rings: how good the wire of the coil is. The original has the coil it has
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res tone amount
+* ---- the trigger: a line that is pulled below nothing for a millisecond, as far as you hit hard. The original always pulls as far
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+Ekey trg 0 key acc 1 RO=1k
+C301 trg 0 .0047u
+D301 t1 trg 1N4148
+R301 t1 0 4.7Meg
+R302 t1 t2 56k
+C302 t2 0 {.0047u*6^(1-2*tone)}
+C303 t2 tk .001u
+* ---- the coil and its capacitor. RL is the wire the coil is wound of
+C304 tk 0 .0047u
+L301 tk w 700m
+RL w 0 {180*5^(1-2*res)}
+C305 tk o1 .0015u
+C306 o1 0 .0056u
+C308 o1 out .0022u
+R392 out 0 {1.6k*amount^1.6+10}
+.out out 0 487
+.options vntol=2m predict=0
+.end

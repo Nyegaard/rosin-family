@@ -1,0 +1,208 @@
+Honeycomb
+* After the Moog 914 fixed filter bank: fourteen filters side by side that never move, twelve of them made of two coils and two capacitors each.
+* On the original there are fourteen knobs. Here one hand rests on all of them, and pushes up those that are under it.
+* Connections from Moog's own drawing. The capacitors aren't on it ("selected"), nor is the resistor across each second coil: those are what
+* the author of Analogue Realities worked out and built. Drawn anew here.
+.knob cut "Hand" Which of the fourteen knobs are up: the ones around this pitch. The original has no such hand, only the knobs
+.knob res "Ring" How sharp each of the twelve is: the resistor across its second coil. In the middle it is as the original
+.knob "Fingers" How many knobs the hand covers: all of them, down to one
+.ours cut res drive shape
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {5+45*drive^2} LIM=8 RO=100
+* ---- the driver
+C1 in d1 2.5u
+R1 vcc d1 100k
+R2 d1 0 100k
+Q1 vcc d1 d2 2N3904
+R3 d2 vee 2.2k
+C2 d2 bus 2.5u
+Rbus bus 0 100k
+* ---- the lowest: two coils that let only the bass by
+RT1 bus w1 {50k*(1-exp(-(max(0,abs(cut-0.2007)-0.03)*(3+17*shape))^2))+20}
+RB1 w1 0 {50k*exp(-(max(0,abs(cut-0.2007)-0.03)*(3+17*shape))^2)+20}
+RS1 w1 a1 10k
+LA1 a1 b1 5
+CA1 b1 0 1.22u
+RC1 b1 0 10k
+LB1 b1 f1 5
+CB1 f1 0 1.22u
+RD1 f1 0 10k
+RO1 f1 sum 33k
+* ---- 125 Hz
+RT2 bus w2 {50k*(1-exp(-(max(0,abs(cut-0.2653)-0.03)*(3+17*shape))^2))+20}
+RB2 w2 0 {50k*exp(-(max(0,abs(cut-0.2653)-0.03)*(3+17*shape))^2)+20}
+RS2 w2 a2 17k
+CA2 a2 0 611.6n
+LA2 a2 0 3
+RC2 a2 f2 22k
+CB2 f2 0 577.1n
+LB2 f2 0 2.5
+RD2 f2 0 {8.2k*5^(2*min(res,1)-1)}
+RO2 f2 sum 33k
+* ---- 175 Hz
+RT3 bus w3 {50k*(1-exp(-(max(0,abs(cut-0.3140)-0.03)*(3+17*shape))^2))+20}
+RB3 w3 0 {50k*exp(-(max(0,abs(cut-0.3140)-0.03)*(3+17*shape))^2)+20}
+RS3 w3 a3 17k
+CA3 a3 0 374.4n
+LA3 a3 0 2.5
+RC3 a3 f3 22k
+CB3 f3 0 490.8n
+LB3 f3 0 1.5
+RD3 f3 0 {8.2k*5^(2*min(res,1)-1)}
+RO3 f3 sum 33k
+* ---- 250 Hz
+RT4 bus w4 {50k*(1-exp(-(max(0,abs(cut-0.3656)-0.03)*(3+17*shape))^2))+20}
+RB4 w4 0 {50k*exp(-(max(0,abs(cut-0.3656)-0.03)*(3+17*shape))^2)+20}
+RS4 w4 a4 17k
+CA4 a4 0 305.8n
+LA4 a4 0 1.5
+RC4 a4 f4 22k
+CB4 f4 0 300.6n
+LB4 f4 0 1.2
+RD4 f4 0 {8.2k*5^(2*min(res,1)-1)}
+RO4 f4 sum 33k
+* ---- 350 Hz
+RT5 bus w5 {50k*(1-exp(-(max(0,abs(cut-0.4143)-0.03)*(3+17*shape))^2))+20}
+RB5 w5 0 {50k*exp(-(max(0,abs(cut-0.4143)-0.03)*(3+17*shape))^2)+20}
+RS5 w5 a5 17k
+CA5 a5 0 195n
+LA5 a5 0 1.2
+RC5 a5 f5 22k
+CB5 f5 0 230n
+LB5 f5 0 800m
+RD5 f5 0 {8.2k*5^(2*min(res,1)-1)}
+RO5 f5 sum 33k
+* ---- 500 Hz
+RT6 bus w6 {50k*(1-exp(-(max(0,abs(cut-0.4660)-0.03)*(3+17*shape))^2))+20}
+RB6 w6 0 {50k*exp(-(max(0,abs(cut-0.4660)-0.03)*(3+17*shape))^2)+20}
+RS6 w6 a6 17k
+CA6 a6 0 143.3n
+LA6 a6 0 800m
+RC6 a6 f6 22k
+CB6 f6 0 150.3n
+LB6 f6 0 600m
+RD6 f6 0 {8.2k*5^(2*min(res,1)-1)}
+RO6 f6 sum 33k
+* ---- 700 Hz
+RT7 bus w7 {50k*(1-exp(-(max(0,abs(cut-0.5147)-0.03)*(3+17*shape))^2))+20}
+RB7 w7 0 {50k*exp(-(max(0,abs(cut-0.5147)-0.03)*(3+17*shape))^2)+20}
+RS7 w7 a7 17k
+CA7 a7 0 97.5n
+LA7 a7 0 600m
+RC7 a7 f7 22k
+CB7 f7 0 115n
+LB7 f7 0 400m
+RD7 f7 0 {8.2k*5^(2*min(res,1)-1)}
+RO7 f7 sum 33k
+* ---- 1000 Hz
+RT8 bus w8 {50k*(1-exp(-(max(0,abs(cut-0.5663)-0.03)*(3+17*shape))^2))+20}
+RB8 w8 0 {50k*exp(-(max(0,abs(cut-0.5663)-0.03)*(3+17*shape))^2)+20}
+RS8 w8 a8 17k
+CA8 a8 0 71.7n
+LA8 a8 0 400m
+RC8 a8 f8 22k
+CB8 f8 0 75.1n
+LB8 f8 0 300m
+RD8 f8 0 {8.2k*5^(2*min(res,1)-1)}
+RO8 f8 sum 33k
+* ---- 1400 Hz
+RT9 bus w9 {50k*(1-exp(-(max(0,abs(cut-0.6150)-0.03)*(3+17*shape))^2))+20}
+RB9 w9 0 {50k*exp(-(max(0,abs(cut-0.6150)-0.03)*(3+17*shape))^2)+20}
+RS9 w9 a9 17k
+CA9 a9 0 48.8n
+LA9 a9 0 300m
+RC9 a9 f9 22k
+CB9 f9 0 57.5n
+LB9 f9 0 200m
+RD9 f9 0 {8.2k*5^(2*min(res,1)-1)}
+RO9 f9 sum 33k
+* ---- 2000 Hz
+RT10 bus w10 {50k*(1-exp(-(max(0,abs(cut-0.6667)-0.03)*(3+17*shape))^2))+20}
+RB10 w10 0 {50k*exp(-(max(0,abs(cut-0.6667)-0.03)*(3+17*shape))^2)+20}
+RS10 w10 a10 17k
+CA10 a10 0 35.8n
+LA10 a10 0 200m
+RC10 a10 f10 22k
+CB10 f10 0 37.6n
+LB10 f10 0 150m
+RD10 f10 0 {8.2k*5^(2*min(res,1)-1)}
+RO10 f10 sum 33k
+* ---- 2800 Hz
+RT11 bus w11 {50k*(1-exp(-(max(0,abs(cut-0.7154)-0.03)*(3+17*shape))^2))+20}
+RB11 w11 0 {50k*exp(-(max(0,abs(cut-0.7154)-0.03)*(3+17*shape))^2)+20}
+RS11 w11 a11 17k
+CA11 a11 0 24.4n
+LA11 a11 0 150m
+RC11 a11 f11 22k
+CB11 f11 0 28.8n
+LB11 f11 0 100m
+RD11 f11 0 {8.2k*5^(2*min(res,1)-1)}
+RO11 f11 sum 33k
+* ---- 4000 Hz
+RT12 bus w12 {50k*(1-exp(-(max(0,abs(cut-0.7670)-0.03)*(3+17*shape))^2))+20}
+RB12 w12 0 {50k*exp(-(max(0,abs(cut-0.7670)-0.03)*(3+17*shape))^2)+20}
+RS12 w12 a12 17k
+CA12 a12 0 17.9n
+LA12 a12 0 100m
+RC12 a12 f12 22k
+CB12 f12 0 18.8n
+LB12 f12 0 75m
+RD12 f12 0 {8.2k*5^(2*min(res,1)-1)}
+RO12 f12 sum 33k
+* ---- 5600 Hz
+RT13 bus w13 {50k*(1-exp(-(max(0,abs(cut-0.8157)-0.03)*(3+17*shape))^2))+20}
+RB13 w13 0 {50k*exp(-(max(0,abs(cut-0.8157)-0.03)*(3+17*shape))^2)+20}
+RS13 w13 a13 17k
+CA13 a13 0 12.2n
+LA13 a13 0 75m
+RC13 a13 f13 22k
+CB13 f13 0 14.4n
+LB13 f13 0 50m
+RD13 f13 0 {8.2k*5^(2*min(res,1)-1)}
+RO13 f13 sum 33k
+* ---- the highest: two capacitors that let only the top by
+RT14 bus w14 {50k*(1-exp(-(max(0,abs(cut-0.8673)-0.03)*(3+17*shape))^2))+20}
+RB14 w14 0 {50k*exp(-(max(0,abs(cut-0.8673)-0.03)*(3+17*shape))^2)+20}
+RS14 w14 a14 10k
+CA14 a14 b14 2n
+LA14 b14 0 150m
+CB14 b14 f14 2n
+LB14 f14 0 150m
+RD14 f14 0 10k
+RO14 f14 sum 33k
+* ---- all fourteen together
+Rsum sum 0 4.7k
+Gout 0 tap sum 0 {600m/(1+2*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

@@ -37,6 +37,7 @@ struct Seen                                          // for the window: what the
     static constexpr int kNodes = 192, kScope = 32768;
     std::atomic<float> lo[kNodes] {}, hi[kNodes] {}; std::atomic<int> board { -1 }; std::atomic<const void*> circuit { nullptr };
     std::atomic<int> probe { -1 }; std::atomic<float> trace[kScope] {}, phase[kScope] {}; std::atomic<int> head { 0 };      // phase: 1 where it was struck
+    std::atomic<int> of { -1 }, ofProbe { -1 }, ofJoints { 0 }; std::atomic<unsigned> fresh { 0 };      // whose curve that is, at which joint of how many. Counts up when it starts over
     std::atomic<float> supply { 1 }, load { 0 }, rounds { 0 }, loud { 0 }; std::atomic<int> voices { 0 }, smoke { 0 };
     std::atomic<float> glow[kDrums] {};              // how loud each drum is
     std::atomic<unsigned> hits[kDrums] {};           // counts

@@ -1,0 +1,56 @@
+CR-78 Guiro
+* After the guiro of the Roland CompuRhythm CR-78, 1978: two transistors that turn each other off some eighty times a second, and every time a
+* breath of hiss comes through. A stick over a row of teeth. It lives where the open hat is, since this machine had none.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+.knob tone "Speed" How close the teeth are. The original has a trimmer inside
+.knob res "Length" How long the stick is on its way: a box of capacitors that isn't in the original, where the rhythm itself held the line up
+.knob amount "Level" The volume knob of this drum. In the original it was a slider on the front
+.ours res
+* ---- power. How hard you hit is the supply of one transistor; the original has no accent
+Vcc vcc 0 SUPPLY 15
+Vhow how 0 ACCENT 1.5
+Vkey key 0 KEY 1.5
+Eacc acc 0 how 0 1 LIM=12 RO=10
+* ---- the line that lets it scrape, held up by a capacitor
+Ekey g0 0 how key 20 LIM=15 RO=10
+Dg g0 gu 1N4148
+Cg gu 0 {5.6u*4^(2*res-1)}
+R671 gu t1 82k
+R677 t1 0 18k
+D519 y9 t1 1N4148
+* ---- two transistors that turn each other off, over and over, once the line lets go of the first one
+R676 vs vcc 3.9k
+R673 vs x9 5.6k
+C529 x9 y10 .068u
+Q520 x9 y9 em 2SC945
+R674 vs z 15k
+C530 y9 z .068u
+D520 z x10 1N4148
+R675 acc x10 10k
+Q521 x10 y10 em 2SC945
+R543 r y9 82k
+R544 r y10 56k
+R545 r r2 56k
+RV59 r2 vs {100k*(1-tone)+10}
+R549 vcc em 10k
+R550 em 0 820
+C507 em 0 100u
+* ---- the hiss
+Vnoise hn 0 NOISE 1
+Ehiss wn 0 hn 0 8 LIM=0.28 RO=100
+Rwn wn w 5k
+R546 x10 n 2.2Meg
+C531 w n .022u
+R547 n b4 47k
+R548 b4 em 470k
+Q508 c4 b4 em 2SC945
+C532 vcc c4 .015u
+L4 vcc wl 45m
+RL wl c4 120
+C533 c4 lv 250p
+* ---- the way out, with the level knob
+RV20a lv out {10k*(1-amount^1.6)+10}
+RV20b out 0 {10k*amount^1.6+10}
+.out out 0 2.92
+.options vntol=2m predict=0
+.end

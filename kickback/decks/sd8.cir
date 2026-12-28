@@ -1,0 +1,58 @@
+CR-78 Snare Drum
+* After the snare drum of the Roland CompuRhythm CR-78, 1978: one transistor that rings over three capacitors, and hiss that another one lets
+* through for the snares.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+.knob tone "Snares" How loud the hiss is: a resistor. The original has a fixed one, and a trimmer before it
+.knob res "Length" How long the snares go on: a box of capacitors. The original has one fixed one
+.knob shape "Drum" How loud the drum is. The original has a fixed resistor
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res tone shape amount
+* ---- power, and the trigger: a line that falls for a millisecond, as far as you hit hard. The original always falls as far
+Vcc vcc 0 SUPPLY 15
+Vacc acc 0 ACCENT 2.7
+Vkey key 0 KEY 2.7
+Ekey trg 0 key acc 1 RO=1k
+C508 trg t1 .027u
+R506 t1 0 270k
+* ---- the drum
+D506 t2 t1 1N4148
+R507 t2 j 220k
+R517 j 0 68k
+R516 j a 15k
+C509 c a .01u
+C510 a b1 .01u
+R518 b1 0 15k
+C511 b1 b .0056u
+R519 c b 1Meg
+C512 c b 100p
+R520 vcc c 4.7k
+Q505 c b 0 2SC945
+C513 c o1 .022u
+R522 o1 bus {1.5Meg*6^(1-2*shape)}
+* ---- the snares: off for as long as the trigger lasts, and then its collector is up
+D507 t4 t1 1N4148
+R508 t4 b2 470k
+R523 vcc b2 820k
+Esn sn 0 acc key 1 LIM=22 RO=10
+R524 sn c2 10k
+Q514 c2 b2 0 2SC945
+D508 c2 e1 1N4148
+C514 e1 0 {.018u*5^(2*res-1)}
+R511 e1 n 1.5Meg
+Vnoise hn 0 NOISE 1
+Ehiss wn 0 hn 0 8 LIM=0.3 RO=100
+Rwn wn w 12k
+C515 w n .0082u
+R512 n b4 47k
+R513 b4 0 470k
+Q506 c4 b4 0 2SC945
+R514 vcc c4 2.7k
+C516 vcc c4 .0056u
+C517 c4 o2 250p
+R515 o2 bus {100k*6^(1-2*tone)}
+* ---- the mixer, with the level knob
+R643 bus out 1k
+RV out 0 {2k*amount^1.6+10}
+.out out 0 11.6
+.options vntol=2m predict=0
+.end

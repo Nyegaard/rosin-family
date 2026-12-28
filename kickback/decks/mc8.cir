@@ -1,0 +1,40 @@
+CR-78 Low Bongo
+* After the low bongo of the Roland CompuRhythm CR-78, 1978: one transistor a hair short of humming, and a push.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+.knob tone "Hit" How hard it is pushed: a resistor. The original has a fixed one
+.knob res "Decay" How near it is to humming for ever: the resistor under the transistor. The original has a trimmer inside
+.knob shape "Pitch" The trimmer that the original has inside
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone amount
+* ---- power, and the trigger: a line that falls for a millisecond, as far as you hit hard. The original always falls as far
+Vcc vcc 0 SUPPLY 15
+Vacc acc 0 ACCENT 1.5
+Vkey key 0 KEY 1.5
+Ekey trg 0 key acc 1 RO=1k
+C573 trg t1 .027u
+R611 t1 0 270k
+D503 t2 t1 1N4148
+R612 t2 j {390k*5^(1-2*tone)}
+R613 j 0 56k
+R614 j a 15k
+* ---- one transistor whose way out runs back into its way in over four capacitors
+C574 c a .018u
+C575 a b1 .012u
+C576 b1 b2 .012u
+C577 b2 b .01u
+RV53 b1 p1 {10k*(1-shape)*1+10}
+R615 p1 0 10k
+R616 b2 0 15k
+R618 c b 1.5Meg
+R619 vcc c 10k
+Q502 c b e 2SC945
+RV54 e e1 {226+274*(1-res)^2.5}
+R617 e1 0 100
+C578 c o1 .0082u
+R620 o1 bus 680k
+* ---- the mixer, with the level knob
+R643 bus out 1k
+RV out 0 {2k*amount^1.6+10}
+.out out 0 446
+.options vntol=2m predict=0
+.end

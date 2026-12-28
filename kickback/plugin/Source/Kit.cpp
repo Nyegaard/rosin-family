@@ -74,17 +74,54 @@ const std::vector<CircuitAbout>& circuits (int d)
         put ({ 7 }, "110", "DR-110", "Four square waves and a little hiss, chopped by a transistor whose supply is the envelope. Thin and quick, like a match.");
         put ({ 8 }, "110", "DR-110", "The closed hat's circuit with a slower envelope, and the closed hat empties it, as on the original.");
         put ({ 9 }, "110", "DR-110", "Four squares and hiss in two bands. The top starts at once; the body has to be filled first, so it swells up behind the stroke.");
+        put ({ 0 }, "77", "TR-77", "A coil of sixteen henries and a capacitor, given a push. No transistor in it at all, and nothing that bends: a soft, dark knock out of a wooden box.");
+        put ({ 1 }, "77", "TR-77", "A coil for the drum, and hiss that one transistor lets through for the snares. More of a brush than a stick.");
+        put ({ 5 }, "77", "TR-77", "A coil that a resistor stops almost before it starts. Four thousandths of a second of wood.");
+        put ({ 6 }, "77", "TR-77", "Its tambourine, where the hand clap is, since this machine had none: hiss through a coil at 4400 Hz that takes its time.");
+        put ({ 7 }, "77", "TR-77", "Its one hi-hat: hiss that a single transistor lets through until it runs out of current, and a coil that lifts the top. Soft as a brush.");
+        put ({ 8 }, "77", "TR-77", "Its guiro, where the open hat is, since this machine had none: two transistors turn each other off some eighty times a second, and each time a breath of hiss gets out.");
+        put ({ 9 }, "77", "TR-77", "Hiss that a single transistor lets through, from two capacitors: one that is empty at once and one that stays.");
+        put ({ 10 }, "77", "TR-77", "Two coils hit by the same pulse, a whole tone and a bit apart. No squares, no filter: two small bells made of wire.");
+        put ({ 11 }, "77", "TR-77", "Its low conga: a coil of ten henries and a capacitor, given a push.");
+        put ({ 12, 13 }, "77", "TR-77", "One of its two bongos: a coil of ten henries and a capacitor, given a push.");
+        put ({ 14 }, "77", "TR-77", "A coil and a capacitor, given a push. It rings for as long as the wire is good.");
+        put ({ 15 }, "77", "TR-77", "The hat's circuit with a smaller capacitor: a breath of hiss that comes up slowly for a moment, and is gone.");
+        put ({ 0 }, "78", "CR-78", "One transistor whose way out runs back into its way in over four capacitors, a hair short of humming for ever. Rounder and longer than the coil it replaced.");
+        put ({ 1 }, "78", "CR-78", "One transistor that rings over three capacitors, and hiss that another one lets through. Short, dry and papery.");
+        put ({ 5 }, "78", "CR-78", "Still a coil, as in the machines before it, stopped by a resistor almost before it starts.");
+        put ({ 6 }, "78", "CR-78", "Its tambourine, where the hand clap is, since this machine had none: hiss through a coil at 4400 Hz.");
+        put ({ 7 }, "78", "CR-78", "Its one hi-hat: hiss that a single transistor lets through until it runs out of current, and a coil that lifts the top.");
+        put ({ 8 }, "78", "CR-78", "Its metallic beat, where the open hat is, since this machine had none: three square waves that have nothing to do with each other, through one transistor and a coil.");
+        put ({ 8 }, "78g", "CR-78 Guiro", "Its guiro, where the open hat is, since this machine had none: two transistors turn each other off some eighty times a second, and each time a breath of hiss gets out.");
+        put ({ 9 }, "78", "CR-78", "Hiss that a single transistor lets through, from two capacitors: one that is empty at once and one that stays.");
+        put ({ 10 }, "78", "CR-78", "Two transistors that hum all day at 800 and 555 Hz, and a third one that opens the door. Hollow, small and friendly.");
+        put ({ 11 }, "78", "CR-78", "Its low conga: one transistor a hair short of humming, and a push.");
+        put ({ 12, 13 }, "78", "CR-78", "One of its two bongos: one transistor a hair short of humming, and a push.");
+        put ({ 14 }, "78", "CR-78", "Still a coil and a capacitor, given a push, as in the machines before it.");
+        put ({ 15 }, "78", "CR-78", "The hat's circuit with a smaller capacitor: a breath of hiss, and gone.");
+        put ({ 0 }, "501", "MFB-501", "A sixth of a cheap chip that was meant to turn yes into no. Ask it for both at once and it rings, and when it is hit too hard it goes flat at the top.");
+        put ({ 1 }, "501", "MFB-501", "Two sixths of that chip: one rings, and one is held half way for a moment and lets hiss through.");
+        put ({ 3 }, "501", "MFB-501", "Its one tom: a sixth of that chip, asked to turn yes into no and no into yes at once.");
+        put ({ 5, 14 }, "501", "MFB-501", "One of its two pieces of wood: a sixth of that chip, asked to turn yes into no and no into yes at once.");
+        put ({ 7 }, "501", "MFB-501", "Hiss through a sixth of that chip, which is held against its stop until the trigger pulls it half way.");
+        put ({ 8 }, "501", "MFB-501", "Its short cymbal, where the open hat is, since this machine had none: hiss through a sixth of that chip, held half way for a moment.");
+        put ({ 9 }, "501", "MFB-501", "Its long cymbal: the short one's circuit with a bigger capacitor behind it.");
+        put ({ 12, 13 }, "501", "MFB-501", "One of its two bongos: a sixth of that chip, asked to turn yes into no and no into yes at once.");
         return v;
     }(); return all[(size_t) std::clamp (d, 0, kDrums - 1)];
 }
-std::string planOf (int d, const std::string& which) { const std::string id (drum (d).id); if (which.size() > 1 && which[0] == '@') for (const auto& c : circuits (d)) if (which.substr (1) == c.id && c.id[0] != '8') return id + c.id[0]; return id; }
+static char letterOf (const std::string& id) { return id == "78g" ? 'g' : id == "78" ? '8' : id[0]; }      // what its circuits and their places are called by: bd6 is the TR-606's bass drum, bd7 the TR-77's, bd8 the CR-78's and bd5 the MFB-501's
+std::string planOf (int d, const std::string& which) { const std::string id (drum (d).id); if (which.size() > 1 && which[0] == '@') for (const auto& c : circuits (d)) if (which.substr (1) == c.id && c.id[0] != '8') return id + letterOf (c.id); return id; }
 const char* deckText (int i, const std::string& which)
 {
     if (const auto plan = planOf (i, which); plan.size() == 3)
     {
         static const std::vector<std::pair<std::string, std::string>> more { { "bd6", DECK (bd6) }, { "sd6", DECK (sd6) }, { "lt6", DECK (lt6) }, { "ht6", DECK (ht6) }, { "ch6", DECK (ch6) }, { "oh6", DECK (oh6) }, { "cy6", DECK (cy6) },
             { "bd9", DECK (bd9) }, { "sd9", DECK (sd9) }, { "lt9", DECK (lt9) }, { "mt9", DECK (mt9) }, { "ht9", DECK (ht9) }, { "rs9", DECK (rs9) }, { "cp9", DECK (cp9) },
-            { "bd1", DECK (bd1) }, { "sd1", DECK (sd1) }, { "cp1", DECK (cp1) }, { "ch1", DECK (ch1) }, { "oh1", DECK (oh1) }, { "cy1", DECK (cy1) } };
+            { "bd1", DECK (bd1) }, { "sd1", DECK (sd1) }, { "cp1", DECK (cp1) }, { "ch1", DECK (ch1) }, { "oh1", DECK (oh1) }, { "cy1", DECK (cy1) },
+            { "bd7", DECK (bd7) }, { "lc7", DECK (lc7) }, { "mc7", DECK (mc7) }, { "hc7", DECK (hc7) }, { "cl7", DECK (cl7) }, { "rs7", DECK (rs7) }, { "cb7", DECK (cb7) }, { "cy7", DECK (cy7) }, { "ch7", DECK (ch7) }, { "ma7", DECK (ma7) }, { "cp7", DECK (cp7) }, { "sd7", DECK (sd7) }, { "oh7", DECK (oh7) },
+            { "bd8", DECK (bd8) }, { "lc8", DECK (lc8) }, { "mc8", DECK (mc8) }, { "hc8", DECK (hc8) }, { "cl8", DECK (cl8) }, { "rs8", DECK (rs8) }, { "sd8", DECK (sd8) }, { "cy8", DECK (cy8) }, { "ch8", DECK (ch8) }, { "ma8", DECK (ma8) }, { "cp8", DECK (cp8) }, { "oh8", DECK (oh8) }, { "cb8", DECK (cb8) }, { "ohg", DECK (ohg) },
+            { "bd5", DECK (bd5) }, { "mt5", DECK (mt5) }, { "mc5", DECK (mc5) }, { "hc5", DECK (hc5) }, { "rs5", DECK (rs5) }, { "cl5", DECK (cl5) }, { "ch5", DECK (ch5) }, { "oh5", DECK (oh5) }, { "cy5", DECK (cy5) }, { "sd5", DECK (sd5) } };
         for (const auto& [name, text] : more) if (name == plan) return text.c_str();
     }
     static const std::array<std::string, kDrums> all { DECK (bd), DECK (sd), DECK (lt), DECK (mt), DECK (ht), DECK (rs), DECK (cp), DECK (ch), DECK (oh), DECK (cy), DECK (cb), DECK (lc), DECK (mc), DECK (hc), DECK (cl), DECK (ma) };

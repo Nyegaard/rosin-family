@@ -12,6 +12,7 @@
 //   X4 + - bias vcc vee out LM13700            an amplifier whose strength is the current into its bias pin (an OTA)
 //   X5 + - vcc vee out LM3900                  an amplifier that compares two currents, not two voltages (a Norton amplifier)
 //   X6 a k p q VTL5C3                          a lamp from a to k and, between p and q, a resistor that falls when it shines (a vactrol)
+//   S1 a b arm 3 RO=1MEG   a contact that an arm turns past: a resistor from a to b that is all there when the voltage of arm is 3, and gone a volt away on either side (a scanner)
 //
 // Suffixes are SPICE's own: t g meg k m u n p f. So 1M is a thousandth; a million is 1MEG.
 // What isn't SPICE: V and I can carry a signal of the synth (OSCA, OSCB, SUB, NOISE, CUT, AMP, IN, KEY, LFO, HUM, SUPPLY) or
@@ -20,7 +21,7 @@
 // pitch (.sense), how much current CUT may carry (.tune), what the knobs are called here (.knob), which of them the
 // instrument it follows never had (.ours), which node other circuits hear as CHOKE (.send), and which op-amps never come
 // near their rails (.calm), so that they can be solved as straight lines, which op-amps are comparators that only ever jump
-// from one side to the other (.flip), how long a hit lasts and how often it comes (.strike, and KEY2 for the last of them) and the pitches of the six square waves (.metal).
+// from one side to the other (.flip), where Cutoff isn't a frequency (.percent), how long a hit lasts and how often it comes (.strike, and KEY2 for the last of them) and the pitches of the six square waves (.metal).
 #include "Simd.h"
 #include <array>
 #include <cstdint>
@@ -56,11 +57,11 @@ struct Model
 
 struct Part
 {
-    char kind = 'R';                        // R C L V I E G D Q J M, T (valve), U (op-amp), O (OTA), N (Norton amplifier), H (a lamp and a light-dependent resistor)
+    char kind = 'R';                        // R C L V I E G D Q J M S, T (valve), U (op-amp), O (OTA), N (Norton amplifier), H (a lamp and a light-dependent resistor)
     std::string name;
     std::vector<int> n;                     // nodes, by number in Deck::nodes
     Expr value { 0.0 };
-    double lim = 0, ro = 0;                 // for E: where it stops, and its own resistance
+    double lim = 0, ro = 0;                 // for E: where it stops, and its own resistance. For S: its resistance when it touches
     std::string model;
     int sig = sOne;
     double scale = 1;                       // turned up or down by hand
@@ -92,6 +93,7 @@ struct Deck
     int tapFrom = -1;                               // the part (an E or G) whose input is what you hear, so the lead can be moved
     Knob knob[vTone + 1];                           // by Var
     double clock = 0;                               // above 0: the whole circuit runs slower or faster with the key. This many Hz is one round
+    bool percent = false;                           // .percent: Cutoff moves something here that isn't a frequency, so it is shown in per cent
     double longest = 2.5e-6;                        // and the longest step it may take then, in its own seconds: .clock 2960 2.5u
     double vntol = 3e-4;                            // .options vntol: how near the voltages have to come before a step counts as solved
     double predict = 1;                             // .options predict: 1 guesses that a voltage goes on the way it went, 0 that it stays. Hiss goes nowhere

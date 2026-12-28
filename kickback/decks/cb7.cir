@@ -1,0 +1,46 @@
+TR-77 Cow Bell
+* After the cow bell of the Roland TR-77, 1972: two coils of 3.8 henries hit by the same pulse, a whole tone and a bit apart.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1976, kept at Synfo; drawn anew here.
+.knob tone "Which bell" The low one or the high one. In the original each has a trimmer
+.knob res "Decay" How long they ring: how good the wire of the coils is. The original has the coils it has
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res
+* ---- the trigger: a line that is pulled below nothing for a millisecond, as far as you hit hard. The original always pulls as far
+Vacc acc 0 ACCENT 1
+Vkey key 0 KEY 1
+Ekey trg 0 key acc 1 RO=1k
+C313 trg 0 .0047u
+* ---- the high one. RLa and RLb are the wire the coils are wound of
+D303 t1 trg 1N4148
+R306 t1 0 4.7Meg
+R307 t1 t2 82k
+C314 t2 0 .0082u
+C315 t2 ha .0015u
+C316 ha 0 .0027u
+L303 ha wa 3.8
+RLa wa 0 {330*5^(1-2*res)}
+C317 ha va .001u
+C318 va 0 .015u
+RV303a va pa {50k*(1-tone)+10}
+RV303b pa 0 {50k*tone+10}
+R310 pa bus 39k
+* ---- the low one
+D304 t3 trg 1N4148
+R308 t3 0 4.7Meg
+R309 t3 t4 150k
+C319 t4 0 .0082u
+C320 t4 hb .001u
+C321 hb 0 .0047u
+L304 hb wb 3.8
+RLb wb 0 {330*5^(1-2*res)}
+C322 hb vb .001u
+C323 vb 0 .0068u
+RV304a vb pb {50k*tone+10}
+RV304b pb 0 {50k*(1-tone)+10}
+R311 pb bus 39k
+* ---- the way out, with the level knob
+RVa bus out {22k*(1-amount^1.6)+10}
+RVb out 0 {22k*amount^1.6+10}
+.out out 0 163
+.options vntol=2m predict=0
+.end

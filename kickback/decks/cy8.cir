@@ -1,0 +1,52 @@
+CR-78 Cymbal
+* After the cymbal of the Roland CompuRhythm CR-78, 1978: hiss, let through by one transistor that slowly runs out of current, and a coil that lifts it at 9000 Hz.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+.knob tone "Hiss" How loud the hiss is that goes in. The original has a trimmer inside
+.knob res "Length" How long it stays: a box of capacitors. The original has one fixed one
+.knob shape "Stroke" How hard the first moment is. The original has a fixed resistor
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res shape amount
+* ---- power, and the trigger: a line that falls for a millisecond. How hard you hit is the supply of the first transistor for
+* that moment; the original has no accent there, and always the same
+Vcc vcc 0 SUPPLY 15
+Vhow how 0 ACCENT 2.6
+Vkey key 0 KEY 2.6
+Eacc acc 0 how key 1 LIM=22 RO=10
+Ekey trg 0 key how 20 LIM=15 RO=1k
+C518 trg t1 .027u
+R525 t1 0 270k
+D510 t2 t1 1N4148
+* ---- off for as long as the trigger lasts, and then its collector is up
+R526 t2 b1 270k
+R527 vcc b1 820k
+R528 acc c1 8.2k
+Q515 c1 b1 0 2SC945
+* ---- two capacitors: one that is gone at once, and one that stays
+D511 c1 e1 1N4148
+C519 e1 0 .0082u
+R529 e1 n {470k*4^(1-2*shape)}
+D512 c1 e2 1N4148
+C520 e2 0 {.12u*4^(2*res-1)}
+R530 e2 n 4.7Meg
+* ---- the hiss: in the original a transistor the wrong way round, and another that makes it as loud as it can. And its trimmer
+Vnoise hn 0 NOISE 1
+Ehiss wn 0 hn 0 8 LIM=1 RO=100
+RV60a wn w {50k*(1-0.36*min(1,0.32+1.35*tone))}
+RV60b w 0 {50k*0.36*min(1,0.32+1.35*tone)+10}
+C528 w n .0082u
+* ---- the last transistor: the less current is left for its base, the less hiss it lets through. Its load is a coil
+R531 n b4 33k
+R532 b4 0 330k
+Q507 c4 b4 0 2SC945
+C521 vcc c4 .0068u
+L3 vcc wl 45m
+RL wl c4 120
+C522 c4 y 470p
+RV70 y 0 25k
+C523 y bus 470p
+* ---- the mixer, with the level knob
+R643 bus out 1k
+RV out 0 {2k*amount^1.6+10}
+.out out 0 6.71
+.options vntol=2m predict=0
+.end

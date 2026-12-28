@@ -38,13 +38,18 @@ const BoardAbout& aboutBoard (int board)
         { "Lighthouse", "lighthouse", "Oberheim SEM filter", "One knob walks from the low end over the notch to the top. Open and polite, and it never whistles by itself" },
         { "Pendulum", "pendulum", "Aries AR-314 filter", "Two integrators in a loop that swing for a long time once pushed, and always come to rest" },
         { "Carillon", "carillon", "Aries AR-315 balanced modulator", "No filter: it multiplies oscillator A by oscillator B. That is how a bell is made, so turn up Level B" },
+        { "Vesper", "vesper", "Roland VP-330 choir", "Seven pairs of peaks that never move, and a plain wave turns into people. Keep oscillator B an octave up" },
+        { "Treadle", "treadle", "Vox wah pedal", "A coil, two transistors and a foot. Cutoff is the foot, so let the envelope or the LFO stand on it" },
+        { "Gnat", "gnat", "Two-transistor chaos circuit, 2015", "Two transistors that can't agree on a note, or can, or nearly. One knob goes from one to the other" },
+        { "Honeycomb", "honeycomb", "Moog 914 filter bank", "Fourteen filters side by side that never move, and one hand that walks over their knobs" },
+        { "Carousel", "carousel", "Hammond vibrato scanner", "Eighteen coils in a row and an arm that wanders along them. The LFO turns it" },
     };
     return all[(size_t) std::clamp (board, 0, kBoards - 1)];
 }
 const char* deckText (int board)
 {
 #define DECK(x) std::string (Decks::x##_cir, (size_t) Decks::x##_cirSize)
-    static const std::array<std::string, kBoards> all { DECK (ladder), DECK (rubber), DECK (scream), DECK (hothouse), DECK (unrest), DECK (first), DECK (howl), DECK (rasp), DECK (silk), DECK (tide), DECK (frostbite), DECK (prism), DECK (briefcase), DECK (quake), DECK (walnut), DECK (halo), DECK (cathedral), DECK (crossroads), DECK (origami), DECK (concertina), DECK (firefly), DECK (stinger), DECK (venetian), DECK (bobbin), DECK (lighthouse), DECK (pendulum), DECK (carillon) };
+    static const std::array<std::string, kBoards> all { DECK (ladder), DECK (rubber), DECK (scream), DECK (hothouse), DECK (unrest), DECK (first), DECK (howl), DECK (rasp), DECK (silk), DECK (tide), DECK (frostbite), DECK (prism), DECK (briefcase), DECK (quake), DECK (walnut), DECK (halo), DECK (cathedral), DECK (crossroads), DECK (origami), DECK (concertina), DECK (firefly), DECK (stinger), DECK (venetian), DECK (bobbin), DECK (lighthouse), DECK (pendulum), DECK (carillon), DECK (vesper), DECK (treadle), DECK (gnat), DECK (honeycomb), DECK (carousel) };
 #undef DECK
     return all[(size_t) std::clamp (board, 0, kBoards - 1)].c_str();
 }

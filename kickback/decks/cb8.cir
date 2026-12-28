@@ -1,0 +1,66 @@
+CR-78 Cow Bell
+* After the cow bell of the Roland CompuRhythm CR-78, 1978: two transistors that hum all day at 800 and 555 Hz, and a third one that lets them through.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+.knob tone "Which bell" The low one or the high one. The original has fixed resistors
+.knob res "Length" How long it stays: a box of capacitors. The original has one fixed one
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours tone res amount
+* ---- power, and the trigger: a line that falls for a millisecond. How hard you hit is the supply of the first transistor for
+* that moment; the original has no accent there, and always the same
+Vcc vcc 0 SUPPLY 15
+Vhow how 0 ACCENT 2.6
+Vkey key 0 KEY 2.6
+Eacc acc 0 how key 1 LIM=22 RO=10
+Ekey trg 0 key how 20 LIM=15 RO=1k
+C547 trg t1 .027u
+R584 t1 0 270k
+D525 t2 t1 1N4148
+* ---- off for as long as the trigger lasts, and then its collector is up
+R585 t2 b1 560k
+R586 vcc b1 820k
+R587 acc c1 10k
+Q528 c1 b1 0 2SC945
+D526 c1 e1 1N4148
+C548 e1 0 {.022u*5^(2*res-1)}
+R588 e1 n 1.5Meg
+* ---- the high one, on 5 volts, with its trimmer in the middle
+V5 five 0 SUPPLY 5
+R596 five h 8.2k
+C552 h h1 .0082u
+RV67 h1 h4 2.5k
+R593 h4 0 2.2k
+C553 h1 h2 .0082u
+R594 h2 0 4.7k
+C554 h2 h3 .0082u
+R595 h h3 1.5Meg
+Q529 h h3 0 2SC945
+* ---- the low one
+R600 five l 8.2k
+C555 l l1 .018u
+RV68 l1 l4 2.5k
+R597 l4 0 2.2k
+C556 l1 l2 .01u
+R598 l2 0 4.7k
+C557 l2 l3 .01u
+R599 l l3 1.5Meg
+Q530 l l3 0 2SC945
+R678 h m {150k*4^(1-2*tone)}
+R680 l m {100k*4^(2*tone-1)}
+R679 m 0 2.7k
+C549 m n .018u
+* ---- the last transistor: the less current is left for its base, the less it lets through. Its load is a coil
+R589 n b4 100k
+R590 b4 0 270k
+Q511 c4 b4 0 2SC945
+C550 vcc c4 .47u
+R592 vcc c4 1k
+L7 vcc wl 45m
+RL wl c4 60
+C551 c4 o1 .001u
+R591 o1 bus 270k
+* ---- the mixer, with the level knob
+R643 bus out 1k
+RV out 0 {2k*amount^1.6+10}
+.out out 0 1.43e+03
+.options vntol=2m predict=0
+.end

@@ -1,0 +1,63 @@
+Gnat
+* Two transistors, nine resistors, four capacitors and five volts: the smallest circuit on the bench that never does the same thing twice. Found
+* by Lars Keuninckx, Guy Van der Sande and Jan Danckaert, and measured by Sariel Hodisan, whose values these are (CERN-OHL-P 2.0).
+* Their capacitors are two hundred times bigger here, so that it buzzes where ears are, and like Unrest it runs faster with the key.
+.knob cut "Nerves" The one knob of the original: from a clear tone through two and four at a time to no pattern at all, and out on the other side
+.knob res "Swing" How strongly the second transistor pulls
+.knob "Pull" How hard oscillator A takes it by the hand
+.ours res shape
+.clock 233 15u
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+V5 five 0 SUPPLY 5
+* ---- the first transistor, fed by its own echo through three resistors and three capacitors
+R20 five c1 5.1k
+Q1 c1 b1 0 BC547C
+R21 c1 v1 5.1k
+C25 v1 0 200n
+R22 v1 v2 10k
+C26 v2 0 200n
+R23 v2 b1 10k
+C27 b1 0 200n
+* ---- the second, which now and then pulls the middle of it down
+R24 c1 b2 30k
+R25 b2 0 {100k-72k*cut}
+C28 b2 0 72n
+Q2 c2 b2 0 BC547C
+R27 v2 c2 {15k*4^(0.5-res)}
+* ---- the oscillators, pulling at it
+Ra osca pull 1k
+Rb oscb pull 1k
+Rs sub pull 1k
+Rn noise pull 1k
+Rpull pull v2 {30k/(shape^2+0.0005)}
+* ---- a push when a key goes down
+Ikick 0 v2 KEY 0.1m
+* ---- the lead to the amplifier
+Gout 0 tap v1 0 {1m+6m*drive}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

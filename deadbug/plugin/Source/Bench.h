@@ -12,6 +12,7 @@ juce::String aboutPart (const spice::Deck&, int part, double value);     // "4.7
 const char* binNote (const std::string& model);                          // what is special about it; null when nothing is known
 void shelves (juce::PopupMenu&, const std::vector<std::string>& types, const std::string& now, const std::function<void (std::string type, std::string model)>&);      // the parts bin as a menu, a heading for every kind
 std::vector<std::string> family (const std::string& type);               // what can take its place on the board
+float sheetOf (const spice::Deck&, const std::string& plan);      // how much larger than usual the sheet of copper has to be, each way
 juce::Colour ledLight (const std::string& model); juce::Colour ledBody (const std::string& model); float ledOn (const spice::Model&, float volts);
 double valueNow (Rig&, const spice::Part&);                 // with the knobs where they are
 
@@ -20,7 +21,7 @@ int potOf (const spice::Part&);                                          // whic
 int otherHalf (const spice::Deck&, int part);                            // of the same one: they share the wiper, and what one gains the other loses. Or -1
 juce::String movedBy (const spice::Deck&, const spice::Part&);            // ". Drive moves it", or nothing
 juce::String knobName (const spice::Deck&, int var);                     // as it is called on this board
-inline bool inHertz (const spice::Deck& d, int var) { return var == spice::vCut && d.clock == 0; }      // on a board whose pitch is the key, there is no cutoff to give in hertz
+inline bool inHertz (const spice::Deck& d, int var) { return var == spice::vCut && d.clock == 0 && ! d.percent; }      // on a board whose pitch is the key, there is no cutoff to give in hertz
 constexpr float kDial = 2.356f;                                          // how far it turns to each side
 class Grip                                                               // a hand on a knob, wherever it is drawn. Letting go is one step back for Undo
 {
@@ -62,6 +63,7 @@ private:
     struct Bent { int slot, from, to; juce::Point<float> a, b; juce::String tag; };      // something soldered in by hand
     std::vector<Bent> bentWires() const; std::vector<std::pair<juce::Point<float>, juce::Point<float>>> tapWires() const;
     float ledNow (const std::string& part) const;                                       // how brightly it shines
+    float touchNow (const std::string& part) const;                                     // how well a scanner's contact touches: 1 when the arm is right on it
     static juce::Point<float> turnedBy (juce::Point<float>, int turn); static juce::String jackName (const spice::Part&); static juce::Colour jackColour (const spice::Part&);
     int made = 0;                                                        // one more every time something is somewhere else
 

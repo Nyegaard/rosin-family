@@ -46,7 +46,7 @@ public:
     void sync() override; void paint (juce::Graphics&) override; void mouseUp (const juce::MouseEvent&) override { proc.scopeMode = 1 - proc.scopeMode.load(); }
     juce::String where;
 private:
-    KickbackProcessor& proc; std::vector<float> line; int drum = -1, from = -1, many = 0; float lo = -1, hi = 1; unsigned hits = 0; double rate = 48000;
+    KickbackProcessor& proc; std::vector<float> line; int drum = -1, from = -1, many = 0; float lo = -1, hi = 1; unsigned hits = 0, fresh = 0; double rate = 48000;
 };
 } // namespace kbui
 

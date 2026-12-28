@@ -79,7 +79,8 @@ std::unique_ptr<Live> Live::make (const std::string& text, const std::string& ed
 {
     auto deck = read (text); const auto fail = [&] (const std::string& s) { if (problem != nullptr) *problem = s; return std::unique_ptr<Live>(); };
     if (! deck.errors.empty()) return fail ((deck.errors[0].line > 0 ? "Line " + std::to_string (deck.errors[0].line) + ": " : "") + deck.errors[0].text);
-    Edits::from (edits).apply (deck); auto live = std::make_unique<Live>(); live->circuit = std::make_shared<const Circuit> (deck); const auto& c = *live->circuit;
+    const auto hands = Edits::from (edits); hands.apply (deck); if (hands.lines.empty()) deck.straighten(); auto live = std::make_unique<Live>();      // with something soldered in, nobody knows any more which op-amps stay away from their rails
+    live->circuit = std::make_shared<const Circuit> (deck); const auto& c = *live->circuit;
     if (c.unknown == 0) return fail ("every node is held by a source, so there is nothing to work out"); if (c.unknown > 90) return fail ("that is " + std::to_string (c.unknown) + " nodes; 90 is what fits in real time, and then only just");
     live->board = board; live->tuning = tune (text); live->scales = std::make_unique<std::atomic<float>[]> (deck.parts.size()); for (size_t i = 0; i < deck.parts.size(); ++i) live->scales[i] = (float) deck.parts[i].scale;
     const auto slot = [&] (int node) { return node > 0 ? c.slot[(size_t) node] : -1; }; live->senseA = slot (deck.senseA); live->senseB = slot (deck.senseB); live->senseCut = slot (deck.senseCut); live->vcc = slot (deck.find ("vcc")); live->sup = slot (deck.find ("sup"));

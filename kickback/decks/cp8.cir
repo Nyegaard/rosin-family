@@ -1,0 +1,46 @@
+CR-78 Tambourine
+* After the tambourine of the Roland CompuRhythm CR-78, 1978: hiss, let through by one transistor that slowly runs out of current, and a coil that rings at 4400 Hz.
+* Which part goes where, and what each one is, was read from Roland's own service notes of 1979, kept at Synfo; drawn anew here.
+.knob tone "Hiss" How loud the hiss is that goes in. The original has a trimmer inside
+.knob res "Length" How long it stays: a box of capacitors. The original has one fixed one
+.knob shape "Dry" How bad the wire of the coil is. The original has the coil it has
+.knob amount "Level" The volume knob of this drum, on its own circuit
+.ours res shape amount
+* ---- power, and the trigger: a line that falls for a millisecond. How hard you hit is the supply of the first transistor for
+* that moment; the original has no accent there, and always the same
+Vcc vcc 0 SUPPLY 15
+Vhow how 0 ACCENT 2.6
+Vkey key 0 KEY 2.6
+Eacc acc 0 how key 1 LIM=22 RO=10
+Ekey trg 0 key how 20 LIM=15 RO=1k
+C534 trg t1 .027u
+R556 t1 0 270k
+D521 t2 t1 1N4148
+* ---- off for as long as the trigger lasts, and then its collector is up
+R557 t2 b1 270k
+R687 vcc b1 820k
+R559 acc c1 10k
+Q524 c1 b1 0 2SC945
+D523 c1 e1 1N4148
+C536 e1 0 {.056u*5^(2*res-1)}
+R560 e1 n 2.2Meg
+* ---- the hiss: in the original a transistor the wrong way round, and another that makes it as loud as it can. And its trimmer
+Vnoise hn 0 NOISE 1
+Ehiss wn 0 hn 0 8 LIM=1 RO=100
+RV61a wn w {50k*(1-0.36*min(1,0.32+1.35*tone))}
+RV61b w 0 {50k*0.36*min(1,0.32+1.35*tone)+10}
+C537 w n .01u
+* ---- the last transistor: the less current is left for its base, the less hiss it lets through. Its load is a coil
+R561 n b4 47k
+R562 b4 0 470k
+Q509 c4 b4 0 2SC945
+C538 vcc c4 .033u
+L5 vcc wl 40m
+RL wl c4 {60*5^(2*shape-1)}
+C539 c4 lv 250p
+* ---- the way out, with the level knob
+RV21a lv out {10k*(1-amount^1.6)+10}
+RV21b out 0 {10k*amount^1.6+10}
+.out out 0 4.86
+.options vntol=2m predict=0
+.end

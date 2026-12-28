@@ -69,6 +69,7 @@ inline void parts (std::ostream& o, const Deck& d, const V* vars, bool charge, c
                 o << "Bt" << i << " 0 lt" << i << " I=(" << now << "-" << lit << ")*(" << now << ">" << lit << " ? " << str (1e-6 / m->get ("RISE", 2.5e-3)) << " : " << str (1e-6 / m->get ("FALL", 1e-2)) << ")\nCt" << i << "o lt" << i << " 0 1u\n";
                 o << "Br" << i << " " << q (2) << " " << q (3) << " I=(v(" << q (2) << ")-v(" << q (3) << "))*(" << str (1 / m->get ("R1", 3e4)) << "*pow(max(" << lit << ",1e-9)," << str (m->get ("SLOPE", 0.8)) << ")+" << str (1 / m->get ("DARK", 1e7)) << ")\n"; break;
             }
+            case 'S': o << "Bs" << i << " " << a << " " << b << " I=(v(" << a << ")-v(" << b << "))*" << str (1 / p.ro) << "*max(1-abs(v(" << q (2) << ")-" << str (x) << "),0)\n"; break;
             default: std::printf ("no idea what %c is\n", p.kind);
         }
     }

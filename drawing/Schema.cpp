@@ -147,6 +147,7 @@ Plan plan (const std::string& text, const spice::Edits& edits)
             case 'O': part.role = Role::Chip; pin (0, 6, "out"); pin (1, 1, "+"); pin (2, 2, "-"); pin (3, 3, "control"); pin (4, 5, "supply -"); pin (5, 4, "supply +"); put (it, part, { { { 5, 0 }, Right }, { { -5, -2 }, Left }, { { -5, 2 }, Left }, { { 1, 4 }, Down }, { { -2, 4 }, Down }, { { -1, -4 }, Up } }, { -8, -7, 8, 7 }, shortened (q.model, 9)); break;
             case 'N': part.role = Role::Chip; pin (0, 5, "out"); pin (1, 1, "+"); pin (2, 2, "-"); pin (3, 4, "supply -"); pin (4, 3, "supply +"); put (it, part, { { { 5, 0 }, Right }, { { -5, -2 }, Left }, { { -5, 2 }, Left }, { { -1, 4 }, Down }, { { -1, -4 }, Up } }, { -8, -7, 8, 7 }, shortened (q.model, 9)); break;
             case 'H': part.role = Role::Chip; pin (0, 1, "lamp +"); pin (1, 2, "lamp -"); pin (2, 3, "1"); pin (3, 4, "2"); put (it, part, { { { -4, -2 }, Left }, { { -4, 2 }, Left }, { { 4, -2 }, Right }, { { 4, 2 }, Right } }, { -7, -6, 7, 6 }, shortened (q.model, 9)); break;
+            case 'S': part.role = Role::Chip; pin (0, 1, "1"); pin (1, 2, "2"); pin (2, 3, "where the arm is"); put (it, part, { { { -3, 0 }, Left }, { { 3, 0 }, Right }, { { 0, 3 }, Down } }, { -5, -3, 5, 5 }, "at 00"); break;
             case 'E': case 'G':
             {
                 part.role = Role::Chip; const bool volts = q.kind == 'E', far = volts ? q.n[1] == 0 : q.n[0] == 0, near = volts ? q.n[0] == 0 : q.n[1] == 0; std::vector<Lead> leads; bool flipped = false;      // current goes in at the first joint and out at the second, so for a G they change places
@@ -270,7 +271,7 @@ bool setValue (Text& t, const std::string& name, const std::string& value0, std:
     if (! p.model.empty()) { value = upper (value); const auto* m = d.model (value); if (m == nullptr) { why = "there is no " + value + " in the parts bin"; return false; } at = 0; for (size_t i = w.size(); i-- > 1;) if (upper (w[i].text) == p.model) { at = i; break; } if (at == 0) { why = "I can't find where it says what it is"; return false; } }
     else
     {
-        if (! oneNumber (value, why)) return false; double x; if (! spice::number (value, x) && value.front() != '{') value = "{" + value + "}"; if (p.kind == 'E' || p.kind == 'G') at = 5;
+        if (! oneNumber (value, why)) return false; double x; if (! spice::number (value, x) && value.front() != '{') value = "{" + value + "}"; if (p.kind == 'E' || p.kind == 'G') at = 5; if (p.kind == 'S') at = 4;
         if ((p.kind == 'V' || p.kind == 'I') && w.size() > 3) { double y; const auto u = upper (w[3].text); if (u == "SIN" || u == "PULSE" || u == "AC" || u == "PWL" || u == "EXP") { why = "that is a test signal from somebody's drawing: change it in the circuit text"; return false; } if (! spice::number (w[3].text, y) && w[3].text.front() != '{') at = 4; }
     }
     if (at < w.size()) putWord (l, at, value); else l.insert (w.back().to, " " + value); next.deck = textOf (v); next.edits = withoutPart (next.edits, name, false); if (! fine (t, next, why)) return false; t = next; return true;
@@ -278,7 +279,7 @@ bool setValue (Text& t, const std::string& name, const std::string& value0, std:
 std::string valueOf (const Text& t0, const std::string& name)
 {
     auto t = t0; for (const auto& l : linesOf (t.edits)) { const auto w = wordsOf (l); if (w.size() > 2 && w[0] == "set" && lower (w[1]) == lower (name)) return {}; } joinLines (t.deck); const auto d = spice::read (t.deck); const int line = lineOfPart (d, name); if (line <= 0) return {}; const auto& p = d.parts[(size_t) d.part (name)]; const auto w = spans (linesOf (t.deck)[(size_t) line - 1]);
-    size_t at = p.kind == 'E' || p.kind == 'G' ? 5 : 3; if ((p.kind == 'V' || p.kind == 'I') && w.size() > 3) { double y; if (! spice::number (w[3].text, y) && w[3].text.front() != '{') at = 4; } if (! p.model.empty()) return p.model; auto s = at < w.size() ? w[at].text : std::string(); if (s.size() > 2 && s.front() == '{' && s.back() == '}') s = s.substr (1, s.size() - 2); return s;
+    size_t at = p.kind == 'E' || p.kind == 'G' ? 5 : p.kind == 'S' ? 4 : 3; if ((p.kind == 'V' || p.kind == 'I') && w.size() > 3) { double y; if (! spice::number (w[3].text, y) && w[3].text.front() != '{') at = 4; } if (! p.model.empty()) return p.model; auto s = at < w.size() ? w[at].text : std::string(); if (s.size() > 2 && s.front() == '{' && s.back() == '}') s = s.substr (1, s.size() - 2); return s;
 }
 bool add (Text& t, const std::string& line, std::string& why)
 {

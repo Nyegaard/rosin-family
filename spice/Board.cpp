@@ -62,12 +62,12 @@ void Circuit::arrange()
     }
     // which of the rest touch something bent
     std::vector<char> bent ((size_t) nodes, 0);
-    for (const auto& p : deck.parts) { const bool curved = p.kind == 'D' || p.kind == 'Q' || p.kind == 'J' || p.kind == 'M' || p.kind == 'T' || p.kind == 'U' || p.kind == 'O' || p.kind == 'N' || (p.kind == 'E' && p.lim > 0) || (p.kind == 'G' && p.lim > 0); if (curved) for (size_t k = 0; k < touching (p); ++k) bent[(size_t) p.n[k]] = 1; }
+    for (const auto& p : deck.parts) { const bool curved = p.kind == 'D' || p.kind == 'Q' || p.kind == 'J' || p.kind == 'M' || p.kind == 'T' || p.kind == 'U' || p.kind == 'O' || p.kind == 'N' || p.kind == 'H' || (p.kind == 'E' && p.lim > 0) || (p.kind == 'G' && p.lim > 0); if (curved) for (size_t k = 0; k < touching (p); ++k) bent[(size_t) p.n[k]] = 1; }
 
     // who is whose neighbour
     std::vector<std::set<int>> next ((size_t) nodes);
     const auto join = [&] (int a, int b) { if (a != b && slot[(size_t) a] < 0 && slot[(size_t) b] < 0) { next[(size_t) a].insert (b); next[(size_t) b].insert (a); } };
-    for (const auto& p : deck.parts) { const size_t m = touching (p); if (p.kind != 'I') for (size_t i = 0; i < m; ++i) for (size_t j = i + 1; j < m; ++j) join (p.n[i], p.n[j]); }
+    for (const auto& p : deck.parts) { const size_t m = touching (p); if (p.kind == 'H') { join (p.n[0], p.n[1]); join (p.n[2], p.n[3]); } else if (p.kind != 'I') for (size_t i = 0; i < m; ++i) for (size_t j = i + 1; j < m; ++j) join (p.n[i], p.n[j]); }      // a lamp and the resistor it shines on share nothing but light
 
     // the order: straight nodes first, and always the one with the fewest neighbours left, so that little fills in
     std::vector<int> order; auto graph = next; std::vector<char> done ((size_t) nodes, 0);
@@ -150,6 +150,7 @@ Batch::Batch (std::shared_ptr<const Circuit> circ, int firstLane) : c (std::move
         else if (p.kind == 'U') { Opamp u {}; u.p = pins; u.part = id; u.x = u.d0 = u.d = zero; opamps.push_back (u); most = std::max (most, 30); }
         else if (p.kind == 'O') { Ota o {}; o.p = pins; o.part = id; o.top = c->slot[(size_t) p.n[5]]; o.d = o.b = o.y = o.near = zero; o.hi = 1.0; o.lo = -1.0; otas.push_back (o); most = std::max (most, 30); }
         else if (p.kind == 'N') { Norton o {}; o.p = pins; o.part = id; o.top = c->slot[(size_t) p.n[4]]; o.x = o.vp = o.vn = zero; nortons.push_back (o); most = std::max (most, 30); }
+        else if (p.kind == 'H') { Cell o {}; o.p = pins; o.part = id; o.vd = o.lit = zero; o.g = 1e-7; cells.push_back (o); }
         else if ((p.kind == 'E' || p.kind == 'G') && p.lim > 0) { Limited l {}; l.p = pins; l.part = id; l.lim = p.lim; l.go = p.kind == 'E' ? 1 / p.ro : -1; l.d = zero; limits.push_back (l); }
     }
 }
@@ -165,6 +166,7 @@ void Batch::devices (const World& w)
     for (auto& f : fets) { const auto& p = c->deck.parts[(size_t) f.part]; const auto& m = *c->deck.model (p.model); f.s = m.type == "PJF" || m.type == "PMOS" ? -1 : 1; const double vto = m.get ("VTO", f.junction ? -2 : 1); f.vto = off (z1, f.part, 0.06) * (f.junction ? -std::abs (vto) : (m.type == "PMOS" ? -vto : vto)); f.beta = off (z2, f.part, 0.1) * (f.junction ? m.get ("BETA", 1e-4) : 0.5 * m.get ("KP", 2e-5) * m.get ("W", 1) / m.get ("L", 1)) * std::pow (r, -1.5) * (double) scaleNow[(size_t) f.part]; f.lambda = m.get ("LAMBDA", 0); f.is = isAt (m, 1e-14, 1); f.vt = vt; f.a = 1 / vt; f.crit = f.vt * vlog (f.vt / (f.is * 1.41421356)); }
     for (auto& t : triodes) { const auto& m = *c->deck.model (c->deck.parts[(size_t) t.part].model); t.mu = off (z1, t.part, 0.04) * m.get ("MU", 100); t.kg = off (z2, t.part, 0.08) * m.get ("KG1", 1060) / (double) scaleNow[(size_t) t.part]; t.ex = m.get ("EX", 1.4); t.kp = m.get ("KP", 600); t.kvb = m.get ("KVB", 300); t.rgi = 1 / m.get ("RGI", 2000); t.mu1 = 1.0 / t.mu; t.kg2 = 2.0 / t.kg; t.kp1 = 1.0 / t.kp; }
     for (auto& u : opamps) { const auto& m = *c->deck.model (c->deck.parts[(size_t) u.part].model); u.w = 6.283185307 * m.get ("GBW", 3e6); u.go = 1 / m.get ("RO", 100); u.head = m.get ("HEAD", 1.5); u.slew = m.get ("SLEW", 0); }
+    for (auto& o : cells) { const auto& m = *c->deck.model (c->deck.parts[(size_t) o.part].model); const double n = m.get ("N", 2); o.vt = n * vt; o.a = 1 / o.vt; o.is = off (z1, o.part, 0.15) * isAt (m, 1e-17, n); o.crit = o.vt * vlog (o.vt / (o.is * 1.41421356)); o.slope = m.get ("SLOPE", 0.8); o.per = 1.0 / (off (z2, o.part, 0.1) * (m.get ("R1", 3e4) * (double) scaleNow[(size_t) o.part])); o.dark = 1 / m.get ("DARK", 1e7); o.rise = m.get ("RISE", 2.5e-3); o.fall = m.get ("FALL", 1e-2); }
     // an input pair is never quite even: a millivolt or so, and a few per cent between what goes into the bias pin and what comes out
     for (auto& o : otas) { const auto& m = *c->deck.model (c->deck.parts[(size_t) o.part].model); const double n = m.get ("N", 2); o.head = m.get ("HEAD", 0.5); o.vt = n * vt; o.a = 1 / o.vt; o.k = 0.5 / vt; o.is = isAt (m, 6e-15, 1); o.off = z1[(size_t) o.part] * (4e-4 * tol); o.ratio = off (z2, o.part, 0.02) * (double) scaleNow[(size_t) o.part]; o.crit = o.vt * vlog (o.vt / (o.is * 1.41421356)); }
     for (auto& o : nortons) { const auto& m = *c->deck.model (c->deck.parts[(size_t) o.part].model); o.head = m.get ("HEAD", 0.8); o.low = m.get ("LOW", 0.1); o.go = 1 / m.get ("RO", 100); o.bf = m.get ("BF", 80); o.iq = m.get ("IQ", 2e-6); o.c = m.get ("C", 4e-12) / (double) scaleNow[(size_t) o.part]; o.vt = vt; o.a = 1 / vt; o.leak = o.iq / vt / m.get ("GAIN", 2800); o.is = off (z1, o.part, 0.15) * isAt (m, 1e-14, 1); o.ratio = off (z2, o.part, 0.02); o.crit = vt * vlog (vt / (o.is * 1.41421356)); }
@@ -377,6 +379,14 @@ void Batch::load()
         V bend; const V x = u.hist + u.gain * eff, y = u.mid + u.swing * vtanh ((x - u.mid) / u.swing, bend), least = theta < 1 ? V (0.02) : vmin (u.per * 0.5, 0.02), g = u.gain * slope * vmax (bend, least) * u.go; u.live = vmax (slope * bend, least);      // out = y. At a rail the line keeps a little slope, to find the way back; while looking for rest, where a step lasts seconds, so little that an op-amp feeding itself doesn't run away
         if (u.p.row[0] >= 0) { put (hot, u.p, 0, 1, -g); put (hot, u.p, 0, 2, g); rb[u.p.row[0]] += y * u.go - g * d; }
     }
+    for (auto& o : cells)
+    {
+        const auto& p = o.p; o.vd = tame (at (p, 0) - at (p, 1), o.vd, o.vt, o.crit); V i, g; diodeCurve<V> (o.is, o.a, o.vd, i, g); const V i0 = fnma (g, o.vd, i), r = o.g;
+        if (p.row[0] >= 0) { put (hot, p, 0, 0, g); put (hot, p, 0, 1, -g); rb[p.row[0]] -= i0; }
+        if (p.row[1] >= 0) { put (hot, p, 1, 1, g); put (hot, p, 1, 0, -g); rb[p.row[1]] += i0; }
+        if (p.row[2] >= 0) { put (hot, p, 2, 2, r); put (hot, p, 2, 3, -r); }
+        if (p.row[3] >= 0) { put (hot, p, 3, 3, r); put (hot, p, 3, 2, -r); }
+    }
     for (auto& l : limits)
     {
         const V d = at (l.p, 2) - at (l.p, 3), k = l.go > 0 ? l.go : -1.0; l.d = d; V slope; const V y = l.lim * vtanh (l.gain * d / l.lim, slope), g = l.gain * slope * k, r = y * k - g * d;      // for a G the current leaves at pin 0
@@ -408,6 +418,7 @@ double Batch::miss() const
 {
     const V* const volts = v.data(); const auto at = [volts] (const Pins& p, int k) { return volts[p.slot[k]]; }; V m = 0.0, wide = 0.0;
     for (const auto& d : diodes) m = vmax (m, vabs (at (d.p, 0) - at (d.p, 1) - d.vd));
+    for (const auto& o : cells) m = vmax (m, vabs (at (o.p, 0) - at (o.p, 1) - o.vd));
     for (const auto& q : bjts) { const V s (q.s), b = at (q.p, 1); m = vmax (m, vabs (s * (b - at (q.p, 2)) - q.be)); const V bc = s * (b - at (q.p, 0)); m = vmax (m, sel (both (lt (bc * q.a, -20.0), lt (q.bc * q.a, -20.0)), vabs (bc - q.bc) * 0.02, vabs (bc - q.bc))); }
     for (const auto& f : fets) { const V s (f.s), g = at (f.p, 1); wide = vmax (wide, vabs (s * (g - at (f.p, 2)) - f.gs)); wide = vmax (wide, vabs (s * (g - at (f.p, 0)) - f.gd)); }
     for (const auto& t : triodes) { const V k = at (t.p, 2); wide = vmax (wide, vabs (at (t.p, 1) - k - t.gk)); wide = vmax (wide, vabs (at (t.p, 0) - k - t.pk) * 0.02); }
@@ -477,6 +488,11 @@ void Batch::step (const V* sig)
         V none; V eff = u.d0; if (u.slew > 0) { const V m = u.slew / u.w; eff = m * vtanh (u.d0 / m, none); }
         u.gain = h * theta * u.w; u.per = 1.0 / u.gain; u.hist = u.x + u.gain * back * eff;
     }
+    for (auto& o : cells)      // the light is slow, so what the resistor does during this step was settled before it. It brightens quickly and fades slowly
+    {
+        const V now = vmax (o.is * (vexp (vmin ((volt[o.p.slot[0]] - volt[o.p.slot[1]]) * o.a, 60.0)) - 1.0), 0.0), slow = sel (gt (now, o.lit), o.rise, o.fall);
+        o.lit += (now - o.lit) * (h / (h + slow)); o.g = o.per * vexp (vlog (vmax (o.lit * 1e3, 1e-9)) * o.slope) + o.dark;
+    }
     for (auto& o : otas) { o.hi = volt[o.top] - o.head; o.lo = volt[o.p.slot[4]] + o.head; }
     for (auto& o : nortons) { const V hi = volt[o.top] - o.head, lo = volt[o.p.slot[3]] + o.low; o.mid = (hi + lo) * 0.5; o.swing = vmax ((hi - lo) * 0.5, 0.05); const V g = h / o.c, k = 1.0 / (1.0 + g * o.leak); o.gain = g * k; o.hist = (o.x + g * o.leak * o.mid) * k; const V i = (o.iq + vmax (o.hist - o.mid + o.swing * 4.0, 0.0) / o.gain) / o.bf; o.edge = o.vt * vlog (i * o.bf / o.is + 1.0); o.gmost = i * o.a + kGmin; }      // Euler's way for its own small capacitor: the trapezoid would ring there, step after step, and every step would need a second round
     for (int k = 0; k < S; ++k) { const auto& p = piv[k]; const V bk = b[k]; for (const Row *q = row + p.first, *end = q + p.count; q != end; ++q) b[q->row] = fnma (g0[q->ik], bk, b[q->row]); }
@@ -509,6 +525,7 @@ void Batch::adopt (const Batch& o)
     for (size_t i = 0; i < c->caps.size(); ++i) { const auto& k = c->caps[i]; const int j = match (k.part, o.c->caps); if (j >= 0) { cv[i] = o.cv[(size_t) j]; ci[i] = o.ci[(size_t) j]; } else { cv[i] = v[(size_t) k.a] - v[(size_t) k.b]; ci[i] = 0.0; } }
     for (size_t i = 0; i < c->coils.size(); ++i) if (const int j = match (c->coils[i].part, o.c->coils); j >= 0) { li[i] = o.li[(size_t) j]; lv[i] = o.lv[(size_t) j]; }
     for (auto& x : diodes) if (const int j = match (x.part, o.diodes); j >= 0) x.vd = o.diodes[(size_t) j].vd;
+    for (auto& x : cells) if (const int j = match (x.part, o.cells); j >= 0) { x.vd = o.cells[(size_t) j].vd; x.lit = o.cells[(size_t) j].lit; }
     for (auto& x : bjts) if (const int j = match (x.part, o.bjts); j >= 0) { x.be = o.bjts[(size_t) j].be; x.bc = o.bjts[(size_t) j].bc; }
     for (auto& x : fets) if (const int j = match (x.part, o.fets); j >= 0) { x.gs = o.fets[(size_t) j].gs; x.gd = o.fets[(size_t) j].gd; }
     for (auto& x : triodes) if (const int j = match (x.part, o.triodes); j >= 0) { x.pk = o.triodes[(size_t) j].pk; x.gk = o.triodes[(size_t) j].gk; }
@@ -523,6 +540,7 @@ void Batch::restart (int lane, const Batch& o)
     const auto take = [&] (V& x, const V& y) { x = sel (m, y, x); }; const auto all = [&] (std::vector<V>& x, const std::vector<V>& y) { for (size_t i = 0; i < x.size() && i < y.size(); ++i) take (x[i], y[i]); };
     all (v, o.v); all (before, o.before); all (cv, o.cv); all (ci, o.ci); all (li, o.li); all (lv, o.lv);
     for (size_t i = 0; i < diodes.size(); ++i) take (diodes[i].vd, o.diodes[i].vd);
+    for (size_t i = 0; i < cells.size(); ++i) { take (cells[i].vd, o.cells[i].vd); take (cells[i].lit, o.cells[i].lit); }
     for (size_t i = 0; i < bjts.size(); ++i) { take (bjts[i].be, o.bjts[i].be); take (bjts[i].bc, o.bjts[i].bc); }
     for (size_t i = 0; i < fets.size(); ++i) { take (fets[i].gs, o.fets[i].gs); take (fets[i].gd, o.fets[i].gd); }
     for (size_t i = 0; i < triodes.size(); ++i) { take (triodes[i].pk, o.triodes[i].pk); take (triodes[i].gk, o.triodes[i].gk); }
@@ -547,6 +565,7 @@ void Batch::response (int lane, const double* weights, const double* hz, int cou
     for (size_t i = 0; i < c->currents.size(); ++i) { const auto& k = c->currents[i]; double x = L (amounts[c->sources.size() + i]) * weights[c->deck.parts[(size_t) k.part].sig]; if (k.val >= 0) { const auto& p = c->deck.parts[(size_t) k.part]; between (G, c->slot[(size_t) p.n[0]], c->slot[(size_t) p.n[1]], kStiff); x *= -kStiff; } if (k.ra < N) drive[(size_t) k.ra] -= x; if (k.rb < N) drive[(size_t) k.rb] += x; }
     const auto s = [] (const Pins& p, int k) { return p.slot[k]; };
     for (const auto& d : diodes) { V i, g; curve (d, v[(size_t) s (d.p, 0)] - v[(size_t) s (d.p, 1)], i, g); between (G, s (d.p, 0), s (d.p, 1), L (g)); }
+    for (const auto& o : cells) { V i, g; diodeCurve<V> (o.is, o.a, v[(size_t) s (o.p, 0)] - v[(size_t) s (o.p, 1)], i, g); between (G, s (o.p, 0), s (o.p, 1), L (g)); between (G, s (o.p, 2), s (o.p, 3), L (o.g)); }
     const auto three = [&] (const Pins& p, double g0a, double g0b, double g1a, double g1b) { for (int r = 0; r < 3; ++r) { const double a = r == 0 ? g0a : r == 1 ? g1a : -(g0a + g1a), b = r == 0 ? g0b : r == 1 ? g1b : -(g0b + g1b); add (G, s (p, r), s (p, 1), a + b); add (G, s (p, r), s (p, 2), -a); add (G, s (p, r), s (p, 0), -b); } };
     for (const auto& q : bjts) { V ic, ib, a, b, e, f; const V x (q.s), base1 = v[(size_t) s (q.p, 1)]; curve (q, x * (base1 - v[(size_t) s (q.p, 2)]), x * (base1 - v[(size_t) s (q.p, 0)]), ic, ib, a, b, e, f); three (q.p, L (a), L (b), L (e), L (f)); }
     for (const auto& f : fets) { const V x (f.s), g = v[(size_t) s (f.p, 1)], gs = x * (g - v[(size_t) s (f.p, 2)]), gd = x * (g - v[(size_t) s (f.p, 0)]), ds = gs - gd, back = lt (ds, 0.0); V i, gm, gds; curve (f, sel (back, gd, gs), vabs (ds), i, gm, gds); three (f.p, L (sel (back, gds, gm + gds)), L (sel (back, -(gm + gds), -gds)), kGmin, kGmin); }

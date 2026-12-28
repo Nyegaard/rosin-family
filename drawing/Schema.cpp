@@ -85,7 +85,7 @@ static Rect spunBox (const Rect& r, int shape) { const Pt a = spun ({ r.x0, r.y0
 
 static void shapesFor (Item& it, Part& part, const std::vector<Lead>& pins, const Rect& body, const std::string& value)
 {
-    const int nameW = widthOf (it.name), valueW = widthOf (value); const bool pill = it.what != What::Part, two = part.role == Role::Small; const float side = (float) body.x1 * 0.5f, tall = (float) std::max (-body.y0, body.y1) * 0.5f;
+    const int nameW = widthOf (it.name), valueW = widthOf (value); const bool pill = it.what != What::Part, two = part.role == Role::Small, box = pins.size() == 4 && pins[2].outward == Right && pins[3].outward == Right; const float side = (float) body.x1 * 0.5f, tall = (float) std::max (-body.y0, body.y1) * 0.5f;
     for (int s = 0; s < 8; ++s)
     {
         Shape shape; for (const auto& p : pins) shape.pins.push_back ({ spun (p.at, s), spun (p.outward, s) }); { auto r = spunBox (body, s); if (! pill) r = { r.x0 - 1, r.y0 - 1, r.x1 + 1, r.y1 + 1 }; shape.solids.push_back (r); } auto &n = it.nameAt[(size_t) s], &v = it.valueAt[(size_t) s]; const Pt away = spun (Right, s);
@@ -95,7 +95,7 @@ static void shapesFor (Item& it, Part& part, const std::vector<Lead>& pins, cons
             const int w = widthOf (it.label) + 3; const Pt o = shape.pins[0].outward; Rect r = o == Right ? Rect { -w - 1, -2, -1, 2 } : o == Left ? Rect { 1, -2, w + 1, 2 } : o == Down ? Rect { -w / 2 - 1, -5, w / 2 + 1, -1 } : Rect { -w / 2 - 1, 1, w / 2 + 1, 5 };
             shape.solids = { r }; n = { (float) (r.x0 + r.x1) * 0.25f, (float) (r.y0 + r.y1) * 0.25f, (float) (r.x1 - r.x0) * 0.5f, (float) (r.y1 - r.y0) * 0.5f, 0 }; shape.penalty = s == 0 ? 0 : s == 4 ? 4 : kByHand; part.shapes.push_back (shape); continue;
         }
-        if (two) { if (away.y == 0) { n = { 0, -tall - 0.6f, 0, 0, 0 }; v = { 0, tall + 0.6f, 0, 0, 0 }; } else { n = { tall + 0.5f, -0.6f, 0, 0, -1 }; v = { tall + 0.5f, 0.6f, 0, 0, -1 }; } shape.penalty = s < 2 ? 0 : s < 4 ? 1 : kByHand; }
+        if (two || box) { if (away.y == 0) { n = { 0, -tall - 0.6f, 0, 0, 0 }; v = { 0, tall + 0.6f, 0, 0, 0 }; } else { n = { tall + 0.5f, -0.6f, 0, 0, -1 }; v = { tall + 0.5f, 0.6f, 0, 0, -1 }; } shape.penalty = s < 2 ? 0 : s < 4 ? 1 : box && (s == 4 || s == 6) ? 2 : kByHand; }
         else if (pins.size() == 3 && pins[0].outward.y != 0)      // transistors and valves: beside, away from the control side
         {
             if (away.y == 0) { const int j = away.x > 0 ? -1 : 1; const float x = (side + 0.4f) * (float) away.x; n = { x, -0.6f, 0, 0, j }; v = { x, 0.6f, 0, 0, j }; } else { const float y = (side + 0.7f) * (float) away.y; n = { 0, away.y > 0 ? y : y - 1.1f, 0, 0, 0 }; v = { 0, away.y > 0 ? y + 1.1f : y, 0, 0, 0 }; }
@@ -146,6 +146,7 @@ Plan plan (const std::string& text, const spice::Edits& edits)
             case 'U': part.role = Role::Chip; pin (0, 5, "out"); pin (1, 1, "+"); pin (2, 2, "-"); pin (3, 3, "supply +"); pin (4, 4, "supply -"); put (it, part, { { { 5, 0 }, Right }, { { -5, -2 }, Left }, { { -5, 2 }, Left }, { { -1, -4 }, Up }, { { -1, 4 }, Down } }, { -8, -7, 8, 7 }, shortened (q.model, 9)); break;
             case 'O': part.role = Role::Chip; pin (0, 6, "out"); pin (1, 1, "+"); pin (2, 2, "-"); pin (3, 3, "control"); pin (4, 5, "supply -"); pin (5, 4, "supply +"); put (it, part, { { { 5, 0 }, Right }, { { -5, -2 }, Left }, { { -5, 2 }, Left }, { { 1, 4 }, Down }, { { -2, 4 }, Down }, { { -1, -4 }, Up } }, { -8, -7, 8, 7 }, shortened (q.model, 9)); break;
             case 'N': part.role = Role::Chip; pin (0, 5, "out"); pin (1, 1, "+"); pin (2, 2, "-"); pin (3, 4, "supply -"); pin (4, 3, "supply +"); put (it, part, { { { 5, 0 }, Right }, { { -5, -2 }, Left }, { { -5, 2 }, Left }, { { -1, 4 }, Down }, { { -1, -4 }, Up } }, { -8, -7, 8, 7 }, shortened (q.model, 9)); break;
+            case 'H': part.role = Role::Chip; pin (0, 1, "lamp +"); pin (1, 2, "lamp -"); pin (2, 3, "1"); pin (3, 4, "2"); put (it, part, { { { -4, -2 }, Left }, { { -4, 2 }, Left }, { { 4, -2 }, Right }, { { 4, 2 }, Right } }, { -7, -6, 7, 6 }, shortened (q.model, 9)); break;
             case 'E': case 'G':
             {
                 part.role = Role::Chip; const bool volts = q.kind == 'E', far = volts ? q.n[1] == 0 : q.n[0] == 0, near = volts ? q.n[0] == 0 : q.n[1] == 0; std::vector<Lead> leads; bool flipped = false;      // current goes in at the first joint and out at the second, so for a G they change places
@@ -298,7 +299,7 @@ std::string rail (const Deck& d, bool negative)
 }
 std::string newLine (const Deck& d, const std::string& kind, const std::string& value, const std::vector<std::string>& n, std::string* name)
 {
-    static const std::map<std::string, std::string> letters { { "NPN", "Q" }, { "PNP", "Q" }, { "NJF", "J" }, { "PJF", "J" }, { "NMOS", "M" }, { "PMOS", "M" }, { "TRIODE", "X" }, { "OPAMP", "X" }, { "OTA", "X" }, { "NORTON", "X" }, { "D", "D" } }; const auto l = letters.find (kind); const auto start = l != letters.end() ? l->second : kind.substr (0, 1); const auto called = freshName (d, start); if (name != nullptr) *name = called; std::string s = called;
+    static const std::map<std::string, std::string> letters { { "NPN", "Q" }, { "PNP", "Q" }, { "NJF", "J" }, { "PJF", "J" }, { "NMOS", "M" }, { "PMOS", "M" }, { "TRIODE", "X" }, { "OPAMP", "X" }, { "OTA", "X" }, { "NORTON", "X" }, { "OPTO", "X" }, { "D", "D" } }; const auto l = letters.find (kind); const auto start = l != letters.end() ? l->second : kind.substr (0, 1); const auto called = freshName (d, start); if (name != nullptr) *name = called; std::string s = called;
     std::vector<std::string> order = n; if (kind == "OPAMP" && n.size() == 5) order = { n[1], n[2], n[3], n[4], n[0] }; if (kind == "OTA" && n.size() == 6) order = { n[1], n[2], n[3], n[5], n[4], n[0] }; if (kind == "NORTON" && n.size() == 5) order = { n[1], n[2], n[4], n[3], n[0] }; if ((kind == "NMOS" || kind == "PMOS") && n.size() == 3) order.push_back (n[2]); for (const auto& x : order) s += " " + x; s += " " + value; if (kind == "E") s += " LIM=9"; return s;
 }
 } // namespace schema

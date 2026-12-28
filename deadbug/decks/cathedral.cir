@@ -1,0 +1,87 @@
+Cathedral
+* After the resonators of the KORG PS-3100 and PS-3300, 1977: three peaks that move through the sound like light through coloured
+* windows. And light it is: a lamp shines on two resistors in each of them, and the brighter it gets, the higher the peak sits.
+* Because light fades slower than it comes, the peaks hurry up and stroll down.
+* Connections and values as in Korg's own drawing; drawn anew here. The original has a knob for each peak: here one moves all
+* three and another pulls them apart.
+.knob cut "Peaks" Moves all three at once. The envelope does too
+.knob res "Spread" How far apart they stand
+.knob "Dry" From the resonators to what went in
+.ours drive res
+.tune 40u 6m even
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {6+54*drive^2} LIM=7 RO=100
+C100 in 0 100n
+* ---- the way in: nothing below 50 Hz
+C101 in h1 33n
+R102 h1 dry 150k
+C102 h1 h2 33n
+R103 h2 0 68k
+X11 h2 dry vcc vee dry LM741
+R105 dry s 1k
+R106 s 0 27
+* ---- peak 1
+I1 vcc a1 CUT {exp(-1.7*res)}
+X1p a1 l1 x1 o1 VTL5C3
+X1q l1 0 x1 m1 VTL5C3
+C11 s x1 56n
+C12 o1 m1 560p
+X1a 0 m1 vcc vee o1 LM741
+R17 o1 sum 10k
+* ---- peak 2
+I2 vcc a2 CUT {1}
+X2p a2 l2 x2 o2 VTL5C3
+X2q l2 0 x2 m2 VTL5C3
+C21 s x2 56n
+C22 o2 m2 560p
+X2a 0 m2 vcc vee o2 LM741
+R27 o2 sum 10k
+* ---- peak 3
+I3 vcc a3 CUT {exp(1.7*res)}
+X3p a3 l3 x3 o3 VTL5C3
+X3q l3 0 x3 m3 VTL5C3
+C31 s x3 56n
+C32 o3 m3 560p
+X3a 0 m3 vcc vee o3 LM741
+R37 o3 sum 10k
+* ---- all together
+R110 sum wet 10k
+X13 0 sum vcc vee wet LM741
+.calm X11
+Rv1 wet lead {20+10k*shape}
+Rv2 lead dry {20+10k*(1-shape)}
+Gout 0 tap lead 0 {3m/(1+1.5*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

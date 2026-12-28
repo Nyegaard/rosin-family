@@ -1,0 +1,104 @@
+Bobbin
+* After the Coiler, an open design by Matthew Skala of North Coast Synthesis: a filter that keeps its notes in two coils of wire, as
+* filters did before there were chips. Below about 900 Hz the coils and the capacitors both push, and it never quite settles down.
+* His manual is GPL version 3, and this deck follows it: 22 mH, 6800p and 27k, 100k round the first amplifier, two 4.7 V zeners.
+* The two diodes at each OTA are inside the chip. His rectifier has its own way in; the knob that blends it in is ours.
+.knob "Octave" Turns the lower half of the wave up over the line, which doubles the note: a rectifier with one amplifier
+.ours drive shape
+.tune 5n 900u fine
+.options vntol=1m
+.model LIND D(IS=5e-15 N=1)
+.model Z4V7 D(IS=1e-13 N=1.1 BV=4.7)
+* ---- power
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {5+40*drive^2} LIM=10 RO=100
+* ---- a rectifier, and everything added up
+Rv3 in y {20+10k*max(0,1-2*shape)}
+Rv4 y 0 {20+10k*min(1,2*shape)}
+C100 in 0 220n
+R9 y m0 51k
+X0 0 m0 vcc vee q0 TL072
+D1 r q0 1N4148
+C10 m0 q0 100p
+R10 m0 r 18k
+R11 r s 36k
+Rv5 in dry {20+10k*max(0,2*shape-1)}
+Rv6 dry 0 {20+10k*min(1,2-2*shape)}
+R12 dry s 100k
+R13 lp s 100k
+Rv1 w s {200+100k*min(res,1)^1.7}
+Rv2 w 0 {200+100k*(1-min(res,1)^1.7)}
+R17 bp w 51k
+R43 bp za 22k
+D4 zb za Z4V7
+D5 zb s Z4V7
+R44 zb 0 1meg
+R14 s hp 100k
+C12 s hp 33p
+X1 0 s vcc vee hp TL072
+* ---- coil 2
+R28 hp u2 100k
+R22 u2 0 510
+R23 v2 0 510
+R21 vcc e2 27k
+D21 e2 u2 LIND
+D22 e2 v2 LIND
+X2a u2 v2 b2 vcc vee i2 LM13700
+I2 vcc b2 CUT
+R25 i2 j2 10k
+X2b 0 i2 vcc vee j2 TL072
+L2 j2 k2 22m
+R29 k2 c2 40
+C2 c2 d2 6800p
+R26 d2 bp 27k
+X2c 0 c2 vcc vee bp TL072
+* ---- coil 3
+R38 bp u3 100k
+R32 u3 0 510
+R33 v3 0 510
+R31 vcc e3 27k
+D31 e3 u3 LIND
+D32 e3 v3 LIND
+X3a u3 v3 b3 vcc vee i3 LM13700
+I3 vcc b3 CUT
+R35 i3 j3 10k
+X3b 0 i3 vcc vee j3 TL072
+L3 j3 k3 22m
+R39 k3 c3 40
+C3 c3 d3 6800p
+R36 d3 lp 27k
+X3c 0 c3 vcc vee lp TL072
+.calm X2b X3b
+Gout 0 tap lp 0 {1.5m/(1+1.2*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

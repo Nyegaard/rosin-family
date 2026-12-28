@@ -253,6 +253,7 @@ const std::vector<Model>& bin()
         make ("CA3080", "OTA", { { "IS", 3e-15 }, { "N", 1 }, { "HEAD", 0.6 } }),
         make ("LM4250", "OTA", { { "IS", 3e-15 }, { "N", 1 }, { "HEAD", 0.6 } }),
         // and one that compares currents. Both inputs are a junction; what goes into + is taken away from - by a mirror. IQ over C is how fast it can rise
+        make ("VTL5C3", "OPTO", { { "IS", 1e-17 }, { "N", 2 }, { "R1", 3e4 }, { "SLOPE", 0.8 }, { "DARK", 1e7 }, { "RISE", 2.5e-3 }, { "FALL", 1e-2 }, { "LED", 6 } }),      // 30k at 1 mA, 5k at 10 mA
         make ("LM3900", "NORTON", { { "IS", 1e-14 }, { "BF", 80 }, { "IQ", 2e-6 }, { "C", 4e-12 }, { "GAIN", 2800 }, { "RO", 100 }, { "HEAD", 0.8 }, { "LOW", 0.1 } }),
     };
     return all;
@@ -345,7 +346,7 @@ Deck read (const std::string& text)
                     else if (k == ".knob") { const auto rest = l.text.substr (5); const auto a = rest.find ('"'), b = rest.find ('"', a + 1); if (a == std::string::npos || b == std::string::npos) throw std::string (".knob needs a name in \"quotes\""); const auto which = words (rest.substr (0, a)); auto& knob = d.knob[which.empty() ? (int) vShape : knobOf (which[0])]; knob.name = rest.substr (a + 1, b - a - 1); knob.tip = rest.substr (std::min (rest.size(), rest.find_first_not_of (' ', b + 1))); }
                     else if (k == ".ours") for (size_t i = 1; i < w.size(); ++i) d.knob[knobOf (w[i])].ours = true;
                     else if (k == ".clock") { double x; if (w.size() < 2 || ! number (w[1], x) || x <= 0) throw std::string (".clock needs a frequency"); d.clock = x; if (w.size() > 2) { if (! number (w[2], x) || x < 1e-7) throw std::string (".clock's second number is the longest step it may take, in seconds"); d.longest = x; } }
-                    else if (k == ".tune") { double a, b; if (w.size() < 3 || ! number (w[1], a) || ! number (w[2], b) || a <= 0 || b <= a) throw std::string (".tune needs the smallest and the largest current"); d.tuneLo = a; d.tuneHi = b; }
+                    else if (k == ".tune") { double a, b; if (w.size() < 3 || ! number (w[1], a) || ! number (w[2], b) || a <= 0 || b <= a) throw std::string (".tune needs the smallest and the largest current"); d.tuneLo = a; d.tuneHi = b; d.tuneEven = w.size() > 3 && w[3] == "even"; d.tuneFine = w.size() > 3 && w[3] == "fine"; }
                     else if ((k == ".options" || k == ".option") && w.size() > 1 && w[1].rfind ("vntol=", 0) == 0)
                     {
                         double x; if (! number (w[1].substr (6), x) || x <= 0) throw std::string ("vntol needs a voltage"); d.vntol = std::clamp (x, 1e-9, 0.1);
@@ -408,6 +409,7 @@ Deck read (const std::string& text)
                         else if (m->type == "OPAMP") { need (7, "in+, in-, supply+, supply-, out and an op-amp"); p.kind = 'U'; p.n = { nodeOf (w[5]), nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[4]) }; }
                         else if (m->type == "OTA") { need (8, "in+, in-, bias, supply+, supply-, out and an OTA"); p.kind = 'O'; p.n = { nodeOf (w[6]), nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[5]), nodeOf (w[4]) }; }
                         else if (m->type == "NORTON") { need (7, "in+, in-, supply+, supply-, out and a Norton amplifier"); p.kind = 'N'; p.n = { nodeOf (w[5]), nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[4]), nodeOf (w[3]) }; }
+                        else if (m->type == "OPTO") { need (6, "two nodes for the lamp, two for the resistor and a vactrol"); p.kind = 'H'; p.n = { nodeOf (w[1]), nodeOf (w[2]), nodeOf (w[3]), nodeOf (w[4]) }; }
                         else throw std::string (w.back() + " isn't a valve or an amplifier; those are the X parts that need no .subckt"); break;
                     }
                     default: throw std::string ("I don't have parts that start with " + std::string (1, p.kind) + ". There are R C L D Q J M V I E G and X");

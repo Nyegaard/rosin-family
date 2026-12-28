@@ -1,0 +1,93 @@
+Venetian
+* After the timbre part of the Buchla 259, 1970, by Don Buchla: five amplifiers side by side on a small supply. Each lets nothing through
+* until it runs into its rail, each at another height, like slats that tip one after the other. No filter, and not a diode in the folds.
+* From Esqueda, Pontynen, Valimaki and Parker's study of 2017: 10k to 91k in, 100k round, 6 V, and the two amplifiers that add them up.
+* The amplifier in front is our own. Feed it a sine: that is what it was made for.
+.knob cut "Timbre" How loud it goes in. The envelope opens this
+.knob res "Symmetry" A steady voltage underneath, so that one side tips before the other
+.knob "Edge" Moves the lead to the lower of the two adding amplifiers, before the capacitor that rounds things off
+.ours drive shape
+.tune 80u 2.5m even
+.options vntol=1m
+.model SLAT OPAMP(GBW=1e6 RO=60 HEAD=0.02)
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+Vp6 p6 0 SUPPLY 6
+Vm6 m6 0 SUPPLY -6
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {4+20*drive^2} LIM=9 RO=100
+* ---- how loud it goes in
+R1 in s 10k
+R2 s 0 220
+X0 s 0 b vcc vee n0 LM13700
+I1 vcc b CUT
+C2 s 0 330n
+R3 n0 o0 10k
+C3 n0 o0 4.7n
+D1 z n0 ZENER5V1
+D2 z o0 ZENER5V1
+XA0 0 n0 vcc vee o0 TL072
+Rlean vcc n0 {50k/(min(res,1.1)+0.0001)}
+* ---- five slats
+R11 o0 k1 10k
+R12 k1 q1 100k
+X1 0 k1 p6 m6 q1 SLAT
+R13 k1 s2 100k
+R21 o0 k2 49.9k
+R22 k2 q2 100k
+X2 0 k2 p6 m6 q2 SLAT
+R23 k2 s2 43.2k
+R31 o0 k3 91k
+R32 k3 q3 100k
+X3 0 k3 p6 m6 q3 SLAT
+R33 k3 s2 56k
+R41 o0 k4 30k
+R42 k4 q4 100k
+X4 0 k4 p6 m6 q4 SLAT
+R43 k4 s1 68k
+R51 o0 k5 68k
+R52 k5 q5 100k
+X5 0 k5 p6 m6 q5 SLAT
+R53 k5 s1 33k
+* ---- adding them up
+R63 o0 s1 240k
+RF1 s1 v7 24.9k
+X6 0 s1 vcc vee v7 TL072
+R7 v7 s2 24.9k
+RF2 s2 y 1.2meg
+CF s2 y 100p
+X7 0 s2 vcc vee y TL072
+.calm X6 X7
+Gout 0 tap y 0 {0.35m*(1-shape)}
+Gtwo 0 tap v7 0 {2.5m*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

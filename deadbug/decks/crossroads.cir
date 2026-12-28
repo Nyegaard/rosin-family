@@ -1,0 +1,75 @@
+Crossroads
+* The state-variable filter: a loop of two integrators and an adder. The low end, the middle and the top all exist at once, each on
+* its own wire. Clean, exact, and it whistles like glass.
+* After the SVF board by Emilie Gillet (CC BY-SA 3.0): 33k everywhere, 15k and 330k for the resonance, 220p, and two zeners that keep it
+* polite. The original has gain cells from an SSM2164; transconductance amplifiers do that job here. Drawn anew.
+.knob "Low, notch, high" Which wires the lead sits on: the low end, both ends so that only the middle is missing, or the top
+.ours drive shape
+.tune 0.3u 2.5m
+.options vntol=1m
+.model ZENER3V6 D(IS=1e-13 N=1.1 BV=3.6 NBV=3)
+* ---- power
+Vsup sup 0 SUPPLY 5
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -5
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {2+38*drive^2} LIM=4 RO=100
+* ---- the adder: what comes in, minus the low end, minus some of the middle
+R42 in s 33k
+R41 hp s 33k
+R43 lp s 33k
+R44 q s 15k
+R45 bp s 330k
+X1 0 s vcc vee hp TL072
+* ---- first integrator
+R37 hp s1 33k
+R38 s1 0 100
+XA s1 0 b1 vcc vee n1 LM13700
+I1 vcc b1 CUT
+C39 n1 bp 220p
+D4 z n1 ZENER3V6
+D5 z bp ZENER3V6
+R47 z n1 220k
+X2 0 n1 vcc vee bp TL072
+* ---- second integrator
+R36 bp s2 33k
+R22 s2 0 100
+XB s2 0 b2 vcc vee n2 LM13700
+I2 vcc b2 CUT
+C40 n2 lp 220p
+X3 0 n2 vcc vee lp TL072
+* ---- resonance: the less of the middle comes back, the longer it rings
+R40 bp m {33k*exp(3.6*min(res,1.1))}
+R46 m q 33k
+X4 0 m vcc vee q TL072
+Gout 0 tap lp 0 {2m/(1+1.5*drive)*min(1,2-2*shape)}
+Gtwo 0 tap hp 0 {2m/(1+1.5*drive)*min(1,2*shape)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

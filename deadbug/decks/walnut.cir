@@ -1,0 +1,98 @@
+Walnut
+* After the filter of the Minimoog, 1970, by Bob Moog's company: ten transistors stacked in pairs, four times 68n between them, and
+* an amplifier of four more. The one in the wooden box that everyone has heard.
+* Connections and values as in Moog's own service manual; drawn anew here.
+.knob cut "Cutoff" Where the filter closes
+.knob res "Emphasis" How much of what comes out goes back in. Near the top it sings by itself
+.knob "Phones" The old trick of running a cable from the headphones back into the input. Growls, then howls
+.ours drive shape
+.tune 0.3u 1.6m
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 10
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -10
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {4+50*drive^2} LIM=8 RO=100
+* ---- the chain that holds the ladder up
+R4 vcc h5 220
+R16 h5 h4 150
+R32 h4 h3 150
+R41 h3 h2 150
+R52 h2 h1 150
+R61 h1 0 200
+C24 h1 0 220u
+* ---- the ladder
+Rin1 in i 10k
+C27 i g 10u
+R54 g h1 470
+Q29 a1 g t 2N3904
+Q30 a2 q t 2N3904
+Icut t vee CUT
+Q23 b1 h2 a1 2N3904
+Q24 b2 h2 a2 2N3904
+C16 a1 a2 68n
+Q9 d1 h3 b1 2N3904
+Q20 d2 h3 b2 2N3904
+C11 b1 b2 68n
+Q10 e1 h4 d1 2N3904
+Q14 e2 h4 d2 2N3904
+C7 d1 d2 68n
+Q2 vcc h5 e1 2N3904
+Q3 vcc h5 e2 2N3904
+C3 e1 e2 68n
+* ---- the amplifier
+C5 e1 k1 0.22u
+R31 k1 0 47k
+C1 e2 k2 0.22u
+R38 k2 0 47k
+Q8 o k1 l1 2N3904
+R24 l1 vee 220k
+Q7 o l1 s 2N3904
+Q6 vcc k2 l2 2N3904
+R20 l2 vee 220k
+Q5 vcc l2 s 2N3904
+R26 s vee 1k
+R3 o j 1k
+R7 j v 180
+R6 v vcc 47
+C9 v 0 100u
+* ---- emphasis
+C10 j w 10u
+Remp w r6 {300+50k*max(0,1-res)^2}
+R73a r6 q 300
+R73b q r76 700
+R76 r76 h1 330
+* ---- a cable from the phones to the way in
+Cfb o f 1u
+Rfb f mix {47k/(shape+0.0001)}
+Gout 0 tap o 0 {1.4m/(1+1.5*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

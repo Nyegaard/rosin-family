@@ -1,0 +1,65 @@
+Firefly
+* After the Buchla 292, a lowpass gate: two resistors in the dark with a lamp. Bright and it is open and loud, dark and it is dull and
+* gone, and because the light takes its time to fade, everything you strike rings like something made of wood or skin.
+* The way of the sound from Parker and D'Angelo's study of 2013: 220p and 1n, 4.7n back round, 5 megohms or 5k at the end.
+* What the lamps are fed with is our own, and so are the two diodes that keep it from howling.
+.knob cut "Light" How brightly the lamps burn. The envelope lights them
+.knob res "Ring" How much comes back round through the 4.7n. Near the top it sings
+.knob "Gate" From colour and loudness together to loudness alone: the resistor at the end, from 5 megohms down to 5k
+.ours drive
+.tune 1.5u 25m
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {5+45*drive^2} LIM=8 RO=100
+* ---- two resistors that wait for light
+I1 vcc a CUT
+X1p a l in x VTL5C3
+X1q l 0 x p VTL5C3
+C2 x 0 220p
+C1 p 0 1n
+Rv1 p 0 {5k*exp(6.9*(1-shape))}
+X1 p o vcc vee o TL072
+* ---- back round
+Rv2 o w {10+10k*max(0,1-0.93*res)}
+Rv3 w 0 {10+9.3k*min(res,1.07)}
+X2 w n vcc vee f TL072
+R1 n 0 10k
+R2 n f 10k
+D1 n f 1N4148
+D2 f n 1N4148
+C3 f x 4.7n
+.calm X1
+Gout 0 tap o 0 {1.8m/(1+1.5*drive)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

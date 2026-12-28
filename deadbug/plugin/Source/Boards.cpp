@@ -25,13 +25,23 @@ const BoardAbout& aboutBoard (int board)
         { "Prism", "prism", "Steiner-Parker Synthacon filter", "Two strings of diodes with three ways in: low, middle or high" },
         { "Briefcase", "briefcase", "EMS VCS3 and Synthi filter", "A ladder of diodes where every rung leans on the next. It bubbles" },
         { "Quake", "quake", "Roland TR-808 bass drum", "No oscillator: a click hits a filter that is always about to sing" },
+        { "Walnut", "walnut", "Moog Minimoog filter", "Ten transistors stacked in pairs and four more behind them. Has a cable from the headphones back to the way in" },
+        { "Halo", "halo", "KORG MS-50 filter", "A ring of diodes that two amplifiers squeeze, and eight more diodes to keep the squeal down" },
+        { "Cathedral", "cathedral", "KORG PS-3100 resonators", "Three peaks moved by light. They hurry up and stroll down" },
+        { "Crossroads", "crossroads", "State-variable filter, Shruthi's", "Low, middle and top at once, each on its own wire. Clean, exact, and it whistles like glass" },
+        { "Origami", "origami", "Serge wave multiplier, middle part", "No filter: it folds the wave, six times in a row. Feed it a triangle or a sine" },
+        { "Concertina", "concertina", "Lockhart's wave folder, 1973", "Two transistors a fold, four folds, and two green lamps that say how far in you are" },
+        { "Firefly", "firefly", "Buchla 292 lowpass gate", "Two resistors in the dark with a lamp. What you strike fades as slowly as the light does" },
+        { "Stinger", "stinger", "EDP Wasp filter", "Logic chips bent into amplifiers because they were cheap. Dirty at any level" },
+        { "Venetian", "venetian", "Buchla 259 timbre circuit", "Five amplifiers that tip over their rails one after the other, like slats. No filter. Feed it a sine" },
+        { "Bobbin", "bobbin", "North Coast Synthesis Coiler", "A filter with two real coils in it. Lively, and in the bass it won't quite sit still" },
     };
     return all[(size_t) std::clamp (board, 0, kBoards - 1)];
 }
 const char* deckText (int board)
 {
 #define DECK(x) std::string (Decks::x##_cir, (size_t) Decks::x##_cirSize)
-    static const std::array<std::string, kBoards> all { DECK (ladder), DECK (rubber), DECK (scream), DECK (hothouse), DECK (unrest), DECK (first), DECK (howl), DECK (rasp), DECK (silk), DECK (tide), DECK (frostbite), DECK (prism), DECK (briefcase), DECK (quake) };
+    static const std::array<std::string, kBoards> all { DECK (ladder), DECK (rubber), DECK (scream), DECK (hothouse), DECK (unrest), DECK (first), DECK (howl), DECK (rasp), DECK (silk), DECK (tide), DECK (frostbite), DECK (prism), DECK (briefcase), DECK (quake), DECK (walnut), DECK (halo), DECK (cathedral), DECK (crossroads), DECK (origami), DECK (concertina), DECK (firefly), DECK (stinger), DECK (venetian), DECK (bobbin) };
 #undef DECK
     return all[(size_t) std::clamp (board, 0, kBoards - 1)].c_str();
 }

@@ -1,0 +1,86 @@
+Concertina
+* A frequency tripler by R. Lockhart (Electronic Design, 1973), passed on by Bernie Hutchins's Electronotes and made a wave folder by Ken Stone.
+* Two transistors with their bases and their collectors together: up to half a volt they turn the wave upside down, after that they
+* let it straight through. Four in a row here, where Origami has six of another kind.
+* From Esqueda, Pontynen, Parker and Bilbao's study of it (2017, CC BY 4.0): 15k, 7.5k and 15 V. The amplifiers between are our own.
+.knob cut "Folds" How loud it goes into the folds. The envelope opens this
+.knob res "Lean" A steady voltage underneath, so that one side folds before the other
+.knob "Cells" All four, or the lead clipped on after the second
+.ours drive res shape
+.tune 80u 2.5m even
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {4+20*drive^2} LIM=9 RO=100
+* ---- how loud it goes in
+R1 in s 10k
+R2 s 0 220
+X0 s 0 b vcc vee n0 LM13700
+I1 vcc b CUT
+C2 s 0 330n
+R3 n0 o0 4.7k
+C3 n0 o0 4.7n
+D1 n0 o0 GREEN
+D2 o0 n0 GREEN
+XA0 0 n0 vcc vee o0 TL072
+Rlean vcc n0 {50k/(min(res,1.1)+0.0001)}
+* ---- four folds
+R11 vcc e1 15k
+QP1 c1 o0 e1 2N3906
+QN1 c1 o0 f1 2N3904
+R12 f1 vee 15k
+R13 c1 0 7.5k
+X1 c1 o1 vcc vee o1 TL072
+R21 vcc e2 15k
+QP2 c2 o1 e2 2N3906
+QN2 c2 o1 f2 2N3904
+R22 f2 vee 15k
+R23 c2 0 7.5k
+X2 c2 o2 vcc vee o2 TL072
+R31 vcc e3 15k
+QP3 c3 o2 e3 2N3906
+QN3 c3 o2 f3 2N3904
+R32 f3 vee 15k
+R33 c3 0 7.5k
+X3 c3 o3 vcc vee o3 TL072
+R41 vcc e4 15k
+QP4 c4 o3 e4 2N3906
+QN4 c4 o3 f4 2N3904
+R42 f4 vee 15k
+R43 c4 0 7.5k
+X4 c4 o4 vcc vee o4 TL072
+.calm X1 X2 X3 X4
+Gout 0 tap o4 0 {4.5m*(1-shape)}
+Gtwo 0 tap o2 0 {4.5m*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

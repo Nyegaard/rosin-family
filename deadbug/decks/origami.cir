@@ -1,0 +1,98 @@
+Origami
+* After the middle part of the Serge Wave Multipliers, 1977, by Serge Tcherepnin. It is no filter: it folds. What goes past 0.6 V
+* comes back down, six times in a row, so a plain wave grows new edges the louder it gets.
+* From Esqueda, Pontynen, Parker and Bilbao's study of it (2017, CC BY 4.0): six cells of 33k, 100k, 100k, two diodes and an op-amp.
+* The amplifier in front is our own. Feed it a triangle or a sine.
+.knob cut "Folds" How loud it goes into the folds. The envelope opens this
+.knob res "Lean" A steady voltage underneath, so that one side folds before the other
+.knob "Cells" All six, or the lead clipped on after the second
+.ours drive res shape
+.tune 80u 2.5m even
+.options vntol=1m
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {4+20*drive^2} LIM=9 RO=100
+* ---- how loud it goes in
+R1 in s 10k
+R2 s 0 220
+X0 s 0 b vcc vee n0 LM13700
+I1 vcc b CUT
+C2 s 0 220n
+R3 n0 o0 10k
+C3 n0 o0 2.2n
+D1 z n0 ZENER5V1
+D2 z o0 ZENER5V1
+XA0 0 n0 vcc vee o0 TL072
+Rlean vcc n0 {50k/(min(res,1.1)+0.0001)}
+* ---- six folds
+R11 o0 x1 33k
+D11 x1 0 1N4148
+D12 0 x1 1N4148
+R12 o0 m1 100k
+R13 m1 o1 100k
+X1 x1 m1 vcc vee o1 TL072
+R21 o1 x2 33k
+D21 x2 0 1N4148
+D22 0 x2 1N4148
+R22 o1 m2 100k
+R23 m2 o2 100k
+X2 x2 m2 vcc vee o2 TL072
+R31 o2 x3 33k
+D31 x3 0 1N4148
+D32 0 x3 1N4148
+R32 o2 m3 100k
+R33 m3 o3 100k
+X3 x3 m3 vcc vee o3 TL072
+R41 o3 x4 33k
+D41 x4 0 1N4148
+D42 0 x4 1N4148
+R42 o3 m4 100k
+R43 m4 o4 100k
+X4 x4 m4 vcc vee o4 TL072
+R51 o4 x5 33k
+D51 x5 0 1N4148
+D52 0 x5 1N4148
+R52 o4 m5 100k
+R53 m5 o5 100k
+X5 x5 m5 vcc vee o5 TL072
+R61 o5 x6 33k
+D61 x6 0 1N4148
+D62 0 x6 1N4148
+R62 o5 m6 100k
+R63 m6 o6 100k
+X6 x6 m6 vcc vee o6 TL072
+.calm X1 X2 X3 X4 X5 X6
+Gout 0 tap o6 0 {3m*(1-shape)}
+Gtwo 0 tap o2 0 {3m*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

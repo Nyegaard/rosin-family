@@ -1,0 +1,87 @@
+Stinger
+* After the filter of the EDP Wasp, 1978, the black and yellow one with no keys to press. Its amplifiers are logic chips that were never
+* meant for sound: two transistors each, used as if they were op-amps because they cost a tenth as much. Dirty, and it doesn't clean up.
+* From Koper, Holters, Esqueda and Parker's study of it (2022, CC BY 4.0): 27k and 47k, 330p, two diodes, and measured transistors. On 12 V, as in
+* the later copies; the original ran on 5.
+.knob "Low, band, high" Which of its three ways out the lead sits on
+.ours drive
+.tune 0.08u 260u
+.options vntol=1m
+.model CD4069N NMOS(VTO=2.2 KP=1.4m LAMBDA=5m)
+.model CD4069P PMOS(VTO=-1.9 KP=0.75m LAMBDA=30m)
+* ---- power
+Vsup sup 0 SUPPLY 12
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -12
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {4+40*drive^2} LIM=9 RO=100
+* ---- everything meets here, at the way into the first inverter
+R1 in i 27k
+C1 i s 0.22u
+M1 hp s 0 0 CD4069N
+M2 hp s vcc vcc CD4069P
+R3 s hp 27k
+R2 s lp 27k
+C2 s lp 100p
+* ---- first integrator
+R5 hp m1 47k
+R6 m1 h1 1k
+R7 vcc h1 27k
+R8 h1 0 27k
+XA h1 m1 b1 vcc 0 n1 CA3080
+I1 vcc b1 CUT
+M3 bp n1 0 0 CD4069N
+M4 bp n1 vcc vcc CD4069P
+C3 n1 bp 330p
+* ---- second integrator
+R9 bp m2 47k
+R10 m2 h2 1k
+R11 vcc h2 27k
+R12 h2 0 27k
+XB h2 m2 b2 vcc 0 n2 CA3080
+I2 vcc b2 CUT
+M5 lp n2 0 0 CD4069N
+M6 lp n2 vcc vcc CD4069P
+C4 n2 lp 330p
+* ---- resonance: what of the middle goes back, and two diodes that let more through when it gets loud
+R14 bp r1 1k
+Rv1 r1 w {20+50k*min(res,1)}
+Rv2 w g {20+50k*(1-min(res,1))}
+C7 g 0 0.22u
+R4 w s 27k
+R13 bp r 1meg
+R15 r g 100k
+D1 s r 1N4148
+D2 r s 1N4148
+Gout 0 tap lp 0 {1.6m/(1+1.5*drive)*max(0,1-2*shape)}
+Gtwo 0 tap bp 0 {1.6m/(1+1.5*drive)*(1-abs(2*shape-1))}
+Gthree 0 tap hp 0 {1.6m/(1+1.5*drive)*max(0,2*shape-1)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

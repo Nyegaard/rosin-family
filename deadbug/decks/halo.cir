@@ -1,0 +1,90 @@
+Halo
+* After the filter of the KORG MS-50, 1978: a ring of diodes. The harder two amplifiers push current through the ring, the less it
+* holds back. Behind it sits an amplifier with eight diodes round its neck, so the squeal gets rough and never gets out of hand.
+* Connections and values as in Korg's own service drawing; drawn anew here.
+.knob cut "Cutoff freq" How hard the ring is pushed
+.knob res "Peak" How much of what comes out goes back into the ring
+.knob "Edge" Moves the lead from the way out to the ring itself: everything comes through, with the peak standing in the middle of it
+.ours drive shape
+.tune 0.02u 90u
+.options vntol=1m
+.model CA3019 D(IS=1.5e-14 N=1.05 RS=5 CJO=1.6p BV=40)
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {5+70*drive^2} LIM=12 RO=100
+* ---- two amplifiers that push and pull
+I1 0 r CUT
+D1 r r1 CA3019
+D2 r1 0 CA3019
+X7a r p vcc vee p RC4558
+R61 p m 47k
+R60 m n 47k
+X7b 0 m vcc vee n RC4558
+* ---- the ring
+D43 p t CA3019
+D91 b n CA3019
+D56 t i CA3019
+D52 t o2 CA3019
+D68 i b CA3019
+D28 o2 b CA3019
+C16 i j 100u
+R53 in j 4.3k
+R51 j 0 47
+C11 t f 22n
+C12 b f 22n
+C13 o2 0 22n
+* ---- the amplifier with diodes round its neck
+X4 o2 g vcc vee y TL072
+R44 y g 220k
+C14 g h 10u
+R45 h 0 1.8k
+D9 y y1 1N4148
+D10 y1 y2 1N4148
+D11 y2 y3 1N4148
+D12 y3 g 1N4148
+D8 g y4 1N4148
+D7 y4 y5 1N4148
+D6 y5 y6 1N4148
+D5 y6 y 1N4148
+* ---- the peak knob
+RV10a y w {20+10k*max(0,1-res)}
+RV10b w 0 {20+10k*min(1,res)}
+R50 y w 2.2k
+R48 w f 2.7k
+C15 w f 2.7n
+R46 f 0 100
+.calm X7a X7b
+Gout 0 tap y 0 {3m/(1+1.5*drive)*(1-shape)}
+Gtwo 0 tap t i {36m/(1+1.5*drive)*shape}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

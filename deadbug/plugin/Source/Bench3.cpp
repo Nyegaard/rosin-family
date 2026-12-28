@@ -73,7 +73,7 @@ static void wire (std::vector<Strand>& out, const std::vector<V3>& path, float r
     std::vector<Corner> c; tube (c, path, radius, sides); out.reserve (out.size() + c.size()); for (const auto& q : c) out.push_back ({ q.at, q.n, col.x, col.y, col.z, metal, rough, (float) live });
 }
 static const V3 kTin = ink (0xceccc6), kBrass = ink (0xd8a848);
-static bool isChip (const Part& p) { return p.kind == 'U' || p.kind == 'O' || p.kind == 'N'; }
+static bool isChip (const Part& p) { return p.kind == 'U' || p.kind == 'O' || p.kind == 'N' || p.kind == 'H'; }
 static bool standsLow (const Part& p) { return isChip (p) || p.n.size() == 4 || (p.kind == 'V' && p.n[1] == 0); }      // reaches down to the copper
 static bool isCan (const std::string& m) { return m == "AC127" || m == "AC128" || m == "BC109C"; }
 
@@ -201,6 +201,8 @@ void Bench3::place (Frame& f, const Bench::Item& it)
             const Kind kind = p.model[0] == '3' ? kBottle : p.model == "6SL7" || p.model == "6SN7" ? kOctal : kNoval; const float heat = it.cut ? 0.f : heater * warm * warm; auto& t = put (kind, c, kind == kBottle ? X : unit (X * 0.98f + Z * 0.17f)); const V3 fire = mix (ink (0xff2a04), ink (0xff8a30), juce::jmin (1.f, heat)); tint (t, kGlow, fire); t.glow = 6.5f * heat; const float r = (kind == kBottle ? 3.0f : 2.97f) * k, high = (kind == kNoval ? 7.6f : kind == kOctal ? 10.6f : 9.6f) * k; const float rr = kind == kBottle ? 3.75f * k : r;
             if (! it.cut) f.prints.push_back ({ c + Y * high, X * rr, Y * (rr * kWrapAngle / 4), Z * rr, ink (0xe8e6da), cell (juce::String (p.model)), kWrap, 0.85f }); if (heat > 0.02f) { const float mid = (kind == kNoval ? 5.f : kind == kOctal ? 8.f : 9.f) * k; f.lamps.push_back ({ c + Y * mid + Z * 0.4f, fire * (2.0f * heat) }); f.lamps.push_back ({ c - Y * 1.2f, fire * (1.4f * heat) }); f.halos.push_back ({ c + Y * mid, fire * (0.34f * heat), 3.8f }); f.halos.push_back ({ c + Y * (mid * 0.45f), fire * (0.20f * heat), 2.4f }); } break;
         }
+        case 'H': if (const float on = it.cut ? 0.f : bench.ledNow (p.name); on > 0.02f) { const V3 l = colour (ledLight (p.model)), mid = at ({ it.x * U, it.y * U }, size::chipTall * k * 0.6f); f.halos.push_back ({ mid, l * (1.1f * on), 2.6f + 1.8f * on }); f.lamps.push_back ({ mid + Y * 0.8f, l * (3.f * on) }); }      // a little of it gets out
+            [[fallthrough]];
         case 'U': case 'O': case 'N': put (kChip, at ({ it.x * U, it.y * U }, 0), X); print (juce::String (p.model), at ({ it.x * U, it.y * U }, size::chipTall * k + 0.02f), 1.35f, kWhite); break;
         case 'E': case 'G':
             if (p.n.size() == 4) { put (kModule, at ({ it.x * U, it.y * U }, 0), X); const V3 top = at ({ it.x * U, it.y * U }, size::moduleTall * k + 0.02f); const bool left = (it.turn & 3) == 2; const V3 ice = ink (0xd7e4ec); if (! it.cut) f.prints.push_back ({ top - Z * 0.75f, X * (left ? -6.4f : 6.4f), -Z * 1.6f, Y, ice, cell (">"), kSheet, 1 }); print (std::abs (v) < 1e-9 ? juce::String ("off") : p.kind == 'E' ? "x" + (v < 10 ? juce::String (v, 1) : juce::String (juce::roundToInt (v))) : juce::String (write (std::round (v * 1e6) * 1e-6)) + "S", top + Z * 1.1f, 1.15f, ice); break; }

@@ -9,7 +9,7 @@
 
 namespace db
 {
-enum { Saw, Square, Triangle, Sine }; enum { kLadder, kRubber, kScream, kHothouse, kUnrest, kOwnBoard, kHowl, kRasp, kSilk, kTide, kFrost, kPrism, kBriefcase, kQuake }; enum { Many, One, Sliding, Stack }; enum { NoPedal, Fuzz, Green, Valve, Phases }; enum { LTri, LSine, LSquare, LSawDown, LChance };
+enum { Saw, Square, Triangle, Sine }; enum { kLadder, kRubber, kScream, kHothouse, kUnrest, kOwnBoard, kHowl, kRasp, kSilk, kTide, kFrost, kPrism, kBriefcase, kQuake, kWalnut, kHalo, kCathedral, kCrossroads, kOrigami, kConcertina, kFirefly, kStinger, kVenetian, kBobbin }; enum { Many, One, Sliding, Stack }; enum { NoPedal, Fuzz, Green, Valve, Phases }; enum { LTri, LSine, LSquare, LSawDown, LChance };
 
 const std::vector<Preset>& presets()
 {
@@ -123,6 +123,46 @@ const std::vector<Preset>& presets()
             { { BoardP, kQuake }, { LevelA, 0 }, { Cutoff, 60 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { Res, 0.8 }, { Shape, 0.4 }, { Drive, 0.6 }, { AttackA, 0.001 }, { DecayA, 4 }, { SustainA, 1 }, { ReleaseA, 0.12 }, { Mode, One }, { Room, 0 } } },
         { "Neighbours at Two", "The same drum left to ring for as long as it likes, with the click turned up", Riff,
             { { BoardP, kQuake }, { LevelA, 0 }, { Octave, -1 }, { Cutoff, 900 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0 }, { Res, 1 }, { Shape, 0.7 }, { Drive, 1 }, { AttackA, 0.001 }, { DecayA, 5 }, { SustainA, 1 }, { ReleaseA, 0.5 }, { Mode, One }, { PedalP, Valve }, { Amount, 0.4 }, { Tone, 0.5 }, { Room, 0.08 } } },
+        { "Good Furniture", "Two saws and a square below, into the filter of the Minimoog. The bass that started it", BassLine,
+            { { BoardP, kWalnut }, { LevelA, 0.8 }, { LevelB, 0.75 }, { FineB, 6 }, { SubP, 0.6 }, { Drive, 0.55 }, { Cutoff, 170 }, { Res, 0.36 }, { EnvCut, 3.3 }, { DecayF, 0.3 }, { SustainF, 0.1 }, { DecayA, 0.6 }, { SustainA, 0.75 }, { ReleaseA, 0.09 }, { VelCut, 1.2 }, { Mode, One }, { Tolerance, 0.2 }, { Room, 0.04 } } },
+        { "Headphones in the Input", "The old trick: the way out patched back into the way in, until the filter growls at itself", Lead,
+            { { BoardP, kWalnut }, { WaveB, Square }, { LevelB, 0.6 }, { FineB, -7 }, { Shape, 0.75 }, { Drive, 0.6 }, { Cutoff, 760 }, { Res, 0.55 }, { EnvCut, 1.8 }, { DecayF, 0.8 }, { SustainF, 0.45 }, { Track, 0.7 }, { Mode, Sliding }, { Glide, 0.08 }, { LfoWave, LSine }, { LfoRate, 5.3 }, { LfoPitch, 0.12 }, { Echo, 0.27 }, { Room, 0.2 } } },
+        { "Ring Road", "The diode ring of the MS-50, round and round. Peak is where it starts to squeal", Riff,
+            { { BoardP, kHalo }, { WaveB, Square }, { LevelB, 0.7 }, { SemiB, -12 }, { FineB, 4 }, { Drive, 0.6 }, { Cutoff, 480 }, { Res, 0.8 }, { EnvCut, 2.6 }, { DecayF, 0.28 }, { SustainF, 0.12 }, { VelCut, 1.6 }, { LfoWave, LTri }, { LfoSync, 4 }, { LfoCut, 0.7 }, { Mode, One }, { Echo, 0.18 }, { Room, 0.1 } } },
+        { "Saint Elmo", "A blue flame at the top of the mast: the ring singing over a soft chord", Chords,
+            { { BoardP, kHalo }, { LevelB, 0.6 }, { FineB, 9 }, { Shape, 0.55 }, { Drive, 0.4 }, { Cutoff, 1250 }, { Res, 0.84 }, { EnvCut, 0.9 }, { AttackF, 0.4 }, { DecayF, 1.6 }, { SustainF, 0.4 }, { AttackA, 0.18 }, { SustainA, 0.9 }, { ReleaseA, 1.2 }, { Tolerance, 0.5 }, { Chorus, 0.4 }, { Room, 0.38 }, { RoomSize, 3.5 } } },
+        { "Rose Window", "Slow strings with three peaks wandering through them like coloured light over a floor", Chords,
+            { { BoardP, kCathedral }, { LevelB, 0.8 }, { FineB, 9 }, { SemiB, 0 }, { SubP, 0.25 }, { Shape, 0.35 }, { Drive, 0.45 }, { Cutoff, 420 }, { Res, 0.55 }, { Track, 0 }, { EnvCut, 0 }, { VelCut, 0.4 }, { LfoWave, LSine }, { LfoRate, 0.16 }, { LfoCut, 2.2 }, { AttackA, 0.5 }, { SustainA, 1 }, { ReleaseA, 1.8 }, { Tolerance, 0.5 }, { Chorus, 0.5 }, { Room, 0.5 }, { RoomSize, 5 } } },
+        { "Talking Stones", "Every key flashes three lamps at once, and the peaks fall back only as fast as the light does", Riff,
+            { { BoardP, kCathedral }, { WaveB, Square }, { LevelB, 0.7 }, { SemiB, -12 }, { FineB, 3 }, { Drive, 0.65 }, { Cutoff, 130 }, { Res, 0.7 }, { Track, 0.2 }, { EnvCut, 4.6 }, { DecayF, 0.12 }, { SustainF, 0.02 }, { VelCut, 1.8 }, { Mode, One }, { Echo, 0.22 }, { EchoTime, 3 }, { Room, 0.2 }, { RoomSize, 2.5 } } },
+        { "Tuning Fork", "A little noise, and the state-variable filter whistling the tune by itself. Nothing cleaner on the bench", Lead,
+            { { BoardP, kCrossroads }, { LevelA, 0 }, { NoiseP, 0.12 }, { Cutoff, 261.63 }, { Track, 1 }, { Res, 0.98 }, { EnvCut, 0 }, { VelCut, 0 }, { Drive, 0.4 }, { AttackA, 0.02 }, { ReleaseA, 0.7 }, { Mode, Sliding }, { Glide, 0.05 }, { LfoWave, LSine }, { LfoRate, 4.8 }, { LfoCut, 0.02 }, { Echo, 0.32 }, { EchoTime, 0 }, { Room, 0.42 }, { RoomSize, 3.5 } } },
+        { "Hole in the Middle", "Both ends of the sound and none of what is between, with the gap moving slowly", Chords,
+            { { BoardP, kCrossroads }, { WaveB, Square }, { LevelB, 0.7 }, { FineB, 10 }, { Shape, 0.5 }, { Drive, 0.5 }, { Cutoff, 900 }, { Res, 0.45 }, { Track, 0.3 }, { EnvCut, 0 }, { LfoWave, LTri }, { LfoRate, 0.22 }, { LfoCut, 1.8 }, { AttackA, 0.08 }, { SustainA, 0.95 }, { ReleaseA, 0.9 }, { Tolerance, 0.4 }, { Chorus, 0.25 }, { Room, 0.32 }, { RoomSize, 3 } } },
+        { "Paper Crane", "A triangle folded six times, and unfolded again by the envelope. No filter anywhere", Lead,
+            { { BoardP, kOrigami }, { WaveA, Triangle }, { Drive, 0.5 }, { Cutoff, 900 }, { Res, 0.15 }, { Track, 0 }, { EnvCut, 3.2 }, { AttackF, 0.01 }, { DecayF, 0.9 }, { SustainF, 0.25 }, { AttackA, 0.005 }, { DecayA, 1.6 }, { SustainA, 0.6 }, { ReleaseA, 0.35 }, { VelCut, 1.6 }, { Mode, Sliding }, { Glide, 0.04 }, { LfoWave, LSine }, { LfoRate, 5 }, { LfoPitch, 0.08 }, { Echo, 0.26 }, { Room, 0.24 } } },
+        { "Fourteen Creases", "A sine on a slope, so that one side folds before the other. The lean is what makes it growl", BassLine,
+            { { BoardP, kOrigami }, { WaveA, Sine }, { WaveB, Triangle }, { LevelB, 0.35 }, { SemiB, 12 }, { FineB, 0 }, { Drive, 0.6 }, { Cutoff, 260 }, { Res, 0.5 }, { Track, 0 }, { EnvCut, 4.6 }, { DecayF, 0.34 }, { SustainF, 0.12 }, { VelCut, 2 }, { SustainA, 0.85 }, { ReleaseA, 0.08 }, { Mode, One }, { Room, 0.04 } } },
+        { "Squeezebox", "Two sines a fifth apart in the folds of eight transistors. Breathes in, breathes out", Chords,
+            { { BoardP, kConcertina }, { WaveA, Sine }, { WaveB, Sine }, { LevelB, 0.5 }, { SemiB, 12 }, { FineB, 2 }, { Drive, 0.45 }, { Cutoff, 700 }, { Res, 0.25 }, { Track, 0 }, { EnvCut, 1.6 }, { AttackF, 0.5 }, { DecayF, 1.8 }, { SustainF, 0.5 }, { AttackA, 0.09 }, { SustainA, 0.9 }, { ReleaseA, 0.6 }, { LfoWave, LSine }, { LfoRate, 0.4 }, { LfoCut, 0.6 }, { Tolerance, 0.3 }, { Chorus, 0.35 }, { Room, 0.3 } } },
+        { "Bent Spoon", "One sine, four folds and a hard touch: it talks back when you play louder", Riff,
+            { { BoardP, kConcertina }, { WaveA, Sine }, { SubP, 0.15 }, { Drive, 0.6 }, { Cutoff, 420 }, { Res, 0.6 }, { Track, 0 }, { EnvCut, 3.8 }, { DecayF, 0.3 }, { SustainF, 0.1 }, { VelCut, 2.6 }, { SustainA, 0.8 }, { ReleaseA, 0.12 }, { Mode, One }, { Echo, 0.2 }, { Room, 0.12 } } },
+        { "Struck Glass", "A flash of light and nothing else: the lamp goes out at once, the resistors take their time", Riff,
+            { { BoardP, kFirefly }, { WaveA, Triangle }, { WaveB, Sine }, { LevelB, 0.7 }, { SemiB, 19 }, { FineB, 3 }, { Drive, 0.45 }, { Shape, 0.25 }, { Cutoff, 70 }, { Res, 0.35 }, { Track, 0.35 }, { EnvCut, 6.6 }, { DecayF, 0.16 }, { SustainF, 0 }, { ReleaseF, 0.05 }, { VelCut, 1.8 }, { DecayA, 2 }, { SustainA, 1 }, { ReleaseA, 0.9 }, { Echo, 0.3 }, { EchoTime, 3 }, { Room, 0.34 }, { RoomSize, 3 } } },
+        { "Lamps in a Garden", "Soft chords behind a bulb that breathes. The quieter it gets, the darker it gets", Chords,
+            { { BoardP, kFirefly }, { WaveB, Square }, { LevelB, 0.5 }, { FineB, 8 }, { SubP, 0.2 }, { Drive, 0.4 }, { Shape, 0.15 }, { Cutoff, 210 }, { Res, 0.55 }, { Track, 0.3 }, { EnvCut, 2.6 }, { AttackF, 0.25 }, { DecayF, 1.4 }, { SustainF, 0.45 }, { VelCut, 1.4 }, { LfoWave, LSine }, { LfoRate, 0.3 }, { LfoCut, 0.9 }, { AttackA, 0.05 }, { SustainA, 1 }, { ReleaseA, 1.6 }, { Tolerance, 0.5 }, { Chorus, 0.3 }, { Room, 0.42 }, { RoomSize, 4 } } },
+        { "Black and Yellow", "The cheapest synth of its day in a very bad mood. It costs nothing to be this rude", BassLine,
+            { { BoardP, kStinger }, { WaveB, Square }, { LevelB, 0.8 }, { SemiB, -12 }, { FineB, 5 }, { Drive, 0.75 }, { Cutoff, 210 }, { Res, 0.72 }, { EnvCut, 3.4 }, { DecayF, 0.22 }, { SustainF, 0.1 }, { VelCut, 1.6 }, { SustainA, 0.85 }, { ReleaseA, 0.07 }, { Mode, One }, { Room, 0.04 } } },
+        { "Jam Jar", "The middle way out of the Wasp, buzzing against the glass", Lead,
+            { { BoardP, kStinger }, { WaveA, Square }, { LevelB, 0.6 }, { FineB, -8 }, { Shape, 0.42 }, { Drive, 0.6 }, { Cutoff, 880 }, { Res, 0.8 }, { Track, 0.8 }, { EnvCut, 1.4 }, { DecayF, 0.5 }, { SustainF, 0.4 }, { Mode, Sliding }, { Glide, 0.05 }, { LfoWave, LTri }, { LfoRate, 6.2 }, { LfoPitch, 0.14 }, { LfoCut, 0.15 }, { Echo, 0.28 }, { Room, 0.2 } } },
+        { "Slats", "One sine and five steps. As the envelope opens, they tip over one by one", Riff,
+            { { BoardP, kVenetian }, { WaveA, Sine }, { Drive, 0.5 }, { Cutoff, 180 }, { Res, 0.25 }, { Track, 0 }, { EnvCut, 5 }, { DecayF, 0.4 }, { SustainF, 0.08 }, { VelCut, 2.2 }, { SustainA, 0.8 }, { ReleaseA, 0.15 }, { Mode, One }, { Echo, 0.24 }, { Room, 0.16 } } },
+        { "West Coast Evening", "A slow tide through the blinds, into the lower of the two amplifiers and back", Lead,
+            { { BoardP, kVenetian }, { WaveA, Sine }, { WaveB, Triangle }, { LevelB, 0.25 }, { SemiB, 12 }, { FineB, 2 }, { Shape, 0.3 }, { Drive, 0.4 }, { Cutoff, 520 }, { Res, 0.45 }, { Track, 0 }, { EnvCut, 1.4 }, { AttackF, 0.15 }, { DecayF, 1.2 }, { SustainF, 0.4 }, { LfoWave, LSine }, { LfoRate, 0.23 }, { LfoCut, 1.5 }, { AttackA, 0.02 }, { SustainA, 0.85 }, { ReleaseA, 0.5 }, { Mode, Sliding }, { Glide, 0.07 }, { Echo, 0.3 }, { Room, 0.35 }, { RoomSize, 3.5 } } },
+        { "Copper Wire", "Two coils that would rather ring than behave. Low notes make them mutter", BassLine,
+            { { BoardP, kBobbin }, { LevelB, 0.7 }, { FineB, 7 }, { SubP, 0.4 }, { Drive, 0.55 }, { Cutoff, 230 }, { Res, 0.58 }, { EnvCut, 3 }, { DecayF, 0.26 }, { SustainF, 0.12 }, { VelCut, 1.4 }, { SustainA, 0.85 }, { ReleaseA, 0.08 }, { Mode, One }, { Room, 0.05 } } },
+        { "Upstairs", "The lower half of the wave folded over the line, an octave up, and the coils singing along", Lead,
+            { { BoardP, kBobbin }, { WaveA, Triangle }, { LevelB, 0.35 }, { SemiB, 7 }, { FineB, 0 }, { Shape, 0.85 }, { Drive, 0.65 }, { Cutoff, 1500 }, { Res, 0.68 }, { Track, 0.8 }, { EnvCut, 1.2 }, { DecayF, 0.7 }, { SustainF, 0.4 }, { Mode, Sliding }, { Glide, 0.06 }, { LfoWave, LSine }, { LfoRate, 5.1 }, { LfoPitch, 0.1 }, { Echo, 0.28 }, { Room, 0.25 } } },
     };
     return all;
 }

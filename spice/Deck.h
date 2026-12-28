@@ -11,6 +11,7 @@
 //   X1 plate grid cathode 12AX7                X2 + - vcc vee out TL072           X3 a b NAME: a .subckt
 //   X4 + - bias vcc vee out LM13700            an amplifier whose strength is the current into its bias pin (an OTA)
 //   X5 + - vcc vee out LM3900                  an amplifier that compares two currents, not two voltages (a Norton amplifier)
+//   X6 a k p q VTL5C3                          a lamp from a to k and, between p and q, a resistor that falls when it shines (a vactrol)
 //
 // Suffixes are SPICE's own: t g meg k m u n p f. So 1M is a thousandth; a million is 1MEG.
 // What isn't SPICE: V and I can carry a signal of the synth (OSCA, OSCB, SUB, NOISE, CUT, AMP, IN, KEY, LFO, HUM, SUPPLY) or
@@ -46,14 +47,14 @@ struct Expr                                 // a value with knobs in it, as a sm
 
 struct Model
 {
-    std::string name, type;                 // type in capitals: D, NPN, PNP, NJF, PJF, NMOS, PMOS, TRIODE, OPAMP, OTA, NORTON
+    std::string name, type;                 // type in capitals: D, NPN, PNP, NJF, PJF, NMOS, PMOS, TRIODE, OPAMP, OTA, NORTON, OPTO
     std::map<std::string, double> p;
     double get (const char* key, double otherwise) const { const auto i = p.find (key); return i == p.end() ? otherwise : i->second; }
 };
 
 struct Part
 {
-    char kind = 'R';                        // R C L V I E G D Q J M, T (valve), U (op-amp), O (OTA), N (Norton amplifier)
+    char kind = 'R';                        // R C L V I E G D Q J M, T (valve), U (op-amp), O (OTA), N (Norton amplifier), H (a lamp and a light-dependent resistor)
     std::string name;
     std::vector<int> n;                     // nodes, by number in Deck::nodes
     Expr value { 0.0 };
@@ -92,6 +93,8 @@ struct Deck
     double vntol = 3e-4;                            // .options vntol: how near the voltages have to come before a step counts as solved
     double predict = 1;                             // .options predict: 1 guesses that a voltage goes on the way it went, 0 that it stays. Hiss goes nowhere
     double tuneLo = 0, tuneHi = 0;                  // the range of the CUT current, in amps; 0 = the deck doesn't use it
+    bool tuneFine = false;                          // .tune 1u 1m fine: listen in the middle as well, for what bends there
+    bool tuneEven = false;                          // .tune 1u 1m even: spread over the knob as it is, for what has no one pitch to follow
 
     int node (const std::string& name);             // makes it if it isn't there
     int find (const std::string& name) const;

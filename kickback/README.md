@@ -53,6 +53,9 @@ and brush, maracas and cymbal let hiss into a coil that another valve pulls at s
 
 The youngest is the **Lell' UDS**, the Soviet answer to the drum synths with the hexagons: a triangle that falls with its own loudness, let through by a pair of transistors. Two drawings of it exist, so it is in the menu twice, for the bass drum, the snare and the toms.
 In the one built from single parts a resistor empties the envelopes and the drum fades in a curve; in the one with chips a transistor does it, and the drum fades in a straight line and stays longer. The kits **Discotheque, 1987** and **Palace of Culture** use them. Each of these drums keeps about a third of a core busy while it sounds, the snare close to half.
+
+![The low tom of the Lell' UDS in 3D](lell.png)
+
 The toms and the snare of the TR-909 are the most work: each keeps close to half a core busy while it sounds.
 
 A **red dot** marks a knob the original doesn't have. The ones without a dot are its own, with the names they had.

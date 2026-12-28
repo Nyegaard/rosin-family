@@ -38,7 +38,7 @@ KiCad is a registered trademark of LF Projects, LLC. Rosin and Deadbug are not a
 
 ### The boards after real synths
 
-Eighteen boards follow circuits from real instruments: filters, wave folders, a lowpass gate, resonators and one drum. The drawings are new: only what is connected to what, and the values, were taken over, and
+Twenty-one boards follow circuits from real instruments: filters, wave folders, a ring modulator, a lowpass gate, resonators and one drum. The drawings are new: only what is connected to what, and the values, were taken over, and
 each deck says at its top where from, and what in it is our own. The input mixer and the amplifier at the end are Deadbug's own, and here and there a value was
 changed so that it plays in tune.
 
@@ -61,10 +61,13 @@ changed so that it plays in tune.
 | Stinger | EDP Wasp | Lasse Köper, Martin Holters, Fabián Esqueda and Julian D. Parker, [A Virtual Analog Model of the EDP Wasp VCF](https://dafx2020.mdw.ac.at/proceedings/papers/DAFx20in22_paper_34.pdf), DAFx20in22, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Venetian | Buchla 259, the timbre circuit, by Don Buchla | Fabián Esqueda, Henri Pöntynen, Vesa Välimäki and Julian D. Parker, [Virtual Analog Buchla 259 Wavefolder](https://dafx.de/paper-archive/details/zmNQ8s5sZVhM_ObMB_D8tg), DAFx 2017. Facts only |
 | Bobbin | MSK 009 Coiler, by Matthew Skala of [North Coast Synthesis](https://northcoastsynthesis.com) | [His manual](https://files.northcoastsynthesis.com/msk-009.pdf), Copyright Matthew Skala, GNU GPL version 3. So `deadbug/decks/bobbin.cir` is under the [GNU GPL, version 3](LICENSES/GPL-3.0-or-later.txt) and no later one |
+| Lighthouse | Oberheim SEM, the filter | The circuit notes in [Highstead](https://github.com/idlefoundry/highstead) 0.1.3 by Idle Foundry, Apache License 2.0, which read Oberheim's drawings part by part. Facts only: none of its code or text is in here |
+| Pendulum | Aries AR-314, a filter | Aries' [own drawing](https://www.emusic-diy.org/_media/schematics:filters:ar314.gif), kept at E-Music DIY. Facts only |
+| Carillon | Aries AR-315, a balanced modulator | Aries' [own drawing](https://www.emusic-diy.org/_media/schematics:effects:ar315.gif), in the same place. The chip in it, the MC1595, is opened up after Motorola's data sheet. Facts only |
 
 ### The drums in Kickback
 
-Sixteen follow the drums of the Roland TR-808, seven those of the TR-606 and seven those of the TR-909. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
+Sixteen follow the drums of the Roland TR-808, seven those of the TR-606, seven those of the TR-909 and six those of the Boss DR-110. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
 drums and the layout on the bench are our own.
 
 | Drums of the TR-808 | Source |
@@ -83,7 +86,14 @@ Those fourteen decks (`kickback/decks/*6.cir` and `*9.cir`) were written anew fo
 service notes, and changed where a knob was added. They stay under the GNU AGPL, version 3. Anything wrong with them is ours, not theirs.
 The hats and cymbals of the TR-909 are recordings that belong to Roland, so they aren't here.
 
-KORG, ARP, Roland, EMS, Formanta, Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
+| Drums of the DR-110 | Source |
+|---|---|
+| Bass drum, snare, hand clap, hats and cymbal | Roland's service drawing of its [voicing board](https://www.emusic-diy.org/_media/schematics:drums:dr110b.gif), kept at E-Music DIY. Facts only: no drawing or text from it is in here |
+
+The drawing leaves two things open, and the decks say what was put there: C29 in the snare has no value on it and got that of its neighbours, and how far apart the three claps are isn't written down, so it is ten milliseconds.
+How hard you hit works at the trigger here; on the original an accent turned up the whole machine at its volume knob.
+
+KORG, ARP, Roland, Boss, EMS, Formanta, Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP, Oberheim, Aries and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
 Rosin, has approved it or has heard it, and none of these boards claims to sound the same as the instrument.
 - Results are checked against [ngspice](https://ngspice.sourceforge.io). It isn't part of this repository.
 

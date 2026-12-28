@@ -52,7 +52,7 @@ A change to one of the built-in boards becomes your own board, so the built-in o
 | Unrest | Chua's circuit, made in 1983 to be unpredictable. Cutoff takes it from a clear tone through octaves below it into chaos. Look at the scope as a **loop** |
 | Your own | Text. Press **Circuit text**, change a number, **Power on**. Or drop in a `.cir` file |
 
-Under **Real synths** are eighteen more, after circuits out of real instruments. Each has a name of its own with the real one beside it, in this list and in the list of sounds:
+Under **Real synths** are twenty-one more, after circuits out of real instruments. Each has a name of its own with the real one beside it, in this list and in the list of sounds:
 
 ![Howl, after the later MS-20 filter, in 3D](window3d.png)
 
@@ -76,6 +76,9 @@ Under **Real synths** are eighteen more, after circuits out of real instruments.
 | Stinger | EDP Wasp filter | Logic chips bent into amplifiers because they were cheap |
 | Venetian | Buchla 259 timbre circuit | Five amplifiers that tip over their rails one after the other |
 | Bobbin | North Coast Synthesis Coiler | A filter with two real coils in it |
+| Lighthouse | Oberheim SEM filter | One knob walks from the low end over the notch to the top. It rings for a long time and never whistles by itself |
+| Pendulum | Aries AR-314 filter | Two integrators that swing for a long time once pushed |
+| Carillon | Aries AR-315 balanced modulator | No filter: it multiplies oscillator A by oscillator B, which is how a bell is made. Turn up Level B |
 
 **Their knobs** have the names they have on the original where those are different: on Quake, Cutoff is **Tone** and Resonance is **Decay**, on Howl it is **Peak**, on
 Briefcase **Frequency** and **Response**. A red dot marks a knob the original doesn't have. **Drive** is one on every board but Quake, where it does what the accent did.
@@ -145,7 +148,7 @@ A mistake is answered with the line it is in and what is wrong with it. The boar
 
 ## Sounds
 
-49 of them, each about as loud as the others. Yours are saved in Documents/Rosin family/Deadbug presets.
+75 of them, each about as loud as the others. Yours are saved in Documents/Rosin family/Deadbug presets.
 Everything was tuned by measuring, not by listening. Ears outrank the numbers.
 
 ## Build and check

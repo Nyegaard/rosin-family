@@ -1,7 +1,7 @@
 # Kickback
 
 A drum machine where all sixteen drums are real circuits, solved part by part while they play. They follow the drums of Roland's TR-808 from 1980,
-and for every one of them you can choose the circuit of another machine instead: the Side Man (1959), the TR-77 (1972), the CR-78 (1978), the MFB-501 (around 1980), the TR-606 (1981), the TR-909 (1983) or the DR-110 (1983).
+and for every one of them you can choose the circuit of another machine instead: the Side Man (1959), the TR-77 (1972), the CR-78 (1978), the MFB-501 (around 1980), the TR-606 (1981), the TR-909 (1983), the DR-110 (1983) or the Lell' UDS (1987).
 There are no samples in it: a hit pulls a transistor down for a thousandth of a second, or a radio valve for a fiftieth, and what you hear is what the rest of the board does about it.
 
 ![The bass drum, with two wires to other drums](bench.png)
@@ -50,6 +50,9 @@ guiro and metallic beat under Open Hat, two pieces of wood under Rim Shot and Cl
 
 The oldest is the **Side Man**, a cabinet from 1959 and the first drum machine you could buy. Ten drums, all radio valves at 300 volts: seven are held a hair short of humming and get a push,
 and brush, maracas and cymbal let hiss into a coil that another valve pulls at some fifteen times a second. The brush lives under Snare Drum and the temple blocks under the congas. The kits **Music Room, 1959** and **Grandfather Clock** use it.
+
+The youngest is the **Lell' UDS**, the Soviet answer to the drum synths with the hexagons: a triangle that falls with its own loudness, let through by a pair of transistors. Two drawings of it exist, so it is in the menu twice, for the bass drum, the snare and the toms.
+In the one built from single parts a resistor empties the envelopes and the drum fades in a curve; in the one with chips a transistor does it, and the drum fades in a straight line and stays longer. The kits **Discotheque, 1987** and **Palace of Culture** use them. Each of these drums keeps about a third of a core busy while it sounds, the snare close to half.
 The toms and the snare of the TR-909 are the most work: each keeps close to half a core busy while it sounds.
 
 A **red dot** marks a knob the original doesn't have. The ones without a dot are its own, with the names they had.
@@ -69,8 +72,8 @@ The closed hat stops the open one, as on the original. Here it does so a chunk o
   the three claps are; ten milliseconds is a guess.
 - The circuits after the **TR-77, CR-78 and MFB-501**: the drums that ring lie 40 to 89 dB from ngspice with finer steps and those made of hiss 29 to 54 dB, all but one within 0.1 dB in loudness. As it plays, a hat or a cymbal is up to 2 dB off.
   The CR-78's cow bell and the two guiros hum by themselves and are somewhere else in their round, so only their loudness can be compared: within 1.2 dB. Pitches and lengths of the TR-77 and the CR-78 were set against the tables in Roland's service notes.
-- The circuits after the **Side Man**: the seven drums that ring lie 45 to 77 dB from ngspice with finer steps, brush and maracas 42 dB, all within 0.1 dB in loudness. In the cymbal the valve that shivers is somewhere else in its round than ngspice's,
-  so its waves can only be compared where the two happen to agree: there within 1%.
+- The circuits after the **Side Man**: the seven drums that ring lie 45 to 77 dB from ngspice with finer steps, brush and maracas 42 dB, and the cymbal, once both have been switched on for equally long, 43 dB; all within 0.1 dB in loudness.
+- The circuits after the **Lell' UDS**: their oscillator never stops and slides all the time, so the waves drift apart, and pitch and loudness are compared instead: from 30 to 200 ms after a hit they are within 5 cents and 0.3 dB of ngspice's, which finds no way to begin with one of the ten, the high tom with chips.
 - Against **a real one of any of these machines**: never done. The circuits are from published studies and values, and the loudness of the drums against each other was set by measurements.
 
 ## Build and check

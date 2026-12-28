@@ -1,0 +1,137 @@
+Lell UDS, chips, Low Tom
+* A tom on the Lell' UDS, a drum synth made in the Soviet Union in 1987: a triangle that falls, and a click.
+* There are two drawings of it. This is the one with three chips, where a transistor stands in for the resistor that empties the envelopes.
+* Which part goes where, and what each one is, was read from that drawing at ruskeys.net; drawn anew here. It has one circuit and a panel full of
+* knobs for every drum; here the knobs that a drum doesn't need stay where they are, and the parts behind the ones at nothing are left out.
+* What is inside the chips is taken from the other one. This drawing leaves many capacitors without a number: those two of the envelopes are
+* mine, the rest is from the other drawing too.
+.knob tone "Tone" How high the drum is: a resistor, as on the original
+.knob res "Decay" How long it stays: how far a transistor is shut, as on the original
+.knob shape "Space" How far it falls: a resistor, as on the original
+.knob amount "Level" The volume knob, as on the original
+.strike 1m
+.warm 1.2
+.model KT315 NPN(IS=1e-14 BF=100 VAF=100 CJE=1e-11 CJC=5e-12)
+.model KT361 PNP(IS=1e-14 BF=100 VAF=100 CJE=1e-11 CJC=5e-12)
+.model KP303 NJF(VTO=-2.2 BETA=0.7m LAMBDA=4m IS=1e-14)
+.model KP303T NJF(VTO=-2.2 BETA=0.7m LAMBDA=4m IS=1e-14 SPREAD=0)
+.model KD522 D(IS=2.52e-9 N=1.752)
+.model KD522X6 D(IS=2.52e-9 N=10.512 EG=6.66 XTI=18)
+.model KD522X9 D(IS=2.52e-9 N=15.768 EG=9.99 XTI=27)
+.model K553UD2 OPAMP(GBW=1Meg RO=75 HEAD=1.2 SLEW=5e5)
+* ---- power, and the pad: a crystal that you push. What it gives dies away in a few thousandths of a second
+Vcc vcc 0 SUPPLY 9
+Vee vee 0 SUPPLY -9
+Vop ref 0 SUPPLY -4.9
+Vacc acc 0 ACCENT 0.6
+Vkey key trn KEY 0.6
+Vtr trn 0 TRIG -5
+Ekey pad 0 acc key 1 RO=1k
+* mine: however hard you push, it can't give more than the supply
+Dmax pad vcc KD522
+D34 pad op KD522
+Cpad op 0 .1u
+Rpad op 0 47k
+* ---- the way in
+C6 op b1 .47u
+R5 b1 vee 300k
+J1 vcc b1 e KP303
+R10 e vee 10k
+* ---- how loud the drum is: filled at once, emptied slowly
+Q2 vcc e e2 KT315
+R6 e2 vee 4.7k
+D1 e2 n1 KD522
+C7 n1 vee .47u
+R13 n1 d6 100k
+J6 d6 g6 ref KP303T
+R15 g6 s6 470k
+R19 s6 ref {4.7k*(0.95-0.6452*(1-res)^2.57)+22.493k}
+R14 s6 vee {24k+4.7k*(0.05+0.6452*(1-res)^2.57)}
+Rlk6 n1 ref 22Meg
+J7 vcc n1 s7 KP303
+R24 s7 vee 47k
+* ---- a pair of transistors that lets through as much of the drum as the envelope says
+R28 s7 n2 5.1k
+C12 n2 vee .15u
+Q11 vcc n2 e11 KT315
+D9 e11 n3 KD522X6
+R37 n3 vee 1k
+R40 n3 b14 47k
+R45 b14 t14 470k
+R48a vcc t14 34k
+R48b t14 vee 13k
+Q14 vcc b14 e14 KT315
+R119 e14 b8 4.3k
+R120 b8 vee 1.9k
+Q8 c8 b8 e8 KT315
+R121 e8 vee 1.5k
+Q9a ota otg c8 KT315
+Q9b otb bt c8 KT315
+R122 vcc ota 4.3k
+R123 vcc otb 4.3k
+R54 otg 0 470
+R67 ota otm 47k
+R68 otb otp 47k
+R74 otm ot 47k
+R75 otp 0 47k
+X9 otp otm vcc vee ot K553UD2
+R61 w bt 5.6k
+R69 bt 0 470
+* ---- how high it is: the same envelope once more, but only the top of it
+R29 s7 n13 1k
+C13 n13 vee 1u
+Q12 vcc n13 e12 KT315
+D12 e12 x1 KD522X9
+R41 x1 x2 220
+R42 x2 vee 510
+R42a x2 sp {4.7k*(1-shape)+10}
+R42b sp vee {4.7k*shape+10}
+R49 sp b16 10k
+R58 tp b16 20k
+R59 vcc tp {4.7k*(1-(0.4265+0.0497*tone^1.24))+10}
+R55 tp vee {4.7k*(0.4265+0.0497*tone^1.24)+1k}
+* ---- the drum: a capacitor that is filled by one transistor and emptied by the other, and an op-amp that says whose turn it is
+Q16 c16 b16 e16 KT315
+R62 vcc c16 4.7k
+R63 e16 vee 4.7k
+Q17 tri c16 e17 KT361
+R76 e17 k31 1k
+D31 sq k31 KD522
+Q18 tri e16 e18 KT315
+R70 e18 k30 1k
+D30 k30 sq KD522
+C21 tri 0 .47u
+X11 q11 tri vcc vee sq K553UD2
+R85 q11 0 10k
+R88 sq q11 47k
+Q19 vcc tri e19 KT315
+R96 e19 vee 10k
+C25 e19 x25 20u
+R82 x25 w 4.7k
+D32 0 w KD522
+* ---- the click: the pad itself, through an op-amp that is a hair short of whistling at 3200 Hz
+C17 e k1 3300p
+R77 k1 m12 15k
+C22 m12 o12 3300p
+R89 m12 o12 15k
+R84a o12 p12 {47k*0.42}
+R84b p12 0 {47k*0.58}
+X12 p12 m12 vcc vee o12 K553UD2
+R92 o12 ck 4.3k
+R56 ck 0 1k
+R97a ck cs {47k*(1-0.25)}
+R97b cs 0 {47k*0.25}
+R98 cs mix 30k
+* ---- the mixer, and the volume knob
+R86 ot mt 10k
+R95 mt mix 30k
+R94 mt 0 4.7k
+R93 mix 0 30k
+Q20 vcc mix e20 KT315
+R99 e20 vee 4.7k
+C28 e20 x28 10u
+Rva x28 out {47k*(1-amount^1.6)+10}
+Rvb out 0 {47k*amount^1.6+10}
+.out out 0 6.19
+.options vntol=2m predict=0
+.end

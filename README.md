@@ -10,7 +10,7 @@ while you play. Take a resistor out and you hear what happens when that resistor
 | | |
 |---|---|
 | [Deadbug](deadbug/README.md) | An eight-voice synth soldered together in the air over a sheet of copper. Five boards of its own, twenty-six after circuits from real instruments, four pedals, and one you write yourself |
-| [Kickback](kickback/README.md) | A drum machine: sixteen drums after the TR-808, sixty-seven after the Side Man, TR-77, CR-78, MFB-501, TR-606, TR-909 and DR-110, each a circuit of its own, with wires between them if you like |
+| [Kickback](kickback/README.md) | A drum machine: sixteen drums after the TR-808, seventy-seven after the Side Man, TR-77, CR-78, MFB-501, TR-606, TR-909, DR-110 and a Soviet drum synth, the Lell' UDS, each a circuit of its own, with wires between them if you like |
 | [spice](spice) | The solver they share, and a bin of 86 real parts. Plain C++, no JUCE |
 | [solid](solid) | Parts, wires and glass with depth, drawn by the graphics card. The shapes are after [Kelvin](https://github.com/hridaya423/kelvin). Needs JUCE only to reach OpenGL |
 | [drawing](drawing) | Lays out and wires a circuit the way an engineer draws it, and edits it with your hands. Built on [Kelvin](https://github.com/hridaya423/kelvin). Plain C++, no JUCE |

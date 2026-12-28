@@ -72,7 +72,7 @@ changed so that it plays in tune.
 
 ### The drums in Kickback
 
-Sixteen follow the drums of the Roland TR-808, seven those of the TR-606, seven those of the TR-909, six those of the Boss DR-110, thirteen those of the TR-77, fourteen those of the CompuRhythm CR-78, ten those of the MFB-501 and ten those of the Wurlitzer Side Man. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
+Sixteen follow the drums of the Roland TR-808, seven those of the TR-606, seven those of the TR-909, six those of the Boss DR-110, thirteen those of the TR-77, fourteen those of the CompuRhythm CR-78, ten those of the MFB-501, ten those of the Wurlitzer Side Man and ten those of the Lell' UDS. The drawings are new here too: what is connected to what, and the values, were taken over, and the knobs with a red dot, the wires between
 drums and the layout on the bench are our own.
 
 | Drums of the TR-808 | Source |
@@ -116,7 +116,16 @@ The patent gives no values for the second tom, the second temple block, the wood
 Two resistors, a capacitor and a coil are printed ten or a thousand times too small or too large to work, and the decks say what was put there. The hiss came from a valve at 27 megahertz; here it comes from outside.
 The cymbal's valve, a 6BA6, is two of Koren's triodes side by side, set to its data sheet, and two parts that share its current between plate and screen.
 
-KORG, ARP, Roland, CompuRhythm, Boss, MFB, Vox, Hammond, Wurlitzer, EMS, Formanta, Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP, Oberheim, Aries and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
+| Drums of the Lell' UDS, a Soviet drum synth of 1987 | Source |
+|---|---|
+| Bass drum, snare and three toms, built from single parts | A [drawing of it](http://www.ruskeys.net/pasp/leluds/c/udscxem.jpg) kept at ruskeys.net. Facts only |
+| The same five with three chips | [Another drawing](http://www.ruskeys.net/pasp/leluds/c/leluds2.jpg) in the same place, scanned by Pedro Granja. Facts only |
+
+It is one circuit with a panel full of knobs. For each drum the knobs that it doesn't need stay where they are, and what is behind the ones at nothing is left out: the hiss of the drum and the toms, the click of the snare, and a second, noisy click.
+The hiss came from a chain of memory cells; here it comes from outside. The first drawing prints the envelopes' capacitors ten times too small for the knobs beside them. The second leaves many capacitors without a number, and the voltage that holds its decay knobs is a guess;
+what is inside its chips is taken from the first one. How hard a pad pushes is a guess too, and in the second a diode keeps it below the supply. The transistors have typical numbers.
+
+KORG, ARP, Roland, CompuRhythm, Boss, MFB, Vox, Hammond, Wurlitzer, EMS, Formanta, Lell', Steiner-Parker, Moog, Minimoog, Serge, Buchla, EDP, Oberheim, Aries and North Coast Synthesis are the names of their owners. They are here only to say what a circuit follows. None of them has anything to do with
 Rosin, has approved it or has heard it, and none of these boards claims to sound the same as the instrument.
 - Results are checked against [ngspice](https://ngspice.sourceforge.io). It isn't part of this repository.
 

@@ -605,7 +605,7 @@ rs ..............x.
 cy X...............)" },
           {}, "", { { "bd", "side" }, { "sd", "side" }, { "mt", "side" }, { "ht", "side" }, { "rs", "side" }, { "cy", "side" }, { "mc", "side" }, { "hc", "side" }, { "cl", "side" }, { "ma", "side" } } },
 
-        { "Grandfather Clock", "Valves from 1959 over the TR-808's bass drum and the TR-909's clap. Sixty years apart, and they get along",
+        { "Grandfather Clock", "Valves from 1959 over the TR-808's bass drum and the TR-909's clap. Twenty years and a transistor apart, and they get along",
           { { Tempo, 116 }, { at (bd, Decay), 0.55 }, { at (bd, Level), 0.62 }, { at (cp, Level), 0.42 }, { at (cp, Send), 0.35 }, { at (sd, Level), 0.45 }, { at (cy, Level), 0.4 }, { at (mc, Send), 0.35 }, { at (hc, Send), 0.35 }, { at (rs, Send), 0.3 }, { Swing, 0.18 }, { Room, 0.2 } },
           { R"(length 16
 bd X...X...X...X...
@@ -625,6 +625,55 @@ rs ............x..x............x.xx
 cl ..........................x.x...
 cy X...............................)" },
           {}, "", { { "cp", "909" }, { "sd", "side" }, { "rs", "side" }, { "cy", "side" }, { "mc", "side" }, { "hc", "side" }, { "cl", "side" }, { "ma", "side" } } },
+
+        // A drum synth of 1987, once after each of its two drawings
+        { "Discotheque, 1987", "A Soviet drum synth with the hats of a TR-606: synth pop, and toms that fall down the stairs",
+          { { Tempo, 122 }, { at (bd, Decay), 0.55 }, { at (bd, Level), 0.55 }, { at (sd, Level), 0.55 }, { at (sd, Extra), 0.55 }, { at (sd, Send), 0.45 }, { at (lt, Decay), 0.75 }, { at (mt, Decay), 0.75 }, { at (ht, Decay), 0.75 }, { at (lt, Extra), 0.65 }, { at (mt, Extra), 0.65 }, { at (ht, Extra), 0.65 }, { at (lt, Pan), 0.4 }, { at (ht, Pan), -0.4 }, { at (lt, Send), 0.4 }, { at (mt, Send), 0.4 }, { at (ht, Send), 0.4 }, { at (ch, Level), 0.42 }, { at (oh, Level), 0.4 }, { Room, 0.25 } },
+          { R"(length 16
+bd X.......X.x.....
+sd ....X.......X...
+ch x.x.x.x.x.x.x.x.
+oh ..............x.)",
+            R"(length 32
+bd X.......X.x.....X.......X.x.....
+sd ....X.......X.......X.......X...
+ch x.x.x.x.x.x.x.x.x.x.x.x.x.x.....
+ht ........................X.x.....
+mt ..........................x.X...
+lt ............................x.X.)",
+            R"(length 16
+bd X..x..X...X..x..
+sd ....X.......X..x
+ch xoxoxoxoxoxoxoxo
+ht ..x.......x.....
+mt .....x.......x..
+lt .......x.......X)",
+            R"(length 16
+bd X...X...X...X...
+sd ....X.......X...
+ht X.xx............
+mt ....X.xx........
+lt ........X.xxX.X.)" },
+          {}, "", { { "bd", "uds" }, { "sd", "uds" }, { "lt", "uds" }, { "mt", "uds" }, { "ht", "uds" }, { "ch", "606" }, { "oh", "606" } } },
+
+        { "Palace of Culture", "The same drum synth after its other drawing, slow and wide, with a TR-909's clap and a cymbal of radio valves",
+          { { Tempo, 96 }, { at (bd, Decay), 0.55 }, { at (bd, Extra), 0.4 }, { at (sd, Decay), 0.55 }, { at (sd, Tone), 0.4 }, { at (sd, Level), 0.55 }, { at (sd, Send), 0.5 }, { at (lt, Decay), 0.7 }, { at (mt, Decay), 0.7 }, { at (ht, Decay), 0.7 }, { at (lt, Pan), 0.45 }, { at (ht, Pan), -0.45 }, { at (lt, Send), 0.5 }, { at (mt, Send), 0.5 }, { at (ht, Send), 0.5 }, { at (cp, Level), 0.38 }, { at (cp, Send), 0.4 }, { at (cy, Level), 0.42 }, { Room, 0.35 } },
+          { R"(length 16
+bd x.....o.x.......
+sd ....X.......X...
+cp ............x...
+ch o.o.x.o.o.o.x.o.
+cy X...............)",
+            R"(length 32
+bd x.....o.x.......x.....o.x.......
+sd ....X.......X.......X...........
+cp ............x...................
+ch o.o.x.o.o.o.x.o.o.o.x.o.........
+ht ........................X..x....
+mt ..........................x..X..
+lt ............................x..X
+cy X...............................)" },
+          {}, "", { { "bd", "udsb" }, { "sd", "udsb" }, { "lt", "udsb" }, { "mt", "udsb" }, { "ht", "udsb" }, { "cp", "909" }, { "cy", "side" } } },
     };
     return all;
 }
@@ -632,7 +681,7 @@ cy X...............................)" },
 Values valuesOf (int i) { auto v = defaults(); for (const auto& [k, x] : kits()[(size_t) i].values) v[(size_t) k] = (float) x; v[Volume] = (float) levelOf (i); return v; }
 double levelOf (int i)
 {
-    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5, 2.5, 3.5, -2, 4, 4, 2.5, 1.5, 5, 0 };
+    static const double all[] { 0, -5, 0, -1.5, 0, -4.5, 4, 0, 5, 1, -1.5, 1, 0, -1.5, -4, -3, 0, 2.5, 1.5, 2.5, 2.5, 3.5, -2, 4, 4, 2.5, 1.5, 5, 0, -1, -2.5 };
     return i >= 0 && i < (int) (sizeof all / sizeof *all) ? all[i] : 0;
 }
 } // namespace kb

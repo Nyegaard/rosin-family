@@ -23,6 +23,7 @@
 // near their rails (.calm), so that they can be solved as straight lines, which op-amps are comparators that only ever jump
 // from one side to the other (.flip), where Cutoff isn't a frequency (.percent), how long a hit lasts and how often it comes (.strike, and KEY2 for the last of them) the pitches of the six square waves (.metal)
 // and how long it has been switched on before the first hit, where something in it never stops (.warm).
+// A field-effect transistor's .model can say how far its VTO strays with the serial number (SPREAD): 1 is as usual, 0 is one that somebody trimmed by hand.
 #include "Simd.h"
 #include <array>
 #include <cstdint>

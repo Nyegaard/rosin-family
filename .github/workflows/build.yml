@@ -110,7 +110,7 @@ jobs:
         run: |
           mkdir unpacked && ditto -x -k out/$NAME-Mac.zip unpacked && ls -la "unpacked/$NAME for Mac"
           for x in component:Components vst3:VST3; do test "$(readlink "unpacked/$NAME for Mac/${x#*:} (drag $NAME.${x%:*} here)")" = "/Library/Audio/Plug-Ins/${x#*:}"; done
-          ls -lde /Library/Audio/Plug-Ins/Components /Library/Audio/Plug-Ins/VST3
+          ls -lde /Library/Audio/Plug-Ins/Components; ls -lde /Library/Audio/Plug-Ins/VST3 || echo "no VST3 folder on a new Mac: READ ME FIRST says how to make it"
       - name: Ask Apple's own checker about the Audio Unit
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components; ditto "out/$NAME for Mac/$NAME.component" ~/Library/Audio/Plug-Ins/Components/$NAME.component

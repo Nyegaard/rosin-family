@@ -1,0 +1,105 @@
+Carillon
+* After the AR-315 balanced modulator of Aries, a system of modules from the 1970s that was sold as kits. No filter: it multiplies one wave by the other, and
+* what comes out is the sum and the difference of their pitches and neither of the two. That is how a bell is made.
+* The chip in it is Motorola's MC1595, which stands here opened up, after Motorola's own data sheet. Connections and values round it as in
+* Aries' own drawing, kept at E-Music DIY; drawn anew here.
+.knob cut "Depth" How much of oscillator B gets to work on the rest. The envelope opens this
+.knob res "Off balance" The null trimmer: turned away from the middle, the first wave gets through as it is
+.knob "Slope" The other null trimmer: lets oscillator B through as it is
+.ours cut drive
+.tune 20u 2.5m even
+.options vntol=1m
+.model CHIP NPN(IS=5e-16 BF=120 BR=2 VAF=90 CJE=1e-12 CJC=8e-13)
+.model LM301A OPAMP(GBW=3e6 RO=75 HEAD=1.5)
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- what is multiplied: oscillator A, the square below and the hiss on one side
+Vosca osca 0 OSCA 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {6+74*drive^2} LIM=9 RO=100
+R3 in x1 10k
+* ---- and what it is multiplied by: oscillator B, with a gain cell of ours for the depth
+Voscb oscb 0 OSCB 5
+Rb oscb i1 47k
+R31 i1 0 470
+X6 i1 0 b6 vcc vee i2 LM13700
+I6 vcc b6 CUT
+R32 i2 0 8.2k
+C32 i2 0 220p
+X7 i2 i3 vcc vee i3 TL072
+.calm X7
+R4 i3 y1 10k
+* ---- the two null trimmers
+R20 vcc na 10k
+R21 na 0 2.2k
+R22 vee nb 10k
+R23 nb 0 2.2k
+RV5a na y2 {5k*(1-min(res,1.1)*0.9)+10}
+RV5b y2 nb {5k*(1+min(res,1.1)*0.9)+10}
+RV6a na x2 {5k*(1-shape*0.9)+10}
+RV6b x2 nb {5k*(1+shape*0.9)+10}
+* ---- inside the chip: a pair for each wave, two diodes that take the logarithm, and four transistors that multiply
+Q1 k1 x1 e1 CHIP
+Q2 k2 x2 e2 CHIP
+R10 e1 e2 10k
+Q3 pin1 pin1 k1 CHIP
+Q4 pin1 pin1 k2 CHIP
+Q5 t1 y1 e5 CHIP
+Q6 t2 y2 e6 CHIP
+R11 e5 e6 10k
+Q7 o1 k1 t1 CHIP
+Q8 o2 k2 t1 CHIP
+Q9 o2 k1 t2 CHIP
+Q10 o1 k2 t2 CHIP
+* ---- its currents: one set by R7, one by R8 and the gain trimmer
+Q13 p13 p13 m1 CHIP
+R13 m1 vee 500
+Q14 e1 p13 m2 CHIP
+R14 m2 vee 500
+Q15 e2 p13 m3 CHIP
+R15 m3 vee 500
+R7 p13 0 12k
+Q16 p3 p3 m4 CHIP
+R16 m4 vee 500
+Q17 e5 p3 m5 CHIP
+R17 m5 vee 500
+Q18 e6 p3 m6 CHIP
+R18 m6 vee 500
+R8 p3 0 11.8k
+* ---- the way out: one amplifier takes the two halves from each other
+R1 vcc pin1 3.3k
+R24 vcc o1 3.3k
+R25 vcc o2 3.3k
+R26 o2 0 22k
+C26 o2 0 330p
+R27 out o1 22k
+C27 out o1 330p
+X8 o2 o1 vcc vee out LM301A
+Gout 0 tap out 0 {1m}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

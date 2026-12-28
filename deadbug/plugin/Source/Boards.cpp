@@ -35,13 +35,16 @@ const BoardAbout& aboutBoard (int board)
         { "Stinger", "stinger", "EDP Wasp filter", "Logic chips bent into amplifiers because they were cheap. Dirty at any level" },
         { "Venetian", "venetian", "Buchla 259 timbre circuit", "Five amplifiers that tip over their rails one after the other, like slats. No filter. Feed it a sine" },
         { "Bobbin", "bobbin", "North Coast Synthesis Coiler", "A filter with two real coils in it. Lively, and in the bass it won't quite sit still" },
+        { "Lighthouse", "lighthouse", "Oberheim SEM filter", "One knob walks from the low end over the notch to the top. Open and polite, and it never whistles by itself" },
+        { "Pendulum", "pendulum", "Aries AR-314 filter", "Two integrators in a loop that swing for a long time once pushed, and always come to rest" },
+        { "Carillon", "carillon", "Aries AR-315 balanced modulator", "No filter: it multiplies oscillator A by oscillator B. That is how a bell is made, so turn up Level B" },
     };
     return all[(size_t) std::clamp (board, 0, kBoards - 1)];
 }
 const char* deckText (int board)
 {
 #define DECK(x) std::string (Decks::x##_cir, (size_t) Decks::x##_cirSize)
-    static const std::array<std::string, kBoards> all { DECK (ladder), DECK (rubber), DECK (scream), DECK (hothouse), DECK (unrest), DECK (first), DECK (howl), DECK (rasp), DECK (silk), DECK (tide), DECK (frostbite), DECK (prism), DECK (briefcase), DECK (quake), DECK (walnut), DECK (halo), DECK (cathedral), DECK (crossroads), DECK (origami), DECK (concertina), DECK (firefly), DECK (stinger), DECK (venetian), DECK (bobbin) };
+    static const std::array<std::string, kBoards> all { DECK (ladder), DECK (rubber), DECK (scream), DECK (hothouse), DECK (unrest), DECK (first), DECK (howl), DECK (rasp), DECK (silk), DECK (tide), DECK (frostbite), DECK (prism), DECK (briefcase), DECK (quake), DECK (walnut), DECK (halo), DECK (cathedral), DECK (crossroads), DECK (origami), DECK (concertina), DECK (firefly), DECK (stinger), DECK (venetian), DECK (bobbin), DECK (lighthouse), DECK (pendulum), DECK (carillon) };
 #undef DECK
     return all[(size_t) std::clamp (board, 0, kBoards - 1)].c_str();
 }

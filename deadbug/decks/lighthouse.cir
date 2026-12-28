@@ -1,0 +1,92 @@
+Lighthouse
+* After the filter of the Synthesizer Expander Module, the SEM, that Oberheim brought out in 1974: two integrators and an
+* adder, and one knob that walks from the low end over the notch to the top. It never whistles by itself: two diodes see to that.
+* Which part goes where, and what each one is, comes from the notes of the Highstead project (Idle Foundry, Apache-2.0). Drawn anew.
+.knob cut "Frequency" Where the filter closes
+.knob res "Resonance" How little of the middle is held back. Rings for a long time at the end, but never by itself
+.knob "Low, notch, high" Low end, then both ends without the middle, then the top. The last bit is the middle alone, which is a click at the other end of the original's knob
+.ours drive
+.tune 1.6u 2.6m
+.options vntol=1m
+.model 2N4302 NJF(VTO=-2 BETA=6e-4 LAMBDA=3e-3 IS=1e-14)
+.model LM301A OPAMP(GBW=5e6 RO=75 HEAD=1.5)
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {6+94*drive^2} LIM=12 RO=100
+* ---- the adder: what comes in, the low end, and what the resonance knob leaves of the middle
+C15 in c15 0.15u
+R135 c15 x 220k
+R139 hp x 100k
+R138 lp x 100k
+C18 lp x 10p
+X12 0 x vcc vee hp LM301A
+* ---- first integrator: a current into 300p, and a transistor that listens to it without touching
+R142 hp p13 100k
+R144 p13 0 220
+R145 n13 0 220
+X13 p13 n13 b13 vcc vee g1 CA3080
+R146 abc b13 15k
+C20 g1 0 300p
+J39 vcc g1 bp 2N4302
+R147 bp vee 15k
+* ---- second integrator, the same again
+R148 bp p15 100k
+R150 p15 0 220
+R151 n15 0 220
+X15 p15 n15 b15 vcc vee g2 CA3080
+R152 abc b15 15k
+C21 g2 0 300p
+J40 vcc g2 lp 2N4302
+R153 lp vee 15k
+Iabc vcc abc CUT
+* ---- resonance: the knob, and two diodes that hold on harder the louder it rings
+X14 bp bpb vcc vee bpb LM741
+RV516a bpb w {50k*(1-(1-min(res,1))^2)+10}
+RV516b w 0 {50k*(1-min(res,1))^2+10}
+R157 w rc 33k
+R159 bpb da 47k
+R158 da 0 10k
+D11 da dl 1N4148
+D12 dl da 1N4148
+R156 dl rc 100k
+C22 rc x 0.33u
+* ---- the knob from the low end to the top
+X16 lp lpb vcc vee lpb LM741
+RV519a lpb q {50k*min(1,shape/0.9)+10}
+RV519b q hp {50k*(1-min(1,shape/0.9))+10}
+X17 q no vcc vee no LM741
+.calm X14 X16 X17
+Gout 0 tap no 0 {2m/(1+1.5*drive)*(1-max(0,10*shape-9))}
+Gtwo 0 tap bpb 0 {2m/(1+1.5*drive)*max(0,10*shape-9)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

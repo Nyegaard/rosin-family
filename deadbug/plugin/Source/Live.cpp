@@ -42,6 +42,7 @@ Tuning tune (const std::string& text)
         {
             const double amps = deck.tuneLo * std::pow (deck.tuneHi / deck.tuneLo, i / (n - 1.0)); sig[sCut] = amps; b.settle (sig);
             const double f = last > 0 ? peakOf (b, last * 0.4, last * 1.2, 13) : peakOf (b, 300, 400000, 90); if (f <= 0) { if (last > 0 && last < 60) break; continue; }
+            if (last <= 0) { sig[sCut] = amps / 1.5; b.settle (sig); const double lower = peakOf (b, 300, 400000, 90); if (lower <= 0 || lower > 0.9 * f || lower < 0.35 * f) continue; }      // the first one has to move with the current, or it is a bump that belongs to something else
             if (found2.empty() || std::log2 (f) < found2.back().first - 0.002) { found2.push_back ({ std::log2 (f), std::log2 (amps) }); last = f; }
         }
         std::reverse (found2.begin(), found2.end());

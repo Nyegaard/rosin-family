@@ -38,8 +38,8 @@ Rv5 in dry {20+10k*max(0,2*shape-1)}
 Rv6 dry 0 {20+10k*min(1,2-2*shape)}
 R12 dry s 100k
 R13 lp s 100k
-Rv1 w s {200+100k*min(res,1)^1.7}
-Rv2 w 0 {200+100k*(1-min(res,1)^1.7)}
+Rv1 w s {200+100k*min(res,1)^3.4}
+Rv2 w 0 {200+100k*(1-min(res,1)^3.4)}
 R17 bp w 51k
 R43 bp za 22k
 D4 zb za Z4V7

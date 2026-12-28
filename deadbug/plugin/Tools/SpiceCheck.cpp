@@ -62,7 +62,7 @@ static void stop (int part, int of)
 }
 
 // ================================================================== ngspice
-struct Case { std::string name, text; double hz, seconds; double cut = 0; std::vector<std::pair<int, double>> knob; double level = 0.64, second = 0, cutHz = 0, kick = 1; double step = 1 / 96000.0; int harmonics = 0; };
+struct Case { std::string name, text; double hz, seconds; double cut = 0; std::vector<std::pair<int, double>> knob; double level = 0.64, second = 0, cutHz = 0, kick = 1; double step = 1 / 96000.0; int harmonics = 0; double from = 0.01; };
 static std::string str (double x) { char b[40]; std::snprintf (b, sizeof b, "%.12g", x); return b; }
 static int partials (const Case& c) { return c.harmonics > 0 ? c.harmonics : std::max (1, (int) (12000 / c.hz)); }
 static double saw (const Case& c, double t) { double y = 0; const int n = partials (c); for (int k = 1; k <= n; ++k) y += std::sin (6.283185307179586 * k * c.hz * t) / k * (0.5 + 0.5 * std::cos (3.14159265358979 * k / (n + 1))); return -y * 0.6366197723675814; }
@@ -120,7 +120,7 @@ static void chaos (const std::string& exe, const std::string& folder, int part, 
 }
 static std::vector<Case> three (const std::string& text, const std::string& name)      // a filter board: quiet and low, driven, and close to singing
 {
-    std::vector<Case> all; for (int k = 0; k < 3; ++k) { Case c; c.text = text; c.name = name + "-" + "abc"[k]; c.hz = k == 0 ? 110 : k == 1 ? 220 : 880; c.seconds = 0.05; c.cutHz = k == 0 ? 800 : k == 1 ? 2500 : 6000; c.cut = tune (c.text).amps (c.cutHz); c.knob = { { vRes, k == 0 ? 0.3 : k == 1 ? 0.7 : 0.94 }, { vDrive, k == 0 ? 0.4 : k == 1 ? 0.8 : 0.45 }, { vShape, k == 1 ? 0.3 : 0.0 } }; if (const auto d = spice::read (text); d.clock > 0) { c.cutHz = 0; c.cut = 1e-5; c.level = 0; c.seconds = 0.2; c.step = d.longest; } all.push_back (c); } return all;
+    std::vector<Case> all; for (int k = 0; k < 3; ++k) { Case c; c.text = text; c.name = name + "-" + "abc"[k]; c.hz = k == 0 ? 110 : k == 1 ? 220 : 880; c.seconds = 0.05; c.cutHz = k == 0 ? 800 : k == 1 ? 2500 : 6000; c.cut = tune (c.text).amps (c.cutHz); c.knob = { { vRes, k == 0 ? 0.3 : k == 1 ? 0.7 : 0.94 }, { vDrive, k == 0 ? 0.4 : k == 1 ? 0.8 : 0.45 }, { vShape, k == 1 ? 0.3 : 0.0 } }; if (const auto d = spice::read (text); d.clock > 0) { c.cutHz = 0; c.cut = 1e-5; c.level = 0; c.seconds = 0.2; c.step = d.longest; } else if (d.title == "Lighthouse" || d.title == "Pendulum") { c.seconds = 0.4; c.from = 0.35; } all.push_back (c); } return all;      // ngspice doesn't find where these two rest and sets off from somewhere else: wait until it has got there
 }
 static std::vector<Case> cases()
 {
@@ -152,7 +152,7 @@ static void compare (const std::string& exe, const std::string& folder, int part
 {
     auto all = parts ? shelf() : cases(); if (! fileToRun.empty()) { std::ifstream in (fileToRun, std::ios::binary); std::stringstream ss; ss << in.rdbuf(); auto name = fileToRun.substr (fileToRun.find_last_of ("/\\") + 1); all = three (ss.str(), name.substr (0, name.find ('.'))); } for (int i = part; i < (int) all.size(); i += of)
     {
-        const auto& c = all[(size_t) i]; const bool swing = c.name.rfind ("Unrest", 0) == 0; const double most = swing ? 1e-7 : 1 / 768000.0; const Wave n = ngspice (c, exe, folder, false, most); if (n.t.size() < 100) continue; const double from = swing ? 0 : 0.01, to = c.seconds * 0.98, grid = swing ? 1e-6 : 1 / 48000.0;
+        const auto& c = all[(size_t) i]; const bool swing = c.name.rfind ("Unrest", 0) == 0; const double most = swing ? 1e-7 : 1 / 768000.0; const Wave n = ngspice (c, exe, folder, false, most); if (n.t.size() < 100) continue; const double from = swing ? 0 : c.from, to = c.seconds * 0.98, grid = swing ? 1e-6 : 1 / 48000.0;
         int bad = 0; const Wave fine = ours (c, c.step / 16, 1e-9), four = ours (c, c.step / 2), two = ours (c, c.step, 0, &bad); double rms = 0; { size_t k = 0; int m = 0; for (double t = from; t < to; t += grid, ++m) { const double y = read (n, t, k); rms += y * y; } rms = std::sqrt (rms / m); }
         std::printf ("%-13s sixteen times finer %6.1f dB   fine %6.1f   normal %6.1f   ", c.name.c_str(), between (fine, n, from, to, grid), between (four, n, from, to, grid), between (two, n, from, to, grid));
         if (swing) { double lo[2] { 99, 99 }, hi[2] { -99, -99 }; for (size_t k = n.t.size() / 2; k < n.t.size(); ++k) { lo[0] = std::min (lo[0], n.y[k]); hi[0] = std::max (hi[0], n.y[k]); } for (size_t k = two.t.size() / 2; k < two.t.size(); ++k) { lo[1] = std::min (lo[1], two.y[k]); hi[1] = std::max (hi[1], two.y[k]); } std::printf ("first 2 ms %6.1f   ngspice swings %.3f to %.3f, Deadbug %.3f to %.3f", between (two, n, 0, 0.002, grid), lo[0], hi[0], lo[1], hi[1]); }

@@ -1,0 +1,72 @@
+Pendulum
+* After the AR-314 voltage-controlled filter of Aries, a system of modules from the 1970s that was sold as kits: two integrators in a loop, each with a
+* field-effect transistor on watch at its capacitor. Swings for a long time once pushed, and always comes to rest.
+* Connections and values as in Aries' own drawing, kept at E-Music DIY; drawn anew here.
+.knob cut "Frequency" Where the filter closes
+.knob res "Q" How long it swings. The original's knob is a resistor of a million ohms, and it is here too
+.knob "Second half" Moves the lead from the end of the loop to its middle, where the bass is thinner and the top livelier
+.ours drive shape
+.tune 2u 3.4m
+.options vntol=1m
+.model E212 NJF(VTO=-5 BETA=1e-3 LAMBDA=1e-2 IS=1e-14)
+.model LM301A OPAMP(GBW=1e6 RO=75 HEAD=1.5)
+* ---- power
+Vsup sup 0 SUPPLY 15
+Rbat sup vcc 15
+Vneg vee 0 SUPPLY -15
+* ---- mixer
+Vosca osca 0 OSCA 5
+Voscb oscb 0 OSCB 5
+Vsub sub 0 SUB 5
+Vnoise noise 0 NOISE 5
+Ra osca mix 100k
+Rb oscb mix 100k
+Rs sub mix 100k
+Rn noise mix 100k
+Rmix mix 0 2k
+Edrv in 0 mix 0 {6+94*drive^2} LIM=12 RO=100
+* ---- first integrator: what comes in, and what has come out
+R1 in w2 100k
+R2 w2 0 100
+R5 lp u2 100k
+R6 u2 0 100
+X2 u2 w2 b2 vcc vee g1 CA3080
+R8 abc b2 4.7k
+J4 vcc g1 s1 E212
+R9 s1 vee 100k
+C5 g1 bp 330p
+X3 0 s1 vcc vee bp LM301A
+* ---- second integrator, and the knob that says how much of the end comes back to hold it
+R10 bp w4 12k
+R11 w4 0 39
+RQ lp u4 {15k+1Meg*min(res,1)^4}
+R12 u4 0 39
+X4 u4 w4 b4 vcc vee g2 CA3080
+R14 abc b4 4.7k
+J5 vcc g2 s2 E212
+R15 s2 vee 100k
+C7 g2 lp 330p
+X5 0 s2 vcc vee lp LM301A
+Iabc vcc abc CUT
+Gout 0 tap lp 0 {1m/(1+1.5*drive)*min(1,2-2*shape)}
+Gtwo 0 tap bp 0 {1m/(1+1.5*drive)*min(1,2*shape)}
+Rtap tap 0 1k
+* ---- the amplifier: a pair whose current is the envelope
+Cin tap c 1u
+Rin c va 22k
+Rva va 0 220
+Q11 p1 va ve 2N3904
+Q12 p2 0 ve 2N3904
+Iamp ve vee AMP 1m
+Rp1 vcc p1 4.7k
+Rp2 vcc p2 4.7k
+* ---- where hands can reach: a volt here is an octave
+Rcva cva 0 100k
+Rcvb cvb 0 100k
+Rcvf cvf 0 100k
+.sense A cva
+.sense B cvb
+.sense CUT cvf
+.tap Gout
+.out p1 p2 0.25
+.end

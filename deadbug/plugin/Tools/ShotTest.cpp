@@ -172,9 +172,9 @@ static double unlike (const juce::Image& a, const juce::Image& b, juce::Rectangl
 static void knobs()      // a knob on the panel and a potentiometer in the circuit are the same thing
 {
     Mouse m; const auto calls = [] (DeadbugEditor& ed, int param) { for (auto* k : all<dbui::Knob> (ed)) if (k->param == param) return k->name(); return juce::String(); };
-    for (int b = 0; b < kBoards; ++b)
+    for (int b = 0; b < kBoards; ++b) if (const char* one = std::getenv ("BOARD"); one == nullptr || std::atoi (one) == b)
     {
-        Stand r; r.proc.put (BoardP, (float) b); r.proc.follow(); DeadbugEditor ed (r.proc); ed.tick(); const auto& d = r.proc.circuit()->deck; const auto name = juce::String (d.title); juce::StringArray wrong; int pots = 0;
+        Stand r; r.proc.put (BoardP, (float) b); r.proc.follow(); DeadbugEditor ed (r.proc); ed.tick(); const auto held = r.proc.circuit(); const auto& d = held->deck; const auto name = juce::String (d.title); juce::StringArray wrong; int pots = 0;
         for (int i = 0; i < (int) d.parts.size(); ++i)
         {
             const int var = dbui::potOf (d.parts[(size_t) i]); if (var < 0) continue; ++pots; const auto id = juce::String (d.parts[(size_t) i].name); auto* v = r.proc.knob (var); const auto at = ed.bench.partAt (id); if (at.isOrigin()) { wrong.add (id + " isn't there"); continue; }
